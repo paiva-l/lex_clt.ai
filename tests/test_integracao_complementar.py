@@ -114,6 +114,32 @@ class TestMontarRevisao(unittest.TestCase):
         # com as fontes novas, a citação da Lei 8.036 e do art. 487 deixa de estar fora das fontes
         faltam_depois = normas_faltantes(RESPOSTA, fontes_validador(novo['fontes']))
         self.assertEqual([f['rotulo'] for f in faltam_depois], ['Lei 6615'])
+        self.assertEqual((novo['max_fontes'], novo['fontes_retiradas']), (None, []))   # v3.3: sem limite
+
+    def test_duas_etapas_fonte_nova_substitui_original(self):
+        """v3.4: no máximo 2 fontes; fica a original citada e entra uma nova, a outra nova é recusada."""
+        outra = dict(fonte='legislacao', unidade='clt-478', conteudo='Art. 478. A indenização...', artigo_ref='Art. 478',
+                     caminho_relativo=CLT)
+        fontes = [outra, FONTES[0]]
+        _, usuario = build_rag_prompt(PEDIDO['pergunta_sanitizada'], fontes, versao='v3', data_atual='2026-11-22')
+        pedido = dict(PEDIDO, fontes=fontes, modo='duas_etapas', acrescimo_sistema='\n26. no máximo duas fontes',
+                      mensagens=[dict(role='system', content='s'), dict(role='user', content=usuario + '\nNOTA')])
+        resposta = RESPOSTA.replace('[Fonte 1]', '[Fonte 2]')                     # cita só a 2ª original (art. 477)
+        saida = g.verificar_saida(resposta, fontes_validador(fontes), versao='v3')
+        achadas = BuscaComplementar(RecuperadorFalso()).buscar(
+            PEDIDO['pergunta_sanitizada'], normas_faltantes(resposta, fontes_validador(fontes)))
+        novo = montar_revisao(pedido, resposta, saida, achadas)
+        self.assertEqual([f['unidade'] for f in novo['fontes']], ['clt-477', 'fgts-18'])
+        self.assertEqual((novo['max_fontes'], novo['fontes_retiradas'], novo['fontes_complementares']),
+                         (2, ['clt-478'], ['fgts-18']))
+        texto = novo['mensagens'][1]['content']
+        self.assertIn('Lei 8036, que não estava nas fontes. Ela foi buscada na base e agora é a [Fonte 2]', texto)
+        self.assertIn('art. 487 da CLT, que não estava nas fontes; ela não cabe no limite de 2', texto)
+        self.assertIn('foram renumeradas', texto)
+        self.assertNotIn('[Fonte 3]', texto.split('REVISÃO DA RESPOSTA')[0])
+        self.assertTrue(novo['mensagens'][0]['content'].endswith('no máximo duas fontes'))
+        self.assertEqual([(f['rotulo'], f['entregue']) for f in novo['normas_faltantes']],
+                         [('Lei 6615', False), ('Lei 8036', True), ('art. 487 da CLT', False)])
 
 
 if __name__ == '__main__':

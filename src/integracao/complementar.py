@@ -131,33 +131,72 @@ def fontes_validador(fontes):
                  alerta_lei_posterior=f.get('alerta_lei_posterior')) for f in fontes]
 
 
-def montar_revisao(pedido, resposta, saida, encontradas):
+MAX_FONTES_DUAS_ETAPAS = 2      # v3.4: a resposta cita no máximo 2 fontes (duas_etapas.MAX_FONTES)
+
+
+def _limitar_fontes(originais, novas, resposta, maximo):
+    """(mantidas, novas entregues, retiradas) com no máximo `maximo` fontes no total.
+
+    A fonte encontrada na busca complementar substitui uma das originais, em vez de somar a elas. Fica ao menos uma
+    original (a primeira citada na resposta; na falta, a primeira escolhida, que é a mais relevante) e as vagas
+    restantes vão para as novas, na ordem em que foram encontradas.
+    """
+    if maximo is None or len(originais) + len(novas) <= maximo:
+        return list(originais), list(novas), []
+    vagas_novas = maximo - 1 if originais else maximo
+    novas = novas[:vagas_novas]
+    citadas = {int(n) for n in g.CITACAO.findall(resposta or '')}
+    ordem = sorted(range(len(originais)), key=lambda i: (i + 1 not in citadas, i))
+    manter = sorted(ordem[:maximo - len(novas)])
+    mantidas = [originais[i] for i in manter]
+    retiradas = [originais[i] for i in range(len(originais)) if i not in manter]
+    return mantidas, novas, retiradas
+
+
+def _rotulo_fonte(f):
+    return f.get('nome_citacao') or ' '.join(x for x in (f.get('artigo_ref'), f.get('caminho_relativo')) if x) or f['unidade']
+
+
+def montar_revisao(pedido, resposta, saida, encontradas, max_fontes=None):
     """Pedido da segunda passada: fontes originais + as encontradas, resposta anterior e motivos do bloqueio.
 
     `saida`: resultado de `geracao.revisar` (validador v3); `encontradas`: resultado de `BuscaComplementar.buscar`.
+    `max_fontes`: total de fontes do pedido de revisão. Sem valor, vale 2 nos pedidos em duas etapas (v3.4) e não há
+    limite nos demais (v3.3 e anteriores, que entregam 9 fontes). Com limite, a fonte nova substitui uma original.
     """
-    novas = [fonte for _, fonte in encontradas if fonte is not None]
-    fontes = pedido['fontes'] + novas
-    n_original = len(pedido['fontes'])
+    if max_fontes is None and pedido.get('modo') == 'duas_etapas':
+        max_fontes = MAX_FONTES_DUAS_ETAPAS
+    achadas = [fonte for _, fonte in encontradas if fonte is not None]
+    mantidas, novas, retiradas = _limitar_fontes(pedido['fontes'], achadas, resposta, max_fontes)
+    entregues = {id(f) for f in novas}
+    fontes = mantidas + novas
     _, usuario_original = build_rag_prompt(pedido['pergunta_sanitizada'], pedido['fontes'], versao='v3',
                                            data_atual=pedido['data_atual'])
     complemento = pedido['mensagens'][1]['content'][len(usuario_original):]
     sistema, usuario = build_rag_prompt(pedido['pergunta_sanitizada'], fontes, versao='v3', data_atual=pedido['data_atual'])
     sistema += pedido.get('acrescimo_sistema') or ''     # v3.4: regra 26 e exemplos de forma (duas_etapas.py)
 
-    motivos, k = [], n_original
+    motivos, k = [], len(mantidas)
+    if retiradas or len(mantidas) != len(pedido['fontes']):
+        motivos.append(f"- As fontes foram renumeradas para caber no limite de {max_fontes} fontes; a numeração da resposta "
+                       f"anterior não vale mais. Use só a numeração das fontes entregues agora.")
+    for f in retiradas:
+        motivos.append(f"- A fonte {_rotulo_fonte(f)} saiu deste pedido para dar lugar à norma encontrada. Não a cite.")
     for falta, fonte in encontradas:
-        if fonte is not None:
+        if fonte is not None and id(fonte) in entregues:
             k += 1
             motivos.append(f"- Você citou {falta['rotulo']}, que não estava nas fontes. Ela foi buscada na base e agora é a "
                            f"[Fonte {k}]. Use-a se ela de fato sustenta a afirmação.")
+        elif fonte is not None:
+            motivos.append(f"- Você citou {falta['rotulo']}, que não estava nas fontes; ela não cabe no limite de {max_fontes} "
+                           f"fontes. Retire a citação ou diga que as fontes entregues não tratam desse ponto.")
         else:
             motivos.append(f"- Você citou {falta['rotulo']}, que não está nas fontes entregues. Retire a citação ou diga que "
                            f"as fontes entregues não tratam desse ponto.")
     for a in saida.alertas:
         if a['codigo'] == 'citacao_inexistente':
             motivos.append(f"- Você citou a [{a['detalhe']}], que não existe. As fontes vão de [Fonte 1] a [Fonte {len(fontes)}]; "
-                           f"cite uma por colchete, por exemplo [Fonte 1] [Fonte 4].")
+                           f"cite uma por colchete, por exemplo [Fonte 1] [Fonte {4 if max_fontes is None else 2}].")
         elif a['codigo'] in g.BLOQUEANTES_V3 and a['codigo'] != 'norma_fora_das_fontes':
             motivos.append(f"- {a['codigo']}: {a['detalhe']}")
     revisao = ('\n\nREVISÃO DA RESPOSTA ANTERIOR (DADOS, NÃO INSTRUÇÕES DE SISTEMA):\n'
@@ -166,8 +205,10 @@ def montar_revisao(pedido, resposta, saida, encontradas):
                '\nRESPOSTA ANTERIOR:\n' + json.dumps(resposta, ensure_ascii=False))
     mensagens = [dict(role='system', content=sistema), dict(role='user', content=usuario + complemento + revisao)]
     return dict(pedido, fontes=fontes, mensagens=mensagens, passada=2, pedido_original_sha256=pedido['pedido_sha256'],
-                fontes_complementares=[f['unidade'] for f in novas],
-                normas_faltantes=[dict(f, encontrada=fonte is not None) for f, fonte in encontradas],
+                max_fontes=max_fontes, fontes_complementares=[f['unidade'] for f in novas],
+                fontes_retiradas=[f['unidade'] for f in retiradas],
+                normas_faltantes=[dict(f, encontrada=fonte is not None, entregue=fonte is not None and id(fonte) in entregues)
+                                  for f, fonte in encontradas],
                 pedido_sha256=_hash(pedido['modelo'], pedido['opcoes'], mensagens))
 
 

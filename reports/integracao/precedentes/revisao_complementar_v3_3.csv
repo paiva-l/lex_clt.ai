@@ -1,0 +1,17 @@
+pergunta,bloqueio_antes,bloqueio_depois,fontes_novas,cita_fonte_nova,fontes_distintas_citadas,segundos
+q09_p1_JUS-009,norma_fora_das_fontes,norma_fora_das_fontes,0,False,1,120.9
+q09_p1_JUS-010,dispositivo_inconsistente,liberada,0,False,2,18.9
+q09_p1_JUS-024,norma_fora_das_fontes,liberada,1,False,3,41.4
+q09_p1_JUS-034,dispositivo_inconsistente,dispositivo_inconsistente,0,False,4,59.7
+q09_p1_JUS-042,norma_fora_das_fontes,liberada,1,True,5,50.4
+q09_p1_JUS-045,dispositivo_inconsistente,dispositivo_inconsistente,0,False,2,35.3
+q09_p2_FAQ17,sem_marcacao_fonte,liberada,0,False,4,43.4
+q09_p2_FAQ25,norma_fora_das_fontes,liberada,1,False,3,36.2
+q09_p2_FAQ29,norma_fora_das_fontes,liberada,1,False,4,40.8
+q09_p2_FAQ33,dispositivo_inconsistente,dispositivo_inconsistente,0,False,3,38.2
+q09_p2_FAQ34,norma_fora_das_fontes,liberada,1,False,4,37.0
+q09_p2_FAQ42,sem_marcacao_fonte,liberada,0,False,3,32.9
+q09_p2_FAQ47,norma_fora_das_fontes,norma_fora_das_fontes,0,False,5,70.0
+q_dev_03,norma_fora_das_fontes,liberada,1,True,5,45.6
+q_dev_07,dispositivo_inconsistente,dispositivo_inconsistente,0,False,3,37.7
+q_test_02,citacao_inexistente,liberada,0,False,4,33.3

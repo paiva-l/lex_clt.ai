@@ -432,7 +432,265 @@ As seções acima mediram a integração com a regra 25 original e sem os ajuste
 3. **Nota do divisor 220 da LC 150** (art. 2º, § 2º): a EC 141 não alterou o divisor; para 40 horas, a Súmula 431 do TST aplica o divisor 200; não há divisor fixado para 42 horas. Nova versão da legislação `ec141_2026_notas_divisor`, padrão da busca.
 4. **As 3 bases são a configuração padrão.** `Configuracao()` usa as 3 bases; `configuracao_duas_bases()` reproduz as medições anteriores.
 5. **Multiagentes:** busca nas 3 bases, com as fontes intercaladas por base, analista com o prompt v3 e revisão pelo validador v3 (`multiagentes-v3`).
-6. **Gerações:** a **v3.2** (3 bases, regra 25 original, sem alerta de lei posterior) foi medida na seção 9; a **v3.3** reúne os itens 1 a 3 (`scripts/preparar_geracao_v3_3.py`).
+6. **Gerações:** a **v3.2** (3 bases, regra 25 original, sem alerta de lei posterior) foi medida na seção 9; a **v3.3** reúne os itens 1 a 3 (`scripts/preparar_geracao_v3_3.py`) e foi medida na seção 11, junto com a segunda passada.
+7. **No máximo 2 fontes na resposta ao usuário** (decisão de 2026-11-23): vale a partir da geração v3.4 (seção 12).
+''')
+
+md('int07_v33_texto', '''
+## 11. Geração v3.3 e segunda passada (2026-11-24)
+
+A geração v3.3 parte dos pedidos da v3.2 e acrescenta os itens 1 a 3 das atualizações acima: a regra 25 reescrita (lei posterior prevalece sobre o precedente anterior), o alerta de lei posterior nos precedentes e a nota do divisor 220 da LC 150. Ficam iguais as perguntas, as decisões, a data atual, o modelo e as opções.
+
+Depois dela, as respostas bloqueadas pelo validador passam pela **segunda passada** (`src/integracao/complementar.py`). Para cada uma, o sistema:
+1. lê as normas citadas fora das fontes e as procura na base (o artigo citado, o artigo da lei mais próximo da pergunta ou o precedente pelo número), no máximo 2 fontes novas;
+2. entrega ao mesmo modelo as fontes, as novas, a resposta anterior e os motivos do bloqueio;
+3. se a norma não está na base, pede que a citação seja retirada ou que a resposta diga que as fontes não tratam do ponto.
+
+> **Dados desta etapa**
+> - **v3.3:** 111 respostas válidas, hash do pedido conferido, 30,6 s por resposta. Pedidos em `output/kaggle/geracao_v3_3` (fora do Git).
+> - **Segunda passada:** 16 pedidos (`scripts/preparar_revisao_complementar.py --geracao geracao_v3_3`), 16 respostas válidas, 46,4 s por resposta. Ficam em `output/kaggle/geracao_v3_3_revisao` (fora do Git).
+> - **Grava:** `reports/integracao/precedentes/geracao_v3_3_comparacao.csv` e `reports/integracao/precedentes/revisao_complementar_v3_3.csv` (só identificadores, códigos e contagens).
+
+A primeira célula compara v3.1, v3.2 e v3.3 com o validador v3. Nas 11 perguntas que recebem um precedente com alerta de lei posterior, ela conta as respostas que avisam a mudança (citam a lei nova, a EC 141 ou a data da mudança). O texto das respostas não é impresso.
+''')
+code('int07_v33', r'''
+LEI_NOVA = re.compile(r'Reforma Trabalhista|Lei\s*(n[ºo.]*\s*)?13\.?467|EC\s*(n[ºo.]*\s*)?141|Emenda Constitucional\s*(n[ºo.]*\s*)?141'
+                      r'|lei posterior|alterad[ao] (pela|por)', re.I)
+DATA_MUDANCA = re.compile(r'11/11/2017|11 de novembro de 2017|16/12/2026|16 de dezembro de 2026|data dos fatos', re.I)
+pedidos_v33 = {p['pergunta_id']: p for p in ler(ROOT / 'output/kaggle/geracao_v3_3/dataset/pedidos.jsonl')}
+com_lei_posterior = {i for i, p in pedidos_v33.items() if any(f.get('alerta_lei_posterior') for f in p['fontes'])}
+linhas_3 = []
+for rotulo, pasta in (('v3.1', 'geracao_v3_1'), ('v3.2', 'geracao_v3_2'), ('v3.3', 'geracao_v3_3')):
+    base = ROOT / 'output/kaggle' / pasta
+    pedidos_g = {p['pergunta_id']: p for p in ler(base / 'dataset/pedidos.jsonl')}
+    for resp in ler(base / 'resultados/respostas.jsonl'):
+        p, t = pedidos_g[resp['pergunta_id']], resp.get('resposta') or ''
+        s = ger.revisar(dict(p, versao_prompt='v3'), t)
+        codigos = {a['codigo'] for a in s.alertas}
+        linha = dict(geracao=rotulo, pergunta=resp['pergunta_id'], bloqueada=not s.aprovada,
+                     bloqueantes=';'.join(sorted(codigos & g.BLOQUEANTES_V3)),
+                     precedente_com_lei_posterior=resp['pergunta_id'] in com_lei_posterior,
+                     avisa_mudanca_da_lei=bool(LEI_NOVA.search(t) or DATA_MUDANCA.search(t)),
+                     trata_data_dos_fatos=bool(DATA_MUDANCA.search(t)))
+        linha.update({c: c in codigos for c in NOVOS_PREC})
+        if resp['pergunta_id'] in ESPERADO_NOME:
+            tipo, num = ESPERADO_NOME[resp['pergunta_id']]
+            linha['cita_precedente_do_advogado'] = bool(re.search(rf'{tipo[:4]}\w*\s*(n[ºo.]*\s*)?{num}\b', t))
+        linhas_3.append(linha)
+comp3 = pd.DataFrame(linhas_3)
+comp3.to_csv(SAIDA / 'geracao_v3_3_comparacao.csv', index=False)
+lp = comp3[comp3.precedente_com_lei_posterior]
+resumo_3 = pd.DataFrame({rot: {
+    'respostas': len(d),
+    'bloqueadas pelo validador v3': int(d.bloqueada.sum()),
+    'citam o precedente do advogado (de 7)': int(d.cita_precedente_do_advogado.fillna(False).astype(bool).sum()),
+    f'avisam a mudança da lei (de {len(com_lei_posterior)})': int(lp[lp.geracao == rot].avisa_mudanca_da_lei.sum()),
+    'tratam da data dos fatos (todas)': int(d.trata_data_dos_fatos.sum()),
+    **{f'alerta: {c}': int(d[c].sum()) for c in NOVOS_PREC}} for rot, d in comp3.groupby('geracao')})
+display(resumo_3)
+print('Respostas bloqueadas, por motivo:')
+display(pd.DataFrame({rot: Counter(c for l in d.bloqueantes if l for c in l.split(';'))
+                      for rot, d in comp3.groupby('geracao')}).fillna(0).astype(int))
+''')
+
+md('int07_revisao_texto', '''
+A célula abaixo aplica o validador v3 às 16 respostas revisadas na segunda passada e compara o motivo do bloqueio antes e depois. Ela também conta quantas fontes distintas cada resposta revisada cita: na v3.3, os pedidos ainda entregam 9 fontes, então o limite de 2 fontes ainda não vale aqui.
+''')
+code('int07_revisao', r'''
+base_rev = ROOT / 'output/kaggle/geracao_v3_3_revisao'
+pedidos_rev = {p['pergunta_id']: p for p in ler(base_rev / 'dataset/pedidos.jsonl')}
+respostas_v33 = {x['pergunta_id']: x for x in ler(ROOT / 'output/kaggle/geracao_v3_3/resultados/respostas.jsonl')}
+linhas_rev = []
+for resp in ler(base_rev / 'resultados/respostas.jsonl'):
+    p = pedidos_rev[resp['pergunta_id']]
+    assert resp['pedido_sha256'] == p['pedido_sha256'], resp['pergunta_id']
+    antes = ger.revisar(dict(pedidos_v33[resp['pergunta_id']], versao_prompt='v3'), respostas_v33[resp['pergunta_id']]['resposta'] or '')
+    depois = ger.revisar(dict(p, versao_prompt='v3'), resp['resposta'] or '')
+    t = resp['resposta'] or ''
+    citadas = {int(n) for n in re.findall(r'Fonte\s*(\d+)', t)}
+    n_comp = len(p['fontes_complementares'])
+    linhas_rev.append(dict(
+        pergunta=resp['pergunta_id'],
+        bloqueio_antes=';'.join(sorted({a['codigo'] for a in antes.alertas} & g.BLOQUEANTES_V3)),
+        bloqueio_depois=';'.join(sorted({a['codigo'] for a in depois.alertas} & g.BLOQUEANTES_V3)) or 'liberada',
+        fontes_novas=n_comp,
+        cita_fonte_nova=bool(citadas & set(range(len(p['fontes']) - n_comp + 1, len(p['fontes']) + 1))),
+        fontes_distintas_citadas=len(citadas), segundos=resp.get('segundos')))
+rev = pd.DataFrame(linhas_rev)
+rev.to_csv(SAIDA / 'revisao_complementar_v3_3.csv', index=False)
+display(rev)
+por_motivo = pd.DataFrame([dict(motivo=m, bloqueadas_antes=int(rev.bloqueio_antes.str.contains(m).sum()),
+                                ainda_bloqueadas=int(rev.bloqueio_depois.str.contains(m).sum()))
+                           for m in sorted({m for l in rev.bloqueio_antes for m in l.split(';')})])
+display(por_motivo)
+liberadas = int((rev.bloqueio_depois == 'liberada').sum())
+total_bloq = int(comp3[comp3.geracao == 'v3.3'].bloqueada.sum())
+print(f'Liberadas pela segunda passada: {liberadas} de {len(rev)} · v3.3 com a segunda passada: '
+      f'{total_bloq - liberadas} bloqueadas de {int((comp3.geracao == "v3.3").sum())}')
+print(f'Respostas revisadas que citam mais de 2 fontes: {int((rev.fontes_distintas_citadas > 2).sum())} de {len(rev)}')
+''')
+
+md('int07_v33_leitura', '''
+**Leitura.**
+
+1. **A regra 25 reescrita funcionou em parte.** Nas 11 perguntas com precedente anterior à lei, as respostas que avisam a mudança subiram de 2 (v3.2) para 6 (v3.3), e as que tratam da data dos fatos, de 1 para 4. O alerta `lei_posterior_omitida` ainda aparece em 3 respostas.
+2. **Os bloqueios caíram de 19 para 16**, ainda acima dos 13 da v3.1. O número de fonte inexistente voltou a 1.
+3. **Nas 7 perguntas do advogado, o resultado ficou em 5 de 7**, com uma troca: a `juris_019` passou a citar a Súmula 6, e a `q09_p2_FAQ26` deixou de citar a Súmula 45.
+4. **A FAQ40 continua com 44 horas.** A busca passou a entregar o art. 2º da LC 150 com a nota da EC 141, mas o modelo não a usou.
+5. **A segunda passada liberou 10 das 16 respostas bloqueadas:** a v3.3 cai para 6 bloqueadas em 111.
+   - **Funcionou:** a falta de marcação [Fonte N] e o número de fonte inexistente, em todos os casos; a norma fora das fontes, em 6 de 8. Só em 2 delas a resposta passou a citar a fonte nova; nas outras 4, o modelo tirou a norma da resposta, o que também é uma correção válida.
+   - **Não funcionou:** o dispositivo inconsistente, corrigido em só 1 de 5. Apontar o erro não basta.
+   - **Custo:** 46 s por resposta revisada, só nas bloqueadas (cerca de 15% das perguntas).
+6. **O limite de 2 fontes ainda não vale:** 13 das 16 respostas revisadas citam mais de 2 fontes, porque os pedidos da v3.3 entregam 9. Na v3.4, a redação recebe só 2 fontes, e a fonte encontrada na segunda passada **substitui** uma delas, em vez de somar.
+''')
+
+md('int07_v34', '''
+## 12. Geração v3.4: no máximo 2 fontes na resposta (preparada)
+
+Decisão de 2026-11-23: a resposta ao usuário cita no máximo 2 fontes distintas, as mais relevantes. A v3.4 parte dos pedidos da v3.3 (mesmas perguntas, mesmas 9 fontes, mesma data, modelo e opções) e muda só a forma de gerar (`src/integracao/duas_etapas.py`):
+
+1. **Escolha:** o modelo lê as 9 fontes e devolve, em JSON com esquema fixo, até 2 números de fonte e o que as fontes não cobrem. O esquema só aceita números de fontes entregues, então não há "Fonte 14".
+2. **Redação:** o modelo escreve vendo só as fontes escolhidas, renumeradas como Fonte 1 e Fonte 2, com a regra 26 (no máximo duas fontes; "as fontes consultadas não tratam deste ponto") e exemplos de forma no prompt de sistema.
+3. **Segunda passada:** as respostas bloqueadas passam pela busca complementar. Com o limite, a fonte encontrada substitui uma das escolhidas: fica a original citada na resposta (ou a primeira escolhida) e entra uma fonte nova; o modelo é avisado da renumeração e da fonte que saiu.
+
+> **Dados desta etapa**
+> - **Pedidos:** 137 (111 com LLM), preparados por `scripts/preparar_geracao_v3_4.py`. Todos cabem na janela de contexto: escolha com no máximo 12.129 tokens estimados, redação no pior caso (as 2 maiores fontes) com 11.938, para o limite de 14.672.
+> - **Kernel:** `scripts/kaggle/gerar_respostas_duas_etapas.py`. Depois da geração, `scripts/importar_geracao_duas_etapas.py` grava os pedidos efetivos (só as fontes escolhidas), que o validador e a segunda passada usam sem mudança.
+> - **Validador:** o alerta informativo `mais_de_duas_fontes` conta as respostas que citam mais de 2 fontes distintas.
+''')
+
+md('int07_v35_texto', '''
+## 13. Gerações v3.4 e v3.5 e a versão congelada (2026-11-24)
+
+A **v3.4** rodou como descrito na seção 12. Ela cumpriu o limite de 2 fontes, mas o modelo quase não escolhia precedentes: preferia decisões de casos concretos, e o alerta de lei posterior deixou de chegar à redação. A **v3.5** muda só a etapa de escolha (`SISTEMA_ESCOLHA_V3_5` e `indice_fontes` em `src/integracao/duas_etapas.py`):
+
+1. **Ordem de preferência:** a lei com a regra (e a que tem nota de vigência); o precedente do TST sobre o mesmo ponto, que vale mais que a decisão de um caso concreto; a decisão, só na falta dos dois.
+2. **Lei posterior:** se o precedente tem alerta de lei posterior, a lei posterior vem primeiro e o precedente em segundo, para a resposta explicar a mudança. Tema ainda sem tese não é fonte principal.
+3. **Índice das fontes:** ao fim das fontes, uma linha por fonte com o tipo e as marcas (nota de vigência, alerta de lei posterior, tema com ou sem tese).
+
+A redação é a mesma da v3.4; com a mesma escolha, a resposta sai igual (a FAQ40 é um exemplo). Assim, a diferença entre v3.4 e v3.5 vem só da escolha.
+
+> **Dados desta etapa**
+> - **v3.4:** `lexia-geracao-qwen3-v3-4`, 111 respostas válidas, 30,7 s cada (8,3 s na escolha).
+> - **v3.5:** `lexia-geracao-qwen3-v3-5`, 111 respostas válidas, 26,8 s cada (8,1 s na escolha). Preparada por `scripts/preparar_geracao_v3_4.py --escolha v3.5 --destino geracao_v3_5`.
+> - **Pedidos efetivos** (só as 2 fontes escolhidas): `scripts/importar_geracao_duas_etapas.py`, em `output/kaggle/geracao_v3_4_efetivos` e `geracao_v3_5_efetivos` (fora do Git).
+> - **Segunda passada da v3.5:** `lexia-revisao-qwen3-v3-5-efetivos`, 15 pedidos, cada um com 2 fontes; em 7, a norma encontrada entrou no lugar de uma das escolhidas. 15 respostas válidas, 29,3 s cada.
+> - **Grava:** `reports/integracao/precedentes/geracao_v3_5_comparacao.csv` e `reports/integracao/precedentes/revisao_complementar_v3_5.csv` (só identificadores, códigos e contagens).
+''')
+code('int07_v35', r'''
+ESPERADO_ID = {'juris_004': 'TST-SUM-338', 'q09_p2_FAQ32': 'TST-SUM-276', 'juris_013': 'TST-SUM-378', 'juris_019': 'TST-SUM-6',
+               'juris_017': 'TST-IRR-58', 'q09_p1_JUS-001': 'TST-SUM-60', 'q09_p2_FAQ26': 'TST-SUM-45'}
+linhas_5 = []
+for rotulo, pasta in (('v3.3', 'geracao_v3_3'), ('v3.4', 'geracao_v3_4_efetivos'), ('v3.5', 'geracao_v3_5_efetivos')):
+    base = ROOT / 'output/kaggle' / pasta
+    pedidos_g = {p['pergunta_id']: p for p in ler(base / 'dataset/pedidos.jsonl')}
+    for resp in ler(base / 'resultados/respostas.jsonl'):
+        p, t = pedidos_g[resp['pergunta_id']], resp.get('resposta') or ''
+        assert resp['pedido_sha256'] == p['pedido_sha256'], resp['pergunta_id']
+        s = ger.revisar(dict(p, versao_prompt='v3'), t)
+        codigos = {a['codigo'] for a in s.alertas}
+        citadas = {int(n) for n in g.CITACAO.findall(t) if 1 <= int(n) <= len(p['fontes'])}
+        linha = dict(geracao=rotulo, pergunta=resp['pergunta_id'], bloqueada=not s.aprovada,
+                     bloqueantes=';'.join(sorted(codigos & g.BLOQUEANTES_V3)), fontes_citadas=len(citadas),
+                     avisa_mudanca_da_lei=bool(LEI_NOVA.search(t) or DATA_MUDANCA.search(t)),
+                     precedente_com_lei_posterior=resp['pergunta_id'] in com_lei_posterior,
+                     lei_citada_com_decisao='lei_citada_com_decisao' in codigos)
+        if rotulo != 'v3.3':
+            tipos = [f['fonte'] for f in p['fontes']]
+            linha.update(escolhidas_legislacao=tipos.count('legislacao'), escolhidas_decisao=tipos.count('jurisprudencia'),
+                         escolhidas_precedente=tipos.count('precedentes'),
+                         escolheu_alerta_lei_posterior=any(f.get('alerta_lei_posterior') for f in p['fontes']))
+        if resp['pergunta_id'] in ESPERADO_NOME:
+            tipo, num = ESPERADO_NOME[resp['pergunta_id']]
+            linha['cita_precedente_do_advogado'] = bool(re.search(rf'{tipo[:4]}\w*\s*(n[ºo.]*\s*)?{num}\b', t))
+            if rotulo != 'v3.3':
+                linha['escolheu_precedente_do_advogado'] = ESPERADO_ID[resp['pergunta_id']] in [f['unidade'] for f in p['fontes']]
+        linhas_5.append(linha)
+comp5 = pd.DataFrame(linhas_5)
+comp5.to_csv(SAIDA / 'geracao_v3_5_comparacao.csv', index=False)
+soma = lambda d, c: int(pd.to_numeric(d[c].astype(object), errors='coerce').fillna(0).sum()) if c in d and d[c].notna().any() else '—'
+resumo_5 = pd.DataFrame({rot: {
+    'bloqueadas pelo validador v3': int(d.bloqueada.sum()),
+    'citam mais de 2 fontes': int((d.fontes_citadas > 2).sum()),
+    'fontes escolhidas: legislação': soma(d, 'escolhidas_legislacao'),
+    'fontes escolhidas: decisões': soma(d, 'escolhidas_decisao'),
+    'fontes escolhidas: precedentes': soma(d, 'escolhidas_precedente'),
+    'precedente do advogado escolhido (de 7)': soma(d, 'escolheu_precedente_do_advogado'),
+    'citam o precedente do advogado (de 7)': soma(d, 'cita_precedente_do_advogado'),
+    f'escolheram o precedente com alerta de lei posterior (de {len(com_lei_posterior)})':
+        soma(d[d.precedente_com_lei_posterior], 'escolheu_alerta_lei_posterior'),
+    f'avisam a mudança da lei (de {len(com_lei_posterior)})': soma(d[d.precedente_com_lei_posterior], 'avisa_mudanca_da_lei'),
+    'alerta: lei sustentada só por decisão': soma(d, 'lei_citada_com_decisao')} for rot, d in comp5.groupby('geracao')})
+display(resumo_5)
+print('Respostas bloqueadas, por motivo:')
+display(pd.DataFrame({rot: Counter(c for l in d.bloqueantes if l for c in l.split(';'))
+                      for rot, d in comp5.groupby('geracao')}).fillna(0).astype(int))
+''')
+
+md('int07_revisao_v35_texto', '''
+A célula abaixo aplica o validador v3 às 15 respostas da segunda passada da v3.5. Aqui o limite de 2 fontes vale: cada pedido de revisão tem 2 fontes.
+''')
+code('int07_revisao_v35', r'''
+base_rev5 = ROOT / 'output/kaggle/geracao_v3_5_efetivos_revisao'
+pedidos_rev5 = {p['pergunta_id']: p for p in ler(base_rev5 / 'dataset/pedidos.jsonl')}
+ef5 = ROOT / 'output/kaggle/geracao_v3_5_efetivos'
+pedidos_ef5 = {p['pergunta_id']: p for p in ler(ef5 / 'dataset/pedidos.jsonl')}
+respostas_ef5 = {x['pergunta_id']: x for x in ler(ef5 / 'resultados/respostas.jsonl')}
+linhas_rev5 = []
+for resp in ler(base_rev5 / 'resultados/respostas.jsonl'):
+    pid, p = resp['pergunta_id'], pedidos_rev5[resp['pergunta_id']]
+    assert resp['pedido_sha256'] == p['pedido_sha256'], pid
+    antes = ger.revisar(dict(pedidos_ef5[pid], versao_prompt='v3'), respostas_ef5[pid]['resposta'] or '')
+    depois = ger.revisar(dict(p, versao_prompt='v3'), resp['resposta'] or '')
+    citadas = {int(n) for n in g.CITACAO.findall(resp['resposta'] or '') if 1 <= int(n) <= len(p['fontes'])}
+    n_comp = len(p['fontes_complementares'])
+    linhas_rev5.append(dict(
+        pergunta=pid, fontes_no_pedido=len(p['fontes']),
+        bloqueio_antes=';'.join(sorted({a['codigo'] for a in antes.alertas} & g.BLOQUEANTES_V3)),
+        bloqueio_depois=';'.join(sorted({a['codigo'] for a in depois.alertas} & g.BLOQUEANTES_V3)) or 'liberada',
+        fonte_nova_no_lugar_de_outra=bool(p['fontes_retiradas']),
+        cita_fonte_nova=bool(citadas & set(range(len(p['fontes']) - n_comp + 1, len(p['fontes']) + 1))),
+        fontes_distintas_citadas=len(citadas), segundos=resp.get('segundos')))
+rev5 = pd.DataFrame(linhas_rev5)
+rev5.to_csv(SAIDA / 'revisao_complementar_v3_5.csv', index=False)
+display(rev5)
+display(pd.DataFrame([dict(motivo=m, bloqueadas_antes=int(rev5.bloqueio_antes.str.contains(m).sum()),
+                           ainda_bloqueadas=int(rev5.bloqueio_depois.str.contains(m).sum()))
+                      for m in sorted({m for l in rev5.bloqueio_antes for m in l.split(';')})]))
+liberadas5 = int((rev5.bloqueio_depois == 'liberada').sum())
+total5 = int(comp5[comp5.geracao == 'v3.5'].bloqueada.sum())
+print(f'Liberadas pela segunda passada: {liberadas5} de {len(rev5)} · v3.5 com a segunda passada: '
+      f'{total5 - liberadas5} bloqueadas de {int((comp5.geracao == "v3.5").sum())}')
+print(f'Respostas revisadas que citam mais de 2 fontes: {int((rev5.fontes_distintas_citadas > 2).sum())} de {len(rev5)}')
+''')
+
+md('int07_v35_leitura', '''
+**Leitura.**
+
+1. **O limite de 2 fontes foi cumprido** na v3.4 e na v3.5, inclusive na segunda passada: nenhuma resposta cita mais de 2 fontes (v3.3, com 9 fontes: 77).
+2. **A v3.4 deixou os precedentes de fora:** só 18 das 222 fontes escolhidas, com 86 decisões de casos concretos. O aviso de lei posterior caiu de 6 para 3.
+3. **A escolha v3.5 corrigiu isso:** 58 precedentes e 30 decisões; a combinação lei + precedente passou a ser a mais comum. O precedente com alerta de lei posterior é escolhido em 7 de 11 perguntas (v3.4: 2), e 5 respostas avisam a mudança da lei. O precedente do advogado é escolhido e citado em 6 de 7: volta a Súmula 60; a Súmula 45 (`q09_p2_FAQ26`) continua de fora. O alerta de lei sustentada só por decisão caiu de 24 para 14.
+4. **Bloqueios da primeira passada estáveis:** 16 (v3.3), 15 (v3.4) e 15 (v3.5), com troca entre os motivos.
+5. **A segunda passada da v3.5 liberou 8 de 15:** a v3.5 termina com **7 respostas bloqueadas em 111**. Norma fora das fontes caiu de 10 para 2, e em 4 das liberadas a resposta passou a citar a fonte nova (nas outras, o modelo retirou a norma). Dispositivo inconsistente (3) e falta de [Fonte N] (2, respostas que não citam nenhuma fonte) não mudaram.
+6. **FAQ40:** a escolha leva o art. 2º da LC 150, com a nota da EC 141, e o art. 58 da CLT. A resposta diz 44 horas, com redução progressiva a partir de 16/12/2026, o que está certo para a data atual dos pedidos (2026-11-22).
+''')
+
+md('int07_congelada', '''
+## 14. Versão congelada: v3.5
+
+Decisão da usuária (2026-11-24): a **v3.5 fica congelada** como a versão candidata a produção e a ser julgada pelo juiz 27B. Uma versão nova só se o juiz ou o advogado revisor apontarem um erro concreto.
+
+| Peça | Valor na v3.5 |
+|---|---|
+| Busca | 3 bases: 3 artigos, 3 decisões e 3 precedentes; sinônimos; alerta de lei posterior; legislação `ec141_2026_notas_divisor` |
+| Escolha | até 2 fontes, com ordem de preferência e índice das fontes (`SISTEMA_ESCOLHA_V3_5`) |
+| Redação | prompt v3 (regras 16 a 25) + regra 26 e exemplos, só com as fontes escolhidas |
+| Validador | v3: bloqueia norma fora das fontes, falta de [Fonte N] e os bloqueantes da v1 |
+| Segunda passada | busca complementar da norma citada; a fonte nova substitui uma das escolhidas (máximo 2) |
+| Modelo | Qwen3 8B q8_0 (Ollama 0.40.16), temperatura 0, seed 42 |
+| Chamadas por pergunta | 2 (escolha e redação) + 1 só quando o validador bloqueia |
+
+O registro `src/integracao/versao_congelada.json` (`scripts/registrar_versao_congelada.py`) guarda o hash de cada peça e dos pedidos e respostas da v3.5. O teste `tests/test_integracao_versao_congelada.py` compara o código com o registro: se um prompt, a configuração da busca, a legislação ou o validador mudar, o teste falha e aponta a peça.
 ''')
 
 notebook = dict(cells=celulas,

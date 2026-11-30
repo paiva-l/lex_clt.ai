@@ -1,0 +1,16 @@
+pergunta_id,bloqueantes,normas_faltantes,encontradas,nao_encontradas,fontes_complementares,tokens
+q09_p1_JUS-031,norma_fora_das_fontes,art. 112 da CLT,art. 112 da CLT,,f03463d6b47e23c3c2ada3b4f08e50eb76ca2d95dc56ce4eee8753ffd4953629,5188
+q09_p1_JUS-034,dispositivo_inconsistente,,,,,6202
+q09_p1_JUS-046,norma_fora_das_fontes,Lei 6615,,Lei 6615,,6055
+q09_p2_FAQ09,norma_fora_das_fontes,Lei 5859;Lei 8666,,Lei 5859;Lei 8666,,5654
+q09_p2_FAQ21,norma_fora_das_fontes,art. 7 da Constituição Federal,art. 7 da Constituição Federal,,4fdd677e889c2b7f0a9ab05b5087c806b17a5423839afb017f3e7f0117fe81be,4480
+q09_p2_FAQ22,norma_fora_das_fontes,art. 8 da Constituição Federal,art. 8 da Constituição Federal,,06bdc56faad129acf8dba148457cec6a122f9626bd68cd6f1cf81927b4a3759e,7619
+q09_p2_FAQ27,sem_marcacao_fonte,,,,,7608
+q09_p2_FAQ30,norma_fora_das_fontes,Lei 8036,Lei 8036,,58bf4d3a820c59435d855ac8cdea0c1c0243b8856966e90755e195eb406d40dc,7209
+q09_p2_FAQ33,dispositivo_inconsistente,,,,,4918
+q09_p2_FAQ40,dispositivo_inconsistente,,,,,6372
+q09_p2_FAQ44,sem_marcacao_fonte,,,,,5479
+q_dev_03,norma_fora_das_fontes,Lei 13467,,Lei 13467,,5410
+q_test_06,norma_fora_das_fontes,art. 58 da CLT,art. 58 da CLT,,436787d6892446db2ddfd81725cab854506d3e022ef42d58bd823c13fcbbf54c,5825
+juris_017,norma_fora_das_fontes,art. 373 da CLT,art. 373 da CLT,,b85e79ac0c1493de84140ede904b532dd22c6f4bb4c3fe87dcc5cd837c2bc83b,5187
+juris_023,norma_fora_das_fontes,art. 7 da Constituição Federal,art. 7 da Constituição Federal,,4fdd677e889c2b7f0a9ab05b5087c806b17a5423839afb017f3e7f0117fe81be,4755

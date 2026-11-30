@@ -72,7 +72,7 @@ def observacao(chave):
 def bloco_fontes(fontes):
     if not len(fontes):
         return '<p class="nota">Nenhuma fonte foi entregue ao assistente.</p>'
-    grupos = {'Legislação': [], 'Jurisprudência': []}
+    grupos = {'Legislação': [], 'Jurisprudência': [], 'Precedentes do TST': []}   # o 3º só aparece se houver
     for f in fontes.itertuples():
         tipo, _, rotulo = f.rotulo.partition(' — ')
         grupos.setdefault(tipo if tipo in grupos else 'Legislação', []).append(

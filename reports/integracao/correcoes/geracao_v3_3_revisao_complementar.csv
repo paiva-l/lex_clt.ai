@@ -1,0 +1,17 @@
+pergunta_id,bloqueantes,normas_faltantes,encontradas,nao_encontradas,fontes_complementares,tokens
+q09_p1_JUS-009,norma_fora_das_fontes,Lei 13486,,Lei 13486,,9757
+q09_p1_JUS-010,dispositivo_inconsistente,,,,,9022
+q09_p1_JUS-024,norma_fora_das_fontes,art. 482 da CLT,art. 482 da CLT,,bccbfcc064bf835a548b042df6672d9f2eafa75750edf7f986bf86d4ded18cb1,10015
+q09_p1_JUS-034,dispositivo_inconsistente,,,,,10560
+q09_p1_JUS-042,norma_fora_das_fontes,art. 112 da CLT,art. 112 da CLT,,f03463d6b47e23c3c2ada3b4f08e50eb76ca2d95dc56ce4eee8753ffd4953629,10285
+q09_p1_JUS-045,dispositivo_inconsistente,,,,,9218
+q09_p2_FAQ17,sem_marcacao_fonte,,,,,9655
+q09_p2_FAQ25,norma_fora_das_fontes,Lei 8036,Lei 8036,,ccec13baac39877f55666d1761f44e75937127fc58d1d33fa6fd75ce898fd155,11272
+q09_p2_FAQ29,norma_fora_das_fontes,art. 807 da CLT,art. 807 da CLT,,fefd3f09fd74349c1785dfdd824d75de1c0a06ec7c76a6039cbf2926bf900ac9,8640
+q09_p2_FAQ33,dispositivo_inconsistente,,,,,10597
+q09_p2_FAQ34,norma_fora_das_fontes,art. 7 da Constituição Federal,art. 7 da Constituição Federal,,4fdd677e889c2b7f0a9ab05b5087c806b17a5423839afb017f3e7f0117fe81be,10452
+q09_p2_FAQ42,sem_marcacao_fonte,,,,,8350
+q09_p2_FAQ47,norma_fora_das_fontes,Lei 13709,,Lei 13709,,12049
+q_dev_03,norma_fora_das_fontes,art. 112 da CLT,art. 112 da CLT,,f03463d6b47e23c3c2ada3b4f08e50eb76ca2d95dc56ce4eee8753ffd4953629,9680
+q_dev_07,dispositivo_inconsistente,,,,,9350
+q_test_02,citacao_inexistente,,,,,9599

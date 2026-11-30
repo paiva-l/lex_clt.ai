@@ -32,6 +32,39 @@ class TestEscolha(unittest.TestCase):
         self.assertIn('[Fonte 4]', mensagens[1]['content'])
         self.assertIn('Precedente: Súmula 338 do TST', mensagens[1]['content'])
 
+    def test_escolha_v3_5_ordem_de_preferencia_e_indice(self):
+        fontes = FONTES + [dict(fonte='precedentes', unidade='TST-SUM-6', conteudo='Súmula 6 do TST — EQUIPARAÇÃO',
+                                nome_citacao='Súmula 6 do TST', situacao='vigente', alerta_lei_posterior='Reforma de 2017'),
+                           dict(fonte='precedentes', unidade='TST-IRR-92', conteudo='Tema 92', nome_citacao='Tema 92 de IRR do TST',
+                                situacao='afetado_sem_tese'),
+                           dict(fonte='jurisprudencia', unidade='d1', conteudo='Acórdão...', tribunal='TRT-17'),
+                           dict(fonte='legislacao', unidade='lc150-2', conteudo='Art. 2º ... [Nota de vigência: EC 141]',
+                                artigo_ref='Art. 2º', caminho_relativo='leis-complementares/2015/lcp-150-2015.md')]
+        m, _ = de.montar_escolha('Q?', fontes, '2026-11-24')                       # padrão: v3.5
+        self.assertIn('Ordem de preferência', m[0]['content'])
+        self.assertIn('NÃO responde à pergunta', m[0]['content'])
+        indice = m[1]['content'].split('ÍNDICE DAS FONTES')[1]
+        self.assertIn('- Fonte 1: lei: Art. 1 CLT', indice)
+        self.assertIn('- Fonte 4: precedente do TST: Súmula 338 do TST\n', indice)
+        self.assertIn('- Fonte 5: precedente do TST: Súmula 6 do TST [alerta de lei posterior]', indice)
+        self.assertIn('- Fonte 6: precedente do TST: Tema 92 de IRR do TST [tema ainda sem tese]', indice)
+        self.assertIn('- Fonte 7: decisão de um caso concreto (TRT-17)', indice)
+        self.assertIn('- Fonte 8: lei: Art. 2º LC 150/2015 [tem nota de vigência]', indice)
+        self.assertTrue(m[1]['content'].rstrip().endswith('"nao_coberto": "..."}.'))
+
+    def test_escolha_v3_4_reproduzida(self):
+        m, f = de.montar_escolha('Q?', FONTES, '2026-11-24', versao='v3.4')
+        self.assertEqual(m[0]['content'], de.SISTEMA_ESCOLHA_V3_4)
+        self.assertNotIn('ÍNDICE DAS FONTES', m[1]['content'])
+        self.assertEqual(f, de.esquema_escolha(len(FONTES)))
+        with self.assertRaises(ValueError):
+            de.montar_escolha('Q?', FONTES, '2026-11-24', versao='v9')
+
+    def test_nome_da_lei(self):
+        self.assertEqual(de._nome_lei('leis/1990/lei-8036-1990.md'), 'Lei 8.036/1990')
+        self.assertEqual(de._nome_lei('constituicao/constituicao-1988.md'), 'Constituição Federal')
+        self.assertEqual(de._nome_lei('codigos/codigo-de-processo-civil-lei-13105-2015.md'), 'CPC')
+
     def test_interpretar_descarta_o_que_nao_vale(self):
         self.assertEqual(de.interpretar_escolha('{"fontes": [4, 1], "nao_coberto": ""}', 4), ([4, 1], ''))
         self.assertEqual(de.interpretar_escolha('{"fontes": [14, 4, 4, 2, 1], "nao_coberto": " prazo "}', 4), ([4, 2], 'prazo'))

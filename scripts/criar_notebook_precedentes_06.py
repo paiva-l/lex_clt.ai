@@ -280,6 +280,135 @@ md('av_conclusao', '''
    - o tempo é alto: cerca de 16 s por pergunta na CPU, sobretudo por causa do reranker. Na busca integrada, ele reordena só 20 trechos por fonte.
 ''')
 
+md('av_graficos_texto', '''
+## 6. Gráficos das comparações
+
+Os gráficos abaixo mostram as comparações das seções 2 e 3. Eles leem os resultados gravados na seção 5 (`reports/precedentes/avaliacao/*.csv`), sem refazer as buscas, e gravam as imagens na mesma pasta.
+
+1. **Gabarito A, pergunta a pergunta:** a posição do precedente que o advogado apontou, em cada uma das quatro buscas. Quanto mais escuro, mais perto do 1º lugar; cinza é fora dos 10 primeiros.
+2. **Mesma súmula, duas bases:** a posição da súmula entre as 20 mil decisões da base de jurisprudência (notebook 00) e na base `lex_precedentes`, com a busca híbrida + reranker.
+3. **Gabarito B, distribuição:** em quantos dos 300 trechos o precedente esperado vem em 1º, entre o 2º e o 3º, entre o 4º e o 10º, ou fora dos 10.
+4. **Gabarito B por tipo:** a qualidade da ordenação (MRR@10) separada para súmulas e orientações jurisprudenciais.
+''')
+code('av_graficos', r'''
+# Gráficos das comparações: lê os resultados gravados na seção 5 (não refaz as buscas).
+from pathlib import Path
+import numpy as np, pandas as pd
+import matplotlib.pyplot as plt
+from matplotlib.patches import Patch
+from IPython.display import display
+
+ROOT = next(p for p in (Path.cwd(), *Path.cwd().parents) if (p / 'src/precedentes').exists())
+REL = ROOT / 'reports/precedentes/avaliacao'
+METODOS = ['semântica', 'por palavras', 'híbrida', 'híbrida + reranker']
+tab_a = pd.read_csv(REL / 'resultados_especialista.csv')
+tab_b = pd.read_csv(REL / 'resultados_prata.csv')
+rank00 = pd.read_csv(ROOT / 'reports/precedentes/teste_ranking_jurisprudencia.csv')
+
+# Cores (paleta de referência validada): faixas de posição = rampa ordinal azul; "fora dos 10" = cinza neutro.
+TINTA, TINTA2, EIXO, GRADE, FUNDO = '#0b0b0b', '#52514e', '#c3c2b7', '#e1e0d9', '#fcfcfb'
+FAIXAS = [('1º', '#0d366b'), ('2º a 3º', '#1c5cab'), ('4º a 10º', '#3987e5'), ('fora dos 10', '#c3c2b7')]
+COR_SUM, COR_OJ = '#2a78d6', '#eb6834'
+plt.rcParams.update({'axes.edgecolor': EIXO, 'axes.labelcolor': TINTA2, 'xtick.color': TINTA2, 'ytick.color': TINTA2,
+                     'axes.titlesize': 11, 'axes.titleweight': 'bold', 'axes.titlecolor': TINTA, 'font.size': 9,
+                     'figure.facecolor': FUNDO, 'axes.facecolor': FUNDO, 'savefig.facecolor': FUNDO})
+
+def faixa(pos):
+    if pd.isna(pos) or pos > 10:
+        return 3
+    return 0 if pos == 1 else 1 if pos <= 3 else 2
+
+def limpar(ax, grade='x'):
+    ax.spines[['top', 'right']].set_visible(False)
+    if grade:
+        ax.grid(axis=grade, color=GRADE, linewidth=0.8); ax.set_axisbelow(True)
+
+legenda_faixas = [Patch(color=c, label=n) for n, c in FAIXAS]
+
+# 1. Gabarito A: posição do precedente esperado, pergunta a pergunta.
+fig, ax = plt.subplots(figsize=(8.4, 3.6))
+for i, r in tab_a.iterrows():
+    for j, m in enumerate(METODOS):
+        f = faixa(r[m])
+        ax.add_patch(plt.Rectangle((j + 0.02, i + 0.04), 0.96, 0.92, color=FAIXAS[f][1], linewidth=0))
+        txt = '—' if pd.isna(r[m]) else f'{int(r[m])}º'
+        ax.text(j + 0.5, i + 0.5, txt, ha='center', va='center', fontsize=9,
+                color='#ffffff' if f < 3 else TINTA)
+ax.set_xlim(0, len(METODOS)); ax.set_ylim(len(tab_a), 0)
+ax.set_xticks(np.arange(len(METODOS)) + 0.5, METODOS); ax.xaxis.tick_top(); ax.tick_params(length=0)
+ax.set_yticks(np.arange(len(tab_a)) + 0.5, [f"{p}  ·  {q}" for p, q in zip(tab_a.precedente, tab_a.pergunta)])
+ax.spines[:].set_visible(False)
+ax.set_title('Gabarito A: posição do precedente apontado pelo advogado', pad=24, loc='left')
+ax.legend(handles=legenda_faixas, frameon=False, ncol=4, loc='upper center', bbox_to_anchor=(0.5, -0.02), fontsize=8)
+fig.tight_layout(); fig.savefig(REL / 'grafico_especialista_posicoes.png', dpi=110); display(fig); plt.close(fig)
+
+# 2. Mesma súmula, duas bases: posição na base de jurisprudência (notebook 00) e em lex_precedentes.
+comp = rank00[['pergunta_id', 'precedente', 'posicao_entre_documentos']].merge(
+    tab_a[['pergunta', 'híbrida + reranker']], left_on='pergunta_id', right_on='pergunta')
+fig, ax = plt.subplots(figsize=(8.4, 1.4 + 0.55 * len(comp)))
+FORA = 14          # 'fora dos 10': marcador vazado logo depois da linha do 10º
+for i, r in enumerate(comp.itertuples()):
+    novo = r[-1]                                   # coluna 'híbrida + reranker'
+    x_novo = FORA if pd.isna(novo) else novo
+    ax.plot([x_novo, r.posicao_entre_documentos], [i, i], color=GRADE, linewidth=2, zorder=1)
+    ax.scatter(r.posicao_entre_documentos, i, s=70, color=EIXO, edgecolor=FUNDO, linewidth=2, zorder=2)
+    ax.scatter(x_novo, i, s=70, color=COR_SUM if not pd.isna(novo) else FUNDO,
+               edgecolor=COR_SUM, linewidth=2, zorder=3)
+    ax.text(r.posicao_entre_documentos * 1.25, i, f'{int(r.posicao_entre_documentos):,}º'.replace(',', '.'), va='center',
+            color=TINTA2, fontsize=8)
+    ax.text(x_novo / 1.3, i, 'fora dos 10' if pd.isna(novo) else f'{int(novo)}º', va='center', ha='right',
+            color=TINTA2, fontsize=8)
+ax.set_xscale('log'); ax.set_xlim(0.5, 12000); ax.set_ylim(len(comp) - 0.5, -0.5)
+ax.axvline(10, color=EIXO, linestyle='--', linewidth=1, zorder=0)
+ax.set_yticks(range(len(comp)), comp.precedente); ax.tick_params(axis='y', length=0)
+ax.set_xticks([1, 10, 100, 1000, 10000], ['1º', '10º', '100º', '1.000º', '10.000º'])
+limpar(ax); ax.spines['left'].set_visible(False)
+ax.set_title('Mesma súmula, duas bases: posição na busca', loc='left', pad=26)
+ax.text(0, 1.02, 'escala logarítmica; mais à esquerda é melhor; a linha tracejada marca o 10º lugar',
+        transform=ax.transAxes, fontsize=8, color=TINTA2)
+ax.legend(handles=[plt.Line2D([], [], marker='o', ls='', color=EIXO, markersize=8, label='entre 20 mil decisões (notebook 00)'),
+                   plt.Line2D([], [], marker='o', ls='', color=COR_SUM, markersize=8, label='em lex_precedentes (híbrida + reranker)')],
+          frameon=False, fontsize=8, ncol=2, loc='upper center', bbox_to_anchor=(0.5, -0.1))
+fig.tight_layout(); fig.savefig(REL / 'grafico_duas_bases.png', dpi=110); display(fig); plt.close(fig)
+
+# 3. Gabarito B: distribuição da posição do esperado, por busca (300 trechos de acórdãos).
+fig, ax = plt.subplots(figsize=(8.4, 2.9))
+for i, m in enumerate(METODOS):
+    cont = tab_b[m].map(faixa).value_counts().reindex(range(4), fill_value=0) / len(tab_b)
+    inicio = 0
+    for f, v in cont.items():
+        ax.barh(i, v, left=inicio, height=0.62, color=FAIXAS[f][1], edgecolor=FUNDO, linewidth=2)
+        if v >= 0.07:
+            ax.text(inicio + v / 2, i, f'{v:.0%}', ha='center', va='center', fontsize=8,
+                    color='#ffffff' if f < 3 else TINTA)
+        inicio += v
+ax.set_yticks(range(len(METODOS)), METODOS); ax.set_ylim(len(METODOS) - 0.5, -0.5); ax.tick_params(axis='y', length=0)
+ax.set_xlim(0, 1); ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f'{v:.0%}'))
+limpar(ax, grade=None); ax.spines['left'].set_visible(False)
+ax.set_title(f'Gabarito B ({len(tab_b)} trechos de acórdãos): em que posição vem o precedente esperado', loc='left')
+ax.legend(handles=legenda_faixas, frameon=False, ncol=4, loc='upper center', bbox_to_anchor=(0.5, -0.12), fontsize=8)
+fig.tight_layout(); fig.savefig(REL / 'grafico_prata_posicoes.png', dpi=110); display(fig); plt.close(fig)
+
+# 4. Gabarito B por tipo de precedente: súmulas e orientações jurisprudenciais (MRR@10).
+def mrr(s):
+    return float(np.mean([1 / p if not pd.isna(p) and p <= 10 else 0 for p in s]))
+tipos = [('sumula', 'súmulas', COR_SUM), ('orientacao_jurisprudencial', 'orientações jurisprudenciais', COR_OJ)]
+fig, ax = plt.subplots(figsize=(8.4, 3.2))
+x = np.arange(len(METODOS)); w = 0.36
+for k, (t, nome, cor) in enumerate(tipos):
+    sub = tab_b[tab_b.tipo == t]
+    vals = [mrr(sub[m]) for m in METODOS]
+    pos = x + (k - 0.5) * (w + 0.02)
+    ax.bar(pos, vals, w, color=cor, label=f'{nome} (n={len(sub)})')
+    for px, v in zip(pos, vals):
+        ax.text(px, v + 0.01, f'{v:.2f}'.replace('.', ','), ha='center', va='bottom', fontsize=8, color=TINTA2)
+ax.set_xticks(x, METODOS); ax.set_ylim(0, 0.6); ax.set_ylabel('MRR@10 (maior é melhor)')
+limpar(ax, grade='y'); ax.tick_params(axis='x', length=0)
+ax.set_title('Gabarito B por tipo de precedente: qualidade da ordenação (MRR@10)', loc='left')
+ax.legend(frameon=False, fontsize=8, loc='upper left')
+fig.tight_layout(); fig.savefig(REL / 'grafico_prata_por_tipo.png', dpi=110); display(fig); plt.close(fig)
+''')
+
 notebook = dict(cells=celulas, nbformat=4, nbformat_minor=5,
                 metadata=dict(kernelspec=dict(display_name='Python 3', language='python', name='python3'),
                               language_info=dict(name='python', version='3.14.6')))

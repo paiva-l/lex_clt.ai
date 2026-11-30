@@ -13,7 +13,10 @@ Controles (se algum falhar, nada é gravado): o complemento de cada pedido (aç�
 
 Saída (fora do Git): output/kaggle/geracao_v3_4/{dataset,kernel}. O dataset leva também duas_etapas.py e
 prompt_juridico.py, que o kernel importa. Kernel: scripts/kaggle/gerar_respostas_duas_etapas.py (versionado).
-Uso: python scripts/preparar_geracao_v3_4.py
+v3.5 (2026-11-24): mesma preparação com a escolha v3.5 (ordem de preferência lei > precedente > decisão e índice
+das fontes; ver duas_etapas.py). A redação é a mesma da v3.4.
+Uso: python scripts/preparar_geracao_v3_4.py                       (v3.4)
+     python scripts/preparar_geracao_v3_4.py --escolha v3.5 --destino geracao_v3_5
 """
 import argparse
 import json
@@ -34,7 +37,6 @@ ORIGEM = ROOT / 'output/kaggle/geracao_v3_3'
 DESTINO = ROOT / 'output/kaggle/geracao_v3_4'
 KERNEL = ROOT / 'scripts/kaggle/gerar_respostas_duas_etapas.py'
 USUARIO_KAGGLE = 'laisapaiva93'
-DATASET, KERNEL_NOME = 'lexia-geracao-v3-4-pedidos', 'lexia-geracao-qwen3-v3-4'
 
 
 def main():
@@ -42,7 +44,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--origem', default=None, help='pasta em output/kaggle (padrão: geracao_v3_3)')
     ap.add_argument('--destino', default=None, help='pasta em output/kaggle (padrão: geracao_v3_4)')
+    ap.add_argument('--escolha', default='v3.4', choices=de.VERSOES_ESCOLHA, help='versão do prompt da escolha')
     args = ap.parse_args()
+    sufixo = (args.destino or 'geracao_v3_4').replace('geracao_', '').replace('_', '-')
+    dataset_nome, kernel_nome = f'lexia-geracao-{sufixo}-pedidos', f'lexia-geracao-qwen3-{sufixo}'
     ORIGEM = ROOT / 'output/kaggle' / args.origem if args.origem else ORIGEM
     DESTINO = ROOT / 'output/kaggle' / args.destino if args.destino else DESTINO
     pedidos = [json.loads(l) for l in (ORIGEM / 'dataset/pedidos.jsonl').read_text(encoding='utf-8').splitlines() if l.strip()]
@@ -55,7 +60,8 @@ def main():
         if not p['mensagens'][1]['content'].startswith(usuario):
             raise SystemExit(f"{p['pergunta_id']}: a mensagem do usuário da v3.3 não é reproduzida (nada gravado)")
         complemento = p['mensagens'][1]['content'][len(usuario):]
-        mensagens_escolha, formato = de.montar_escolha(p['pergunta_sanitizada'], p['fontes'], p['data_atual'])
+        mensagens_escolha, formato = de.montar_escolha(p['pergunta_sanitizada'], p['fontes'], p['data_atual'],
+                                                       versao=args.escolha)
         maiores = sorted(range(1, len(p['fontes']) + 1), key=lambda n: -len(p['fontes'][n - 1]['conteudo']))[:2]
         pior_redacao, _ = de.montar_redacao(p['pergunta_sanitizada'], p['fontes'], maiores, p['data_atual'], complemento,
                                             'x' * 300)
@@ -68,7 +74,8 @@ def main():
             acima.append(f"{p['pergunta_id']} ({erro.budget.estimated_input_tokens})")
             continue
         novo = {k: v for k, v in p.items() if k not in ('mensagens', 'janela_contexto')}
-        novo.update(modo='duas_etapas', escolha=dict(mensagens=mensagens_escolha, formato=formato),
+        novo.update(modo='duas_etapas', versao_escolha=args.escolha,
+                    escolha=dict(mensagens=mensagens_escolha, formato=formato),
                     redacao=dict(complemento=complemento), acrescimo_sistema=de.acrescimo_sistema(),
                     pedido_v3_3_sha256=p['pedido_sha256'],
                     janela_contexto=dict(escolha=j1.para_dict(), redacao_pior_caso=j2.para_dict()))
@@ -86,7 +93,7 @@ def main():
     for nome in ('duas_etapas.py', 'prompt_juridico.py'):
         shutil.copyfile(ROOT / 'src/integracao' / nome, dataset / nome)
     (dataset / 'dataset-metadata.json').write_text(json.dumps(dict(
-        title=DATASET, id=f'{USUARIO_KAGGLE}/{DATASET}', licenses=[dict(name='unknown')],
+        title=dataset_nome, id=f'{USUARIO_KAGGLE}/{dataset_nome}', licenses=[dict(name='unknown')],
         description=('Pedidos privados de geração do LexIA em duas etapas (escolha de até 2 fontes e redação), com o '
                      'código das etapas. Contém trechos de decisões não anonimizados integralmente; não redistribuir.')),
         indent=2, ensure_ascii=False), encoding='utf-8')
@@ -94,13 +101,13 @@ def main():
     kernel.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(KERNEL, kernel / 'gerar_respostas.py')
     meta = json.loads((ROOT / 'output/kaggle/geracao/kernel/kernel-metadata.json').read_text(encoding='utf-8'))
-    meta.update(id=f'{USUARIO_KAGGLE}/{KERNEL_NOME}', title=KERNEL_NOME, dataset_sources=[f'{USUARIO_KAGGLE}/{DATASET}'])
+    meta.update(id=f'{USUARIO_KAGGLE}/{kernel_nome}', title=kernel_nome, dataset_sources=[f'{USUARIO_KAGGLE}/{dataset_nome}'])
     (kernel / 'kernel-metadata.json').write_text(json.dumps(meta, indent=2), encoding='utf-8')
     com_llm = [p for p in novos if p.get('precisa_llm')]
-    print(f'{len(novos)} pedidos ({len(com_llm)} com LLM), em duas etapas')
+    print(f'{len(novos)} pedidos ({len(com_llm)} com LLM), em duas etapas · escolha {args.escolha}')
     print('tokens estimados da escolha: máx', max(p['janela_contexto']['escolha']['estimated_input_tokens'] for p in com_llm),
           '· redação no pior caso: máx', max(p['janela_contexto']['redacao_pior_caso']['estimated_input_tokens'] for p in com_llm))
-    print('dataset:', dataset.relative_to(ROOT), '· kernel:', kernel.relative_to(ROOT))
+    print('dataset:', dataset.relative_to(ROOT), f'({dataset_nome}) · kernel:', kernel.relative_to(ROOT), f'({kernel_nome})')
 
 
 if __name__ == '__main__':
