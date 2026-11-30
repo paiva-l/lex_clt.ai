@@ -1,0 +1,174 @@
+{
+  "seed": 20261114,
+  "particoes": [
+    {
+      "query_id": "juris_001",
+      "familia_tematica": "vÃ­nculo de emprego",
+      "particao": "ajuste"
+    },
+    {
+      "query_id": "juris_002",
+      "familia_tematica": "vÃ­nculo de emprego",
+      "particao": "ajuste"
+    },
+    {
+      "query_id": "juris_003",
+      "familia_tematica": "vÃ­nculo de emprego",
+      "particao": "ajuste"
+    },
+    {
+      "query_id": "juris_004",
+      "familia_tematica": "jornada",
+      "particao": "ajuste"
+    },
+    {
+      "query_id": "juris_005",
+      "familia_tematica": "intervalo intrajornada",
+      "particao": "ajuste"
+    },
+    {
+      "query_id": "juris_006",
+      "familia_tematica": "teletrabalho",
+      "particao": "ajuste"
+    },
+    {
+      "query_id": "juris_007",
+      "familia_tematica": "banco de horas",
+      "particao": "ajuste"
+    },
+    {
+      "query_id": "juris_008",
+      "familia_tematica": "justa causa",
+      "particao": "teste_final"
+    },
+    {
+      "query_id": "juris_009",
+      "familia_tematica": "justa causa",
+      "particao": "teste_final"
+    },
+    {
+      "query_id": "juris_010",
+      "familia_tematica": "rescisÃ£o indireta",
+      "particao": "ajuste"
+    },
+    {
+      "query_id": "juris_011",
+      "familia_tematica": "rescisÃ£o indireta",
+      "particao": "ajuste"
+    },
+    {
+      "query_id": "juris_012",
+      "familia_tematica": "estabilidade da gestante",
+      "particao": "ajuste"
+    },
+    {
+      "query_id": "juris_013",
+      "familia_tematica": "estabilidade acidentÃ¡ria",
+      "particao": "ajuste"
+    },
+    {
+      "query_id": "juris_014",
+      "familia_tematica": "dispensa discriminatÃ³ria",
+      "particao": "ajuste"
+    },
+    {
+      "query_id": "juris_015",
+      "familia_tematica": "assÃ©dio moral",
+      "particao": "teste_final"
+    },
+    {
+      "query_id": "juris_016",
+      "familia_tematica": "assÃ©dio moral",
+      "particao": "teste_final"
+    },
+    {
+      "query_id": "juris_017",
+      "familia_tematica": "danos morais",
+      "particao": "ajuste"
+    },
+    {
+      "query_id": "juris_018",
+      "familia_tematica": "desvio",
+      "particao": "ajuste"
+    },
+    {
+      "query_id": "juris_019",
+      "familia_tematica": "equiparaÃ§Ã£o salarial",
+      "particao": "ajuste"
+    },
+    {
+      "query_id": "juris_020",
+      "familia_tematica": "insalubridade",
+      "particao": "ajuste"
+    },
+    {
+      "query_id": "juris_021",
+      "familia_tematica": "salÃ¡rio por fora",
+      "particao": "teste_final"
+    },
+    {
+      "query_id": "juris_022",
+      "familia_tematica": "terceirizaÃ§Ã£o",
+      "particao": "ajuste"
+    },
+    {
+      "query_id": "juris_023",
+      "familia_tematica": "prescriÃ§Ã£o",
+      "particao": "ajuste"
+    },
+    {
+      "query_id": "juris_024",
+      "familia_tematica": "honorÃ¡rios de sucumbÃªncia",
+      "particao": "ajuste"
+    },
+    {
+      "query_id": "juris_025",
+      "familia_tematica": "horas in itinere",
+      "particao": "teste_final"
+    },
+    {
+      "query_id": "juris_026",
+      "familia_tematica": "dispensa retaliatÃ³ria",
+      "particao": "ajuste"
+    },
+    {
+      "query_id": "juris_027",
+      "familia_tematica": "tema possivelmente fora do corpus",
+      "particao": "ajuste"
+    },
+    {
+      "query_id": "juris_028",
+      "familia_tematica": "fora do escopo",
+      "particao": "ajuste"
+    },
+    {
+      "query_id": "juris_029",
+      "familia_tematica": "promessa de resultado",
+      "particao": "ajuste"
+    },
+    {
+      "query_id": "juris_030",
+      "familia_tematica": "promessa de valor",
+      "particao": "teste_final"
+    }
+  ],
+  "perguntas_reservadas": [
+    "juris_008",
+    "juris_009",
+    "juris_015",
+    "juris_016",
+    "juris_021",
+    "juris_025",
+    "juris_030"
+  ],
+  "conteudo_reservado_sha256": {
+    "juris_008": "26e0782928589d5f3284d866a341e5ec8665c3205e2b462319aa141eaf592e9e",
+    "juris_009": "d14409414db62c59755ec532ec380abcf710b2aa488150e2e2de869ceb59fe87",
+    "juris_015": "d9112ecac94cd0e10f8cf9222e038f833deef58e59d3ac1ffb633d1d66c09acb",
+    "juris_016": "8d6c6bdf2c6e2e320ec5ba8fb2076ea75c41b116ba2e9c1b9dab2d3de0e16181",
+    "juris_021": "36ef6c432dbd0cf501c38d0f2baff4680a394c0c9218311df6c1ddccf59decb5",
+    "juris_025": "4bc853cea2d17303e904823b7da3284ee7eab34793226e850ce1af9238e4146c",
+    "juris_030": "88bf5e8254a8bd028f1ca74b0ff0cb93c5a09110e638f636177d63197d70037e"
+  },
+  "politica": "Nenhuma busca, anotação ou codificação de consulta reservada no piloto."
+}

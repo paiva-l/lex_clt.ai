@@ -1,0 +1,10 @@
+Maior Recall: 100.0%. Configurações empatadas: A — Artigo completo + RRF; A — Artigo completo + RRF + cross-encoder; A — Artigo completo + Vetorial original.
+Maior MRR: 94.4%. Configurações empatadas: A — Artigo completo + RRF + cross-encoder.
+Maior nDCG: 95.9%. Configurações empatadas: A — Artigo completo + RRF + cross-encoder.
+Maior cobertura integral das evidências: 100.0%. Configurações empatadas: A — Artigo completo + RRF; A — Artigo completo + RRF + cross-encoder; A — Artigo completo + Vetorial original.
+A — Artigo completo: diferença de Recall de RRF + reranking para vetorial original = +0.0 pontos percentuais.
+Menor volume médio: A — Artigo completo + Vetorial original, 3225 caracteres. Avaliar junto à cobertura, não isoladamente.
+A comparação usa 9 perguntas respondíveis de desenvolvimento; amostra pequena, sem garantia de generalização.
+Zero chunks truncados no BGE-M3. Diferenças observadas não se devem ao corte de entradas que ocorria no MiniLM.
+O experimento A foi escolhido pelo projeto para preservar o contexto do artigo completo. Esta execução compara etapas de recuperação, não demonstra superioridade de A sobre outras estratégias.
+HyDE não é evidência; avaliar alucinações no documento hipotético e erros por pergunta. A cobertura depende da extensão dos trechos anotados.

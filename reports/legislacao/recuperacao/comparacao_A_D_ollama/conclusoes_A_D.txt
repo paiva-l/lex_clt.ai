@@ -1,0 +1,10 @@
+Vetorial original — A menos D: Recall: +0.0 pontos percentuais; MRR: +1.9 pontos percentuais; nDCG: +1.5 pontos percentuais; cobertura: +94.4 pontos percentuais.
+HyDE — A menos D: Recall: +0.0 pontos percentuais; MRR: +3.7 pontos percentuais; nDCG: +2.6 pontos percentuais; cobertura: +88.9 pontos percentuais.
+RRF — A menos D: Recall: +5.6 pontos percentuais; MRR: +0.0 pontos percentuais; nDCG: +3.4 pontos percentuais; cobertura: +94.4 pontos percentuais.
+RRF + cross-encoder — A menos D: Recall: +0.0 pontos percentuais; MRR: +1.9 pontos percentuais; nDCG: +1.5 pontos percentuais; cobertura: +83.3 pontos percentuais.
+Recall, MRR e nDCG usam k artigos distintos; cobertura e volume usam k chunks.
+A evidência anotada frequentemente corresponde ao corpo completo do artigo; a cobertura integral favorece A por construção. Compare também relevância e erros por pergunta.
+RRF e reranking usam exatamente o mesmo pool de candidatos nesta comparação.
+Tempos não incluem geração HyDE nem codificação das consultas e variam com os caches; não são latência completa de produção.
+Amostra piloto de desenvolvimento; negativos não medem abstinência. Nenhum teste congelado foi utilizado.
+Não há seleção automática de vencedora. As mesmas perguntas e documentos HyDE foram reutilizados para A e D.

@@ -1,0 +1,10 @@
+Maior Recall: 100.0%. Configurações empatadas: D — Parágrafo completo + RRF + cross-encoder; D — Parágrafo completo + Vetorial original.
+Maior MRR: 92.6%. Configurações empatadas: D — Parágrafo completo + RRF + cross-encoder.
+Maior nDCG: 94.4%. Configurações empatadas: D — Parágrafo completo + RRF + cross-encoder.
+Maior cobertura integral das evidências: 16.7%. Configurações empatadas: D — Parágrafo completo + RRF + cross-encoder.
+D — Parágrafo completo: diferença de Recall de RRF + reranking para vetorial original = +0.0 pontos percentuais.
+Menor volume médio: D — Parágrafo completo + RRF + cross-encoder, 1788 caracteres. Avaliar junto à cobertura, não isoladamente.
+A comparação usa 9 perguntas respondíveis de desenvolvimento; amostra pequena, sem garantia de generalização.
+Zero chunks truncados no BGE-M3. Diferenças observadas não se devem ao corte de entradas que ocorria no MiniLM.
+A busca foi configurada sobre D; a expansão para A acontece na célula final e é avaliada separadamente.
+HyDE não é evidência; avaliar alucinações no documento hipotético e erros por pergunta. A cobertura depende da extensão dos trechos anotados.

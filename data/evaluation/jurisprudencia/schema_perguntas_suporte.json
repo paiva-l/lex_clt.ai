@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pergunta com suporte exato em jurisprudência protegida",
+  "type": "object",
+  "required": ["query_id", "pergunta", "origem", "alternativas_suporte"],
+  "properties": {
+    "query_id": {"type": "string", "minLength": 1},
+    "pergunta": {"type": "string", "minLength": 1},
+    "origem": {"const": "jurisprudencia_real"},
+    "alternativas_suporte": {
+      "type": "array", "minItems": 1,
+      "description": "Basta um conjunto alternativo completo; todos os intervalos de um conjunto são necessários.",
+      "items": {"type": "array", "minItems": 1, "items": {
+        "type": "object", "required": ["registro_id", "campo_texto", "inicio", "fim", "texto_sha256", "texto_base_sha256", "espaco_offsets"],
+        "properties": {
+          "registro_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "campo_texto": {"const": "inteiro_teor"},
+          "inicio": {"type": "integer", "minimum": 0},
+          "fim": {"type": "integer", "minimum": 1},
+          "texto_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "texto_base_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "espaco_offsets": {"const": "documento_base_protegido"},
+          "secao_esperada": {"enum": ["relatorio", "fundamentacao", "voto", "dispositivo"]}
+        }
+      }}
+    }
+  }
+}

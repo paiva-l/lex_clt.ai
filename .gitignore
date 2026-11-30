@@ -121,3 +121,28 @@ Desktop.ini
 /output/kaggle/juiz_v3*/
 # Geração v3.1: prompt v3 com regra 24 e legislação atualizada (EC 141/2026)
 /output/kaggle/geracao_v3_1/
+
+# Configurações do editor e anotações pessoais
+/.vscode/
+/.obsidian/
+# Rascunhos e logs locais
+/tmp/
+/chunking.err
+/log_chunking.txt
+# Saídas geradas: podem conter perguntas protegidas e trechos de decisões (os arquivos já versionados continuam)
+/output/*
+# Relatórios da jurisprudência: gerados pelo pipeline e não versionados (README); os já versionados continuam
+/reports/jurisprudencia/
+# Curadoria e históricos da legislação (perguntas e respostas-ouro não publicadas, cópias de notebooks)
+/reports/legislacao/avaliacao_09/
+/reports/legislacao/**/historico/
+/reports/legislacao/avaliacao_final/*/revisoes_historico/
+/reports/legislacao/integracao_rag/consulta_livre/
+/reports/legislacao/integracao_rag/integracao_versoes/
+/reports/legislacao/integracao_rag/recuperacao_markdown/
+/reports/legislacao/integracao_rag/revisoes/novas/notebooks/
+/data/evaluation/legislacao/historico_anotacoes/
+# Texto das perguntas da curadoria (o notebook 02 de integração grava; os demais CSVs levam só o query_id)
+/reports/integracao/guardrails/entrada_perguntas_curadoria.csv
+# Saída do notebook 01 gravada fora do lugar (o certo é data/processed/, também ignorado)
+/notebooks/01_legislacao/data/
