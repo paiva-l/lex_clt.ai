@@ -1,14 +1,16 @@
 # Estado da integração (03_integracao)
 
-Este é o documento de passagem para retomar o trabalho em outra sessão ou máquina. Atualizado em 2026-11-23.
+Este é o documento de passagem para retomar o trabalho em outra sessão ou máquina. Atualizado em 2026-11-30.
+
+**Versão congelada: v3.5 (2026-11-24).** Registro em `src/integracao/versao_congelada.json`; o teste `tests/test_integracao_versao_congelada.py` falha se um prompt, a busca, a legislação ou o validador mudar. Uma versão nova só se o juiz 27B ou o advogado revisor apontarem um erro concreto (decisão da usuária). Notebook 07, seções 13 e 14.
 
 **Próximos passos, em ordem:**
-1. **Base de precedentes como terceira fonte:** o código está integrado e registrado no notebook `03_integracao/07_integracao_precedentes.ipynb`. Faltam:
-   - **geração v3.2** (3 bases, regra 25 antiga, sem alerta de lei posterior): enviada ao Kaggle em 2026-11-23 (`lexia-geracao-qwen3-v3-2`). Baixar, passar o validador v3 e comparar com a v3.1;
-   - medir nela os alertas novos de precedentes e decidir se algum passa a bloquear;
-   - **geração v3.3**, depois da v3.2: regra 25 nova (ordem entre as fontes), alerta de lei posterior e nota do divisor 220 (ver a seção de 2026-11-23);
-   - **advogado revisor:** confirmar `reports/precedentes/lei_posterior/lista_para_revisao_advogado.csv`;
-   - **a configuração padrão já usa as 3 bases** (2026-11-23, pedido da usuária); a v3.2 e o juiz confirmam se as respostas melhoram.
+1. **Avaliar a v3.5 congelada:**
+   - **juiz Gemma 3 27B** nas respostas da v3.5 (`output/kaggle/geracao_v3_5_efetivos` e a segunda passada em `geracao_v3_5_efetivos_revisao`): feito pela usuária, à parte;
+   - **advogado revisor:** respostas da v3.5 e `reports/precedentes/lei_posterior/lista_para_revisao_advogado.csv`;
+   - o que sobra no validador (7 de 111): dispositivo inconsistente (3, parte é falso positivo de número por extenso), norma fora das fontes (2) e respostas sem [Fonte N] (2);
+   - a Súmula 45 (`FAQ26`) não é escolhida;
+   - decidir, depois do juiz, se algum alerta de precedente passa a bloquear.
 2. **Feito pela usuária, à parte:** juiz Gemma 3 27B nas respostas v3 e v3.1. Não rodar.
 3. **Testes num conjunto maior de perguntas, decididos pela usuária para depois:**
    - EC 141/2026 e regra 24 (jornada, repouso e domésticos);
@@ -20,9 +22,59 @@ Este é o documento de passagem para retomar o trabalho em outra sessão ou máq
    - critérios novos do juiz, detectáveis por regra;
    - ação quando o validador bloqueia: fallback para o Llama ou nova geração com o motivo do bloqueio;
    - o alerta "lei sustentada só por decisão", que subiu na v3.
-5. **Pendências de fonte, que dependem da usuária:**
+5. **Para a v3.6 (só se ela for aberta):** fechar as lacunas da conferência de conteúdo de memória (seção de 2026-11-30 abaixo):
+   - bloquear quando a resposta cita norma e não tem nenhuma fonte (`alertas_v3` hoje retorna vazio sem fontes);
+   - alerta para percentual, prazo ou número de horas que não aparece nas fontes, aceitando número por extenso e números da própria pergunta;
+   - levar JUS-032 e FAQ26 ao advogado como exemplos.
+6. **Pendências de fonte, que dependem da usuária:**
    - livro oficial de súmulas e OJs do TST de 2026, ou a resolução dos cancelamentos, para confirmar os 22 enunciados em quarentena;
    - ~~divisor 220 da LC 150~~: decidido em 2026-11-23 (opção B, nota que só informa).
+
+## Atualização de 2026-11-30: o modelo responde de memória? (conferência da v3.5, para a v3.6)
+
+Nada mudou no código: a v3.5 continua congelada. Esta seção registra o que corrigir se a v3.6 for aberta.
+
+**Onde a regra está:**
+- `SYSTEM_PROMPT_LEGAL`: "Utilize exclusivamente as evidências fornecidas no contexto recuperado".
+- `REGRAS_V3`: a regra 17 diz "Não complete com normas de memória"; as regras 16 e 22 exigem `[Fonte N]` que contenha a informação.
+- `duas_etapas.py`: a regra 26 diz "as fontes consultadas não tratam deste ponto", sem completar de memória; a observação da etapa de escolha repete "sem responder de memória".
+
+**Como é conferida:** o validador v3 (`alertas_v3` em `src/integracao/guardrails.py`) bloqueia norma citada pelo número que não está nas fontes entregues (`norma_fora_das_fontes`) e resposta jurídica sem `[Fonte N]`. A segunda passada busca a norma na base e o modelo reescreve. O validador confere contra as 2 fontes da redação (pedidos efetivos), não contra as 9 da busca.
+
+**Lacunas encontradas:**
+1. **Só normas citadas pelo número são conferidas.** Percentuais, prazos e horas de memória passam. Nas 111 respostas finais da v3.5 (com a segunda passada), números ausentes das 2 fontes apareceram em 5:
+   - `q09_p1_JUS-034`: "44 horas semanais" atribuídas ao art. 59, § 2º [Fonte 1], que não traz esse número. Pego por `dispositivo_inconsistente`; é uma das 7 bloqueadas.
+   - `q09_p1_JUS-032`: a Súmula 146 diz "pago em dobro" e a resposta diz "acréscimo de 100% sobre a hora normal". Interpretação fora da fonte, **aprovada**.
+   - `q09_p2_FAQ26`: "13º proporcional aos 12 meses", de memória. **Aprovada** (só o alerta informativo `afirmacao_sem_fonte`).
+   - `q_test_01` e `juris_005`: falsos positivos (número por extenso na fonte; número vindo da pergunta).
+2. **Resposta sem fontes não é conferida:** `alertas_v3` tem `if not fontes: return alertas`. Se a escolha vier vazia, uma resposta que cite a CLT de memória não é bloqueada. Na v3.5 não ocorreu (as 111 tiveram 2 fontes escolhidas), mas pode ocorrer com perguntas novas.
+3. **O juiz não enxerga conteúdo de memória** (notebook 04): fidelidade média 2,00 nas 11 respostas com esse problema. O advogado continua sendo a conferência disso.
+
+**Para a v3.6:** bloquear norma citada sem fontes; alerta (de início informativo, depois decidir se bloqueia) para número ou prazo fora das fontes, aceitando por extenso e números da pergunta; JUS-032 e FAQ26 como exemplos para o advogado.
+
+## Atualização de 2026-11-24 (noite): segunda passada da v3.5 e congelamento
+
+- **Segunda passada da v3.5** (`lexia-revisao-qwen3-v3-5-efetivos`): 15 pedidos, cada um com 2 fontes (em 7, a norma encontrada substituiu uma das escolhidas); 29,3 s cada. Liberou 8 de 15: a **v3.5 termina com 7 bloqueadas em 111**. Norma fora das fontes 10 → 2 (4 liberadas citam a fonte nova; as outras retiraram a norma); dispositivo inconsistente 3 → 3; sem [Fonte N] 2 → 2. Nenhuma resposta com mais de 2 fontes.
+- **Congelamento:** `scripts/registrar_versao_congelada.py` grava o hash de 17 peças (prompt v3, escolha v3.5, regra 26, módulos `duas_etapas.py` e `prompt_juridico.py`, configuração da busca, legislação, validador, catálogo de precedentes, alertas de lei posterior, modelo e opções) e dos pedidos e respostas da v3.5.
+- **Fluxo por pergunta na v3.5:** 2 chamadas ao modelo (escolha ~8 s e redação ~19 s) + 1 de revisão só quando o validador bloqueia (~14% das perguntas).
+
+## Atualização de 2026-11-24 (tarde): v3.4 medida e escolha v3.5
+
+- **v3.4** (`lexia-geracao-qwen3-v3-4`): 111 respostas válidas, 30,7 s cada (8,3 s na escolha). Escolheu 2 fontes em todas. Bloqueadas: 15 (v3.3: 16); norma fora das fontes 8, dispositivo inconsistente 5, sem marcação 2, fonte inexistente 0. **Nenhuma resposta cita mais de 2 fontes** (v3.3: 77); 23 dizem que as fontes não tratam de um ponto. Precedente do advogado: 5 de 7.
+- **Problema:** das 222 fontes escolhidas, 118 são de legislação, 86 decisões e só **18 precedentes**. Com isso, o aviso de lei posterior caiu de 6 para 3 (de 11); a Súmula 60 (`JUS-001`) e a Súmula 45 (`FAQ26`) não foram escolhidas. FAQ40: escolhe o art. 2º da LC 150 (com a nota) e o art. 58 da CLT, e responde 44 horas com redução progressiva a partir de 16/12/2026 pela EC 141, o que está certo para a data atual dos pedidos (2026-11-22).
+- **Escolha v3.5** (`src/integracao/duas_etapas.py`, `SISTEMA_ESCOLHA_V3_5` e `indice_fontes`): ordem de preferência (1. lei com a regra, e a que tem nota de vigência; 2. precedente do TST sobre o mesmo ponto, que vale mais que decisão de caso concreto; 3. decisão só na falta dos dois); com alerta de lei posterior, a lei posterior em primeiro e o precedente em segundo; tema sem tese não é fonte principal. Ao fim das fontes, um ÍNDICE com o tipo de cada fonte e as marcas (nota de vigência, alerta de lei posterior, tema sem tese ou com tese). `montar_escolha(..., versao='v3.4')` reproduz a v3.4 (111 de 111). A segunda passada da v3.4 não foi feita.
+- **v3.5 preparada:** 137 pedidos (111 com LLM); escolha com no máximo 12.600 tokens estimados, redação no pior caso 11.938 (limite 14.672).
+
+- **v3.5 medida** (`lexia-geracao-qwen3-v3-5`): 111 válidas, 26,8 s cada. Precedentes entre as fontes escolhidas: 58 de 222 (v3.4: 18); lei + precedente em 41 respostas (v3.4: 10); decisões 30 (v3.4: 86). Precedente do advogado: 6 de 7 (volta a Súmula 60; a Súmula 45 da `FAQ26` continua sem ser escolhida). Precedente com alerta de lei posterior escolhido em 7 de 11 (v3.4: 2); respostas que avisam a mudança: 5 (v3.4: 3; v3.3: 6). Bloqueadas: 15 (norma fora das fontes 10, dispositivo inconsistente 3, sem marcação 2). Nenhuma resposta com mais de 2 fontes. `lei_citada_com_decisao` 24 → 14. Segunda passada ainda não preparada.
+
+## Atualização de 2026-11-24: v3.3 medida, segunda passada e v3.4 preparada
+
+Registrado no notebook 07, seções 11 e 12.
+
+- **v3.3** (regra 25 nova, alerta de lei posterior, nota do divisor): 111 respostas válidas, 30,6 s cada. Bloqueadas pelo validador v3: 16 (v3.2: 19; v3.1: 13). Nas 11 perguntas com precedente anterior à lei, as que avisam a mudança foram de 2 para 6, e 4 tratam da data dos fatos (v3.2: 1). Precedente do advogado citado: 5 de 7. A FAQ40 continua com 44 horas.
+- **Segunda passada da v3.3** (`lexia-revisao-qwen3-v3-3` no Kaggle): 16 pedidos, 46,4 s cada. Liberou 10 de 16; a v3.3 fica com 6 bloqueadas em 111. Por motivo: norma fora das fontes 8 → 2 (só 2 citam a fonte nova; 4 retiraram a norma), dispositivo inconsistente 5 → 4, sem marcação 2 → 0, fonte inexistente 1 → 0. Resultado por pergunta: `reports/integracao/precedentes/revisao_complementar_v3_3.csv`.
+- **Limite de 2 fontes:** 13 das 16 revisadas citam mais de 2 fontes, porque os pedidos da v3.3 entregam 9. `montar_revisao` (`src/integracao/complementar.py`) passou a aceitar `max_fontes`: nos pedidos em duas etapas (`modo='duas_etapas'`) vale 2, e a fonte encontrada **substitui** uma das escolhidas (fica a original citada na resposta, ou a primeira escolhida; o modelo é avisado da renumeração e da fonte que saiu). Sem limite, os pedidos da v3.3 são reproduzidos (16 de 16 hashes iguais). Teste novo em `tests/test_integracao_complementar.py`.
+- **v3.4 preparada:** 137 pedidos (111 com LLM), todos dentro da janela (escolha: máx. 12.129 tokens estimados; redação no pior caso: 11.938; limite 14.672). Não enviada.
 
 ## Atualização de 2026-11-23 (tarde): leis citadas fora da base — decisão de não acrescentar
 
