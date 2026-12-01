@@ -25,10 +25,26 @@ Este é o documento de passagem para retomar o trabalho em outra sessão ou máq
 5. **Para a v3.6 (só se ela for aberta):** fechar as lacunas da conferência de conteúdo de memória (seção de 2026-11-30 abaixo):
    - bloquear quando a resposta cita norma e não tem nenhuma fonte (`alertas_v3` hoje retorna vazio sem fontes);
    - alerta para percentual, prazo ou número de horas que não aparece nas fontes, aceitando número por extenso e números da própria pergunta;
-   - levar JUS-032 e FAQ26 ao advogado como exemplos.
+   - levar JUS-032 e FAQ26 ao advogado como exemplos;
+   - busca: o art. 73 da CLT não vem para "adicional noturno" (vêm os artigos do rural, da mulher e do doméstico); ver a seção do serviço de produção.
+   - **Serviço de produção:** pronto e testado localmente (`docs/servico_producao.md`). Falta escolher a hospedagem e o provedor da API e cumprir a lista "Antes de abrir ao público".
 6. **Pendências de fonte, que dependem da usuária:**
    - livro oficial de súmulas e OJs do TST de 2026, ou a resolução dos cancelamentos, para confirmar os 22 enunciados em quarentena;
    - ~~divisor 220 da LC 150~~: decidido em 2026-11-23 (opção B, nota que só informa).
+
+## Atualização de 2026-11-30: serviço de produção (v3.5, uma pergunta por vez, streaming)
+
+Decisões da usuária: subir a v3.5 como está, para o **público em geral**, e atualizar por versões. Hospedagem proposta: Oracle Cloud gratuita para o banco, a busca e o serviço, com o LLM por API paga por uso (ainda não escolhida). Na resposta bloqueada, tentar outro modelo (Llama). Streaming **com troca no fim**: o texto aparece enquanto é escrito e, se for bloqueado, some. Tudo descrito em `docs/servico_producao.md`.
+
+**O que foi feito:**
+- `src/integracao/servico.py` (fluxo da v3.5 com eventos), `clientes_llm.py` (Ollama e API compatível com a da OpenAI, com streaming), `api.py` (FastAPI com SSE, limite por IP por hora e por perguntas simultâneas), `web/index.html` (página) e `scripts/servir_lexia.py`.
+- **Equivalência com a v3.5:** nas 20 perguntas do `externo_01`, os pedidos de escolha e de redação do serviço são idênticos aos do Kaggle (mensagens, hash e fontes). O validador do serviço dá o mesmo resultado: 19 aprovadas e a `ext_19` bloqueada.
+- **Testes:** `tests/test_integracao_servico.py` e `tests/test_integracao_api.py`; os 159 testes de integração passam.
+- **Ponta a ponta local** (banco local, `qwen3:8b` q4 no Ollama sem GPU, fallback desligado): "Quem trabalha à noite tem direito a adicional? De quanto?" foi **aprovada** em 174 s (busca 34 s, escolha 83 s, redação 58 s, 286 pedaços de texto). O registro técnico saiu sem o texto da pergunta.
+
+**Falha encontrada nesse teste, para a v3.6 (busca, não modelo):** os 3 artigos de lei entregues foram o art. 7º da Lei 5.889 (rural), o art. 381 da CLT (mulheres) e o art. 14 da LC 150 (domésticos). O **art. 73 da CLT**, que traz a regra geral, não veio; aparece só citado numa decisão do TRT-17. A resposta acertou os 20%, mas fundamentou nos artigos de categorias específicas e generalizou ("aplicam-se ao trabalho noturno em geral"), contra a regra 20. O validador aprovou. É o caso "norma central ausente" do diagnóstico do advogado.
+
+**Antes de abrir ao público** (lista completa em `docs/servico_producao.md`): medir a v3.5 pela API nas 111 perguntas e no `externo_01`; confirmar saída estruturada e como desligar o raciocínio do Qwen3 no provedor; medir a busca no ARM da Oracle; revisão do advogado; HTTPS.
 
 ## Atualização de 2026-11-30: o modelo responde de memória? (conferência da v3.5, para a v3.6)
 
@@ -215,7 +231,7 @@ Nas gerações v1, v3, v3.1 e v3.2, o modelo citou de memória 9 leis que não e
 
 ## Atualização de 2026-11-22 (noite): base de precedentes do TST, notebooks 00 a 05
 
-Pasta `notebooks/05_docs_precedentes/`, com os notebooks 00 a 05 executados e o `README.md`. **Os notebooks da pasta ainda não foram commitados, a pedido da usuária.** O código, os scripts geradores e os relatórios estão no Git (commits `57d1fe9` e `a0f314a`).
+Pasta `notebooks/05_docs_precedentes/`, com os notebooks 00 a 05 executados e o `README.md`. **Os notebooks da pasta ainda não foram commitados, a pedido da usuária.** O código, os scripts geradores e os relatórios estão no Git (commits `6fc427a` e `b9f9927`).
 
 | Notebook | O que faz | Resultado |
 |---|---|---|
@@ -363,7 +379,7 @@ A Emenda Constitucional nº 141, de 16/10/2026, mudou o art. 7º da CF. A base d
 
 ## Atualização de 2026-11-22 (Windows): validação com advogado revisor e notebook 04
 
-Um advogado revisor avaliou às cegas 25 das 111 respostas do Qwen (sorteadas com semente fixa: 15 aprovadas e 10 reprovadas pela regra), numa página local gerada por `scripts/montar_revisao_juiz_html.py`. Ele não viu nada do juiz. O notebook `notebooks/03_integracao/04_avaliacao.ipynb` foi reescrito com o juiz 27B e as seções novas 7 (validação com especialista), 8 (diagnóstico) e 9 (por onde corrigir). Commit `64851a0`.
+Um advogado revisor avaliou às cegas 25 das 111 respostas do Qwen (sorteadas com semente fixa: 15 aprovadas e 10 reprovadas pela regra), numa página local gerada por `scripts/montar_revisao_juiz_html.py`. Ele não viu nada do juiz. O notebook `notebooks/03_integracao/04_avaliacao.ipynb` foi reescrito com o juiz 27B e as seções novas 7 (validação com especialista), 8 (diagnóstico) e 9 (por onde corrigir). Commit `031fc22`.
 
 | | Advogado | Regra fixa | Veredito do modelo |
 |---|---|---|---|
@@ -399,7 +415,7 @@ Um advogado revisor avaliou às cegas 25 das 111 respostas do Qwen (sorteadas co
 
 ## Atualização de 2026-11-22 (Windows): notebook 05, comparação RAG × LLM
 
-`notebooks/03_integracao/05_comparacao_rag_llm.ipynb` é o validador e observador da qualidade: responde às 40 perguntas JUS da curadoria que seguem para a busca de cinco formas e mede todas com as mesmas métricas (recuperação, tríade do RAG e qualidade do LLM), com um painel de limites mínimos (validador) e o diagnóstico da etapa em que cada resposta reprovada falha (observador). Commit `53c8547`.
+`notebooks/03_integracao/05_comparacao_rag_llm.ipynb` é o validador e observador da qualidade: responde às 40 perguntas JUS da curadoria que seguem para a busca de cinco formas e mede todas com as mesmas métricas (recuperação, tríade do RAG e qualidade do LLM), com um painel de limites mínimos (validador) e o diagnóstico da etapa em que cada resposta reprovada falha (observador). Commit `45d0d7d`.
 
 | Configuração | Busca | Entrega |
 |---|---|---|

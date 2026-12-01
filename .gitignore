@@ -146,3 +146,5 @@ Desktop.ini
 /reports/integracao/guardrails/entrada_perguntas_curadoria.csv
 # Saída do notebook 01 gravada fora do lugar (o certo é data/processed/, também ignorado)
 /notebooks/01_legislacao/data/
+# Registro técnico do serviço web (scripts/servir_lexia.py)
+/logs/

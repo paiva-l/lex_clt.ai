@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LexIA · Direito do Trabalho em linguagem simples</title>
+<style>
+  :root {
+    --fundo: #f6f5f1; --papel: #ffffff; --tinta: #1d2125; --suave: #5b636b; --linha: #dcd9d1;
+    --destaque: #1f5f8b; --destaque-tinta: #ffffff; --aviso: #fff4d6; --aviso-borda: #e0b84a;
+    --erro: #fde8e6; --erro-borda: #d9786b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fundo: #15181b; --papel: #1e2226; --tinta: #e8e6e1; --suave: #a3aab1; --linha: #353b41;
+      --destaque: #6fb0de; --destaque-tinta: #10171d; --aviso: #3a3220; --aviso-borda: #9c7f33;
+      --erro: #3b2422; --erro-borda: #a5574c;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--tinta);
+         font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.7rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--suave); margin: 0 0 20px; }
+  .privacidade { background: var(--papel); border: 1px solid var(--linha); border-radius: 10px; padding: 12px 16px;
+                 font-size: 0.92rem; color: var(--suave); margin-bottom: 20px; }
+  .privacidade strong { color: var(--tinta); }
+  form { display: grid; gap: 10px; }
+  label { font-weight: 600; }
+  textarea { width: 100%; min-height: 110px; resize: vertical; padding: 12px 14px; border-radius: 10px;
+             border: 1px solid var(--linha); background: var(--papel); color: var(--tinta); font: inherit; }
+  textarea:focus-visible, button:focus-visible { outline: 3px solid var(--destaque); outline-offset: 2px; }
+  .linha-botao { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  button { background: var(--destaque); color: var(--destaque-tinta); border: 0; border-radius: 10px;
+           padding: 11px 22px; font: inherit; font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: 0.55; cursor: progress; }
+  .contador { color: var(--suave); font-size: 0.88rem; }
+  #etapa { color: var(--suave); font-size: 0.95rem; min-height: 1.6em; margin: 22px 0 6px; }
+  #etapa.ativa::before { content: ""; display: inline-block; width: 0.7em; height: 0.7em; margin-right: 8px;
+                         border-radius: 50%; background: var(--destaque); animation: pulso 1s infinite alternate; }
+  @keyframes pulso { from { opacity: 0.25; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { #etapa.ativa::before { animation: none; } }
+  .caixa { border-radius: 10px; padding: 12px 16px; margin: 10px 0; font-size: 0.95rem; }
+  .caixa.aviso { background: var(--aviso); border: 1px solid var(--aviso-borda); }
+  .caixa.erro { background: var(--erro); border: 1px solid var(--erro-borda); }
+  #resposta { background: var(--papel); border: 1px solid var(--linha); border-radius: 12px; padding: 18px 20px;
+              white-space: pre-wrap; overflow-wrap: anywhere; }
+  #resposta:empty { display: none; }
+  .cite { font-size: 0.82em; font-weight: 600; color: var(--destaque); white-space: nowrap; }
+  #fontes h2 { font-size: 1.05rem; margin: 22px 0 6px; }
+  #fontes ol { margin: 0; padding-left: 1.4em; }
+  #fontes li { margin: 2px 0; }
+  .tipo { color: var(--suave); font-size: 0.85em; }
+  footer { margin-top: 36px; color: var(--suave); font-size: 0.85rem; border-top: 1px solid var(--linha); padding-top: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>LexIA</h1>
+  <p class="sub">Dúvidas sobre Direito do Trabalho, respondidas em linguagem simples com base na lei, em decisões da
+    Justiça do Trabalho e nos precedentes do TST.</p>
+
+  <div class="privacidade" role="note">
+    <strong>Antes de perguntar:</strong> não escreva nome, CPF, número de processo ou outros dados pessoais. O texto das
+    perguntas e das respostas não é guardado; o sistema registra só dados técnicos (tempo, versão, fontes usadas).
+    As respostas são informativas e <strong>não substituem um advogado</strong>, a Defensoria Pública ou o sindicato.
+    A resposta aparece enquanto é escrita e passa por uma conferência automática no fim; se não passar, ela é retirada
+    e substituída.
+  </div>
+
+  <form id="form">
+    <label for="pergunta">Sua pergunta</label>
+    <textarea id="pergunta" maxlength="1500" required
+              placeholder="Ex.: Quem trabalha à noite tem direito a adicional? De quanto?"></textarea>
+    <div class="linha-botao">
+      <button id="enviar" type="submit">Perguntar</button>
+      <span class="contador" id="contador">0 / 1500</span>
+    </div>
+  </form>
+
+  <div id="etapa" aria-live="polite"></div>
+  <div id="avisos"></div>
+  <div id="resposta" aria-live="polite"></div>
+  <div id="fontes"></div>
+
+  <footer>LexIA <span id="versao"></span> · Projeto acadêmico. Confira sempre a informação com um profissional.</footer>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const form = $('form'), campo = $('pergunta'), botao = $('enviar');
+const etapa = $('etapa'), avisos = $('avisos'), resposta = $('resposta'), fontes = $('fontes');
+let bruto = '';
+
+campo.addEventListener('input', () => { $('contador').textContent = `${campo.value.length} / 1500`; });
+fetch('/saude').then(r => r.json()).then(d => { $('versao').textContent = d.versao; }).catch(() => {});
+
+function escapar(t) {
+  return t.replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+}
+function formatar(t) {
+  return escapar(t)
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\[Fonte (\d+)\]/g, '<span class="cite">[Fonte $1]</span>');
+}
+function caixa(tipo, texto) {
+  const d = document.createElement('div');
+  d.className = `caixa ${tipo}`; d.setAttribute('role', 'status'); d.textContent = texto;
+  avisos.appendChild(d);
+}
+function mostrarEtapa(texto, ativa) { etapa.textContent = texto; etapa.classList.toggle('ativa', !!ativa); }
+function mostrarFontes(lista, status) {
+  fontes.innerHTML = '';
+  if (!lista || !lista.length) return;
+  const nomes = {legislacao: 'lei', precedentes: 'precedente do TST', jurisprudencia: 'decisão judicial'};
+  const h = document.createElement('h2');
+  h.textContent = status === 'resposta_segura' ? 'Fontes encontradas que podem ajudar' : 'Fontes';
+  const ol = document.createElement('ol');
+  for (const f of lista) {
+    const li = document.createElement('li');
+    li.innerHTML = `${escapar(f.rotulo)} <span class="tipo">(${escapar(nomes[f.tipo] || f.tipo)})</span>`;
+    ol.appendChild(li);
+  }
+  fontes.append(h, ol);
+}
+
+function tratar(ev) {
+  if (ev.tipo === 'etapa') mostrarEtapa(ev.mensagem, true);
+  else if (ev.tipo === 'texto') { bruto += ev.delta; resposta.innerHTML = formatar(bruto); }
+  else if (ev.tipo === 'descartar') { bruto = ''; resposta.innerHTML = ''; caixa('aviso', ev.mensagem); }
+  else if (ev.tipo === 'final') {
+    bruto = ev.texto; resposta.innerHTML = formatar(bruto);
+    mostrarFontes(ev.fontes, ev.status);
+    mostrarEtapa(`Resposta concluída em ${Math.round(ev.segundos)} s.`, false);
+  } else if (ev.tipo === 'erro') { mostrarEtapa('', false); caixa('erro', ev.mensagem); }
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const pergunta = campo.value.trim();
+  if (pergunta.length < 3) return;
+  botao.disabled = true; bruto = ''; resposta.innerHTML = ''; fontes.innerHTML = ''; avisos.innerHTML = '';
+  mostrarEtapa('Enviando…', true);
+  try {
+    const r = await fetch('/api/perguntar', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                             body: JSON.stringify({pergunta})});
+    if (!r.ok) {
+      const d = await r.json().catch(() => ({}));
+      throw new Error(d.detail || 'Não foi possível enviar a pergunta.');
+    }
+    const leitor = r.body.getReader(), dec = new TextDecoder();
+    let resto = '';
+    for (;;) {
+      const {value, done} = await leitor.read();
+      if (done) break;
+      resto += dec.decode(value, {stream: true});
+      const blocos = resto.split('\n\n'); resto = blocos.pop();
+      for (const b of blocos) if (b.startsWith('data: ')) tratar(JSON.parse(b.slice(6)));
+    }
+  } catch (err) {
+    mostrarEtapa('', false); caixa('erro', err.message || 'Falha de conexão. Tente de novo.');
+  } finally {
+    botao.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
