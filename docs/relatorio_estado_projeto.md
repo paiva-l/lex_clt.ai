@@ -16,8 +16,8 @@ O estado foi conferido no código e no Git em 19/11/2026. Os resultados de model
 
 - `main` estava limpa antes desta rodada de implementação e continua dois commits à frente de `origin/main`; há alterações locais em andamento.
 - Os dois commits locais são:
-  - `ea502b9` — estrutura inicial para jurisprudência;
-  - `5de7a4c` — notebooks de geração e avaliação integradas, com relatórios e gráficos.
+  - `0f4aa42` — estrutura inicial para jurisprudência;
+  - `ed41898` — notebooks de geração e avaliação integradas, com relatórios e gráficos.
 - A implementação de agentes não faz parte da árvore de arquivos da `main` ativa.
 - A implementação de agente foi removida do estado atual da branch remota `challenge3/main` pelo commit `bedaf12` (84 arquivos removidos da árvore atual). O histórico anterior foi preservado; os commits antigos ainda contêm esses arquivos quando consultados pelo histórico.
 
