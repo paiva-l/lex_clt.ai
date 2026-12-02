@@ -52,6 +52,7 @@ class Modelo:
 
     def __init__(self, primeira=('', [CHAMADA_73]), escolhas=('{"fontes": [4, 2], "nao_coberto": ""}',),
                  redacoes=(APROVADA,), erro_ferramentas=None, modelo='qwen'):
+        # `primeira`: uma resposta (repetida a cada chamada com ferramenta) ou uma lista delas, em ordem
         self.primeira, self.escolhas, self.redacoes = primeira, list(escolhas), list(redacoes)
         self.erro_ferramentas, self.modelo = erro_ferramentas, modelo
         self.chamadas_ferramentas, self.chamadas_chat = [], []
@@ -60,7 +61,7 @@ class Modelo:
         self.chamadas_ferramentas.append(dict(mensagens=mensagens, opcoes=opcoes, ferramentas=ferramentas))
         if self.erro_ferramentas:
             raise self.erro_ferramentas
-        texto, chamadas = self.primeira
+        texto, chamadas = self.primeira.pop(0) if isinstance(self.primeira, list) else self.primeira
         return texto, fe.normalizar_chamadas(chamadas), {}
 
     def chat(self, mensagens, opcoes, formato=None):
@@ -208,6 +209,40 @@ class TestEscolha(unittest.TestCase):
         e = fe.escolher(pedido_v3_6(), m.chat_ferramentas, m.chat, ExecutorFalso())
         self.assertEqual((e['nao_coberto'], e['nao_coberto_original']), ('', 'O art. 818 da CLT não está entre as fontes.'))
 
+    FALTA = '{"fontes": [1], "nao_coberto": "A regra geral do adicional noturno não está nas fontes."}'
+
+    def test_insistencia_faz_buscar_o_que_declarou_faltar(self):
+        m = Modelo(primeira=[(self.FALTA, []), ('', [CHAMADA_73])])
+        e = fe.escolher(pedido_v3_6(), m.chat_ferramentas, m.chat, ExecutorFalso())
+        self.assertEqual(len(m.chamadas_ferramentas), 2)
+        insistencia = m.chamadas_ferramentas[1]['mensagens'][-1]['content']
+        self.assertIn('«A regra geral do adicional noturno não está nas fontes.»', insistencia)
+        self.assertEqual((e['primeira']['insistiu'], e['escolhidas'], len(e['fontes'])), (True, [4, 2], 4))
+        papeis = [x['role'] for x in m.chamadas_chat[0]['mensagens']]
+        self.assertEqual(papeis, ['system', 'user', 'assistant', 'user', 'assistant', 'tool'])
+        self.assertEqual(m.chamadas_chat[0]['mensagens'][2]['content'], self.FALTA)
+
+    def test_insistencia_sem_chamada_fica_com_o_json_novo(self):
+        m = Modelo(primeira=[(self.FALTA, []), ('{"fontes": [2], "nao_coberto": ""}', [])])
+        e = fe.escolher(pedido_v3_6(), m.chat_ferramentas, m.chat, ExecutorFalso())
+        self.assertEqual((e['escolhidas'], e['nao_coberto'], e['chamadas'], e['primeira']['insistiu']), ([2], '', [], True))
+        m = Modelo(primeira=[(self.FALTA, []), ('texto solto', [])])           # resposta inválida: vale a primeira
+        e = fe.escolher(pedido_v3_6(), m.chat_ferramentas, m.chat, ExecutorFalso())
+        self.assertEqual((e['escolhidas'], e['refeita']), ([1], False))
+
+    def test_sem_falta_declarada_ou_pedido_antigo_nao_insiste(self):
+        m = Modelo(primeira=('{"fontes": [2], "nao_coberto": ""}', []))
+        fe.escolher(pedido_v3_6(), m.chat_ferramentas, m.chat, ExecutorFalso())
+        self.assertEqual(len(m.chamadas_ferramentas), 1)
+        m = Modelo(primeira=(self.FALTA, []))
+        fe.escolher(dict(pedido_v3_6(), insistir=False), m.chat_ferramentas, m.chat, ExecutorFalso())
+        self.assertEqual(len(m.chamadas_ferramentas), 1)
+        m = Modelo(primeira=(self.FALTA, []))
+        p = pedido_v3_6()
+        del p['insistir']                                           # pedidos anteriores à insistência
+        fe.escolher(p, m.chat_ferramentas, m.chat, ExecutorFalso())
+        self.assertEqual(len(m.chamadas_ferramentas), 1)
+
     def test_argumentos(self):
         c = fe.normalizar_chamadas([dict(nome='buscar_fontes', argumentos='{"consulta": "x", "base": "legislacao"}'),
                                     dict(nome='buscar_fontes', argumentos='{quebrado')])
@@ -250,6 +285,20 @@ class TestLote(unittest.TestCase):
         self.assertEqual(r2['resposta'], APROVADA)
         self.assertEqual(m2.chamadas_ferramentas, [])             # a rodada 2 não oferece a ferramenta de novo
         self.assertEqual(m2.chamadas_chat[1]['formato'], None)    # redação em texto livre
+
+    def test_insistencia_vai_para_a_rodada2(self):
+        p = dict(pedido_v3_6(), pedido_sha256='h')
+        m1 = Modelo(primeira=[(TestEscolha.FALTA, []), ('', [CHAMADA_73])])
+        r1 = fe.gerar_lote(p, m1.chat, m1.chat_ferramentas)
+        self.assertTrue(r1['pendente'] and r1['insistiu'])
+        self.assertEqual([x['role'] for x in r1['previas']], ['assistant', 'user'])
+        c = fe.preparar_continuacao(p, r1['texto_ferramentas'], r1['chamadas'], ExecutorFalso(), previas=r1['previas'])
+        self.assertEqual([x['role'] for x in c['mensagens']], ['system', 'user', 'assistant', 'user', 'assistant', 'tool'])
+        p2 = dict(p, continuacao=dict(mensagens=c['mensagens'], fontes=c['fontes'], formato=c['formato'],
+                                      chamadas=c['chamadas'], resultados=[], insistiu=True))
+        m2 = Modelo(escolhas=['{"fontes": [4], "nao_coberto": ""}', APROVADA])
+        r2 = fe.gerar_lote(p2, m2.chat, m2.chat_ferramentas)
+        self.assertEqual((r2['insistiu'], r2['fontes_redacao']), (True, ['L-73']))
 
     def test_rodada1_sem_chamada_ja_responde(self):
         m = Modelo(primeira=('{"fontes": [2, 1], "nao_coberto": ""}', []), escolhas=[APROVADA])

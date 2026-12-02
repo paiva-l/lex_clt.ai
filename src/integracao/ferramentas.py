@@ -41,6 +41,7 @@ MAX_FONTES_NOVAS = 3             # no total, para caber na janela de contexto ju
 OPCOES_FERRAMENTAS = {'num_predict': 300}
 BASES = ('legislacao', 'precedentes', 'jurisprudencia')
 NOME = 'buscar_fontes'
+INSISTIR = True                  # ver `primeira_chamada` (2026-12-02); pedidos antigos, sem o campo, não insistem
 
 FERRAMENTA = {'type': 'function', 'function': {
     'name': NOME,
@@ -123,11 +124,11 @@ def montar_escolha(pergunta, fontes, data_atual, pistas=None, instrucao=INSTRUCA
     return mensagens, formato, [FERRAMENTA]
 
 
-def converter_pedido(pedido, pistas=None, instrucao=INSTRUCAO):
+def converter_pedido(pedido, pistas=None, instrucao=INSTRUCAO, insistir=INSISTIR):
     """Pedido em duas etapas da v3.5 → pedido da v3.6 (mesmas fontes, redação e opções; só a escolha muda)."""
     mensagens, formato, ferramentas = montar_escolha(pedido['pergunta_sanitizada'], pedido['fontes'], pedido['data_atual'],
                                                      pistas, instrucao)
-    novo = dict(pedido, versao_escolha=VERSAO, instrucao_ferramenta=instrucao, pistas=list(pistas or []),
+    novo = dict(pedido, versao_escolha=VERSAO, instrucao_ferramenta=instrucao, insistir=insistir, pistas=list(pistas or []),
                 escolha_origem=pedido['escolha'],     # para voltar à v3.5 se falhar
                 escolha=dict(mensagens=mensagens, formato=formato, ferramentas=ferramentas))
     if pedido.get('versao_escolha'):
@@ -188,15 +189,16 @@ def conteudo_resultado(resultado, fontes_ate_aqui, pergunta, data_atual):
             '\n\nÍNDICE DAS FONTES NOVAS:\n' + '\n'.join(indice))
 
 
-def mensagens_continuacao(pedido, texto, chamadas, resultados):
+def mensagens_continuacao(pedido, texto, chamadas, resultados, previas=None):
     """(mensagens, fontes, esquema) da segunda chamada da escolha: o histórico com as chamadas e os resultados.
 
     `resultados` vem na ordem de `chamadas`: dicts com `fontes` (no formato do prompt) e `aviso` (opcional).
+    `previas`: o turno da insistência (ver `primeira_chamada`), entre o pedido e as chamadas.
     """
     if len(resultados) != len(chamadas):
         raise ValueError('cada chamada precisa de um resultado')
     fontes = list(pedido['fontes'])
-    mensagens = list(pedido['escolha']['mensagens'])
+    mensagens = list(pedido['escolha']['mensagens']) + list(previas or [])
     mensagens.append(dict(role='assistant', content=texto or '', tool_calls=[
         dict(id=c['id'], function=dict(name=c['nome'], arguments=c['argumentos'])) for c in chamadas]))
     for c, r in zip(chamadas, resultados):
@@ -256,11 +258,42 @@ def _escolha(escolhidas, nao_coberto, bruto, info, refeita):
                 bruto=bruto, info=info, refeita=refeita)
 
 
+INSISTENCIA = ('Você escreveu em "nao_coberto" que as fontes não cobrem: «{falta}». Antes de concluir isso, procure '
+               'o que falta na base com buscar_fontes (no máximo 2 chamadas; base "legislacao" para lei, "precedentes" '
+               'para súmula, OJ ou tema do TST). Se souber a norma exata, ponha-a em "referencia". Só devolva o JSON '
+               'sem chamar a ferramenta depois de buscar.')
+
+
+def _insistencia(texto, falta):
+    """Mensagens que vão para o histórico entre a primeira resposta (o JSON com "nao_coberto") e a nova chamada."""
+    return [dict(role='assistant', content=texto), dict(role='user', content=INSISTENCIA.format(falta=falta.strip()))]
+
+
 def primeira_chamada(pedido, chat_ferramentas):
-    """Chamada com a ferramenta. `chat_ferramentas(mensagens, opcoes, ferramentas)` → (texto, chamadas, info)."""
+    """Chamada com a ferramenta. `chat_ferramentas(mensagens, opcoes, ferramentas)` → (texto, chamadas, info).
+
+    Insistência (pedidos com `insistir`, medição de 2026-12-02): se o modelo não chamar a ferramenta e devolver um
+    JSON com "nao_coberto", ele declarou uma falta sem procurá-la (JUS-033: a regra do INSS estava na base). Então
+    recebe de volta o próprio JSON e um pedido para buscar o que falta antes de concluir, uma vez só. As mensagens
+    desse turno ficam em `previas` e entram no histórico da continuação. Se ainda assim não chamar, vale a resposta
+    nova, se for um JSON válido, ou a primeira."""
     e = pedido['escolha']
     texto, chamadas, info = chat_ferramentas(e['mensagens'], opcoes_ferramentas(pedido), e['ferramentas'])
-    return dict(texto=texto or '', chamadas=normalizar_chamadas(chamadas), info=info)
+    p = dict(texto=texto or '', chamadas=normalizar_chamadas(chamadas), info=info, previas=[], insistiu=False)
+    if p['chamadas'] or not pedido.get('insistir'):
+        return p
+    valido, _, nao_coberto = json_de_escolha(p['texto'], len(pedido['fontes']))
+    if not valido or not (nao_coberto or '').strip():
+        return p
+    previas = _insistencia(p['texto'], nao_coberto)
+    texto2, chamadas2, info2 = chat_ferramentas(e['mensagens'] + previas, opcoes_ferramentas(pedido), e['ferramentas'])
+    chamadas2 = normalizar_chamadas(chamadas2)
+    p.update(insistiu=True, info_insistencia=info2, texto_inicial=p['texto'])
+    if chamadas2:
+        p.update(texto=texto2 or '', chamadas=chamadas2, previas=previas)
+    elif json_de_escolha(texto2, len(pedido['fontes']))[0]:
+        p.update(texto=texto2)
+    return p
 
 
 def escolha_sem_chamadas(pedido, primeira, chat):
@@ -297,7 +330,7 @@ def escolher(pedido, chat_ferramentas, chat, executar, cabe=None):
     return continuar(pedido, p, chat, executar, cabe)
 
 
-def preparar_continuacao(pedido, texto, chamadas, executar, cabe=None):
+def preparar_continuacao(pedido, texto, chamadas, executar, cabe=None, previas=None):
     """Executa as chamadas (até `MAX_CHAMADAS`) e monta o histórico da segunda chamada da escolha.
 
     Devolve dict com mensagens, fontes (as da busca e as novas), formato (esquema), chamadas e resultados.
@@ -305,18 +338,18 @@ def preparar_continuacao(pedido, texto, chamadas, executar, cabe=None):
     atendidas, excedentes, avisos = limitar(chamadas)
     resultados = list(executar(pedido, atendidas)) + avisos
     chamadas = atendidas + excedentes
-    mensagens, fontes, formato = mensagens_continuacao(pedido, texto, chamadas, resultados)
+    mensagens, fontes, formato = mensagens_continuacao(pedido, texto, chamadas, resultados, previas)
     while cabe is not None and not cabe(mensagens, fontes) and any(r.get('fontes') for r in resultados):
         i = max(i for i, r in enumerate(resultados) if r.get('fontes'))
         resultados[i] = dict(resultados[i], fontes=resultados[i]['fontes'][:-1],
                              aviso='fonte encontrada não coube no limite de contexto')
-        mensagens, fontes, formato = mensagens_continuacao(pedido, texto, chamadas, resultados)
+        mensagens, fontes, formato = mensagens_continuacao(pedido, texto, chamadas, resultados, previas)
     return dict(mensagens=mensagens, fontes=fontes, formato=formato, chamadas=chamadas, resultados=resultados)
 
 
 def continuar(pedido, p, chat, executar, cabe=None):
     """Depois de uma primeira chamada com chamadas de ferramenta: executa, monta o histórico e escolhe (ver `escolher`)."""
-    c = preparar_continuacao(pedido, p['texto'], p['chamadas'], executar, cabe)
+    c = preparar_continuacao(pedido, p['texto'], p['chamadas'], executar, cabe, p.get('previas'))
     e = escolha_com_resultados(c['mensagens'], c['fontes'], c['formato'], pedido, chat)
     return dict(e, fontes=c['fontes'], chamadas=c['chamadas'], resultados=c['resultados'], primeira=p,
                 mensagens=c['mensagens'])
@@ -346,13 +379,16 @@ def gerar_lote(pedido, chat, chat_ferramentas):
         p = primeira_chamada(pedido, chat_ferramentas)
         if p['chamadas']:
             return dict(base, rodada=1, pendente=True, texto_ferramentas=p['texto'], chamadas=p['chamadas'],
-                        info_ferramentas=p['info'])
+                        previas=p['previas'], insistiu=p['insistiu'], info_ferramentas=p['info'],
+                        info_insistencia=p.get('info_insistencia'))
         e, fontes, rodada, chamadas, info_f = escolha_sem_chamadas(pedido, p, chat), pedido['fontes'], 1, [], p['info']
+        insistiu = p['insistiu']
     else:
         e = escolha_com_resultados(c['mensagens'], c['fontes'], c['formato'], pedido, chat)
         fontes, rodada, chamadas, info_f = c['fontes'], 2, c['chamadas'], c.get('info_ferramentas')
+        insistiu = bool(c.get('insistiu'))
     mensagens, selecionadas, texto, info = redigir(pedido, fontes, e['escolhidas'], e['nao_coberto'], chat)
-    return dict(base, rodada=rodada, pendente=False, chamadas=chamadas, escolha_bruta=e['bruto'],
+    return dict(base, rodada=rodada, pendente=False, chamadas=chamadas, insistiu=insistiu, escolha_bruta=e['bruto'],
                 escolha_refeita=e['refeita'], escolhidas=e['escolhidas'], nao_coberto=e['nao_coberto'],
                 nao_coberto_original=e.get('nao_coberto_original'),
                 fontes_escolha=[f['unidade'] for f in fontes], fontes_redacao=[f['unidade'] for f in selecionadas],

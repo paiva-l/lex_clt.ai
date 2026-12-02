@@ -197,12 +197,13 @@ class Servico:
         p = fe.primeira_chamada(pedido, self.principal.chat_ferramentas)
         if not p['chamadas']:
             e = fe.escolha_sem_chamadas(pedido, p, self.principal.chat)
-            reg['etapas'].append(dict(etapa='ferramenta', chamadas=[], escolha_refeita=e['refeita']))
+            reg['etapas'].append(dict(etapa='ferramenta', chamadas=[], escolha_refeita=e['refeita'], insistiu=p['insistiu']))
             return e['escolhidas'], e['nao_coberto'], self.principal.modelo, list(pedido['fontes'])
         yield dict(tipo='etapa', etapa='busca_extra', mensagem=MENSAGENS['busca_extra'])
         e = fe.continuar(pedido, p, self.principal.chat, self.executor,
                          cabe=lambda m, f: cabe_na_janela(pedido, m, f))
-        reg['etapas'].append(dict(etapa='ferramenta', chamadas=resumo_chamadas(e['chamadas'], e['resultados'])))
+        reg['etapas'].append(dict(etapa='ferramenta', chamadas=resumo_chamadas(e['chamadas'], e['resultados']),
+                                  insistiu=p['insistiu']))
         return e['escolhidas'], e['nao_coberto'], self.principal.modelo, e['fontes']
 
     # --- chamadas ao modelo ---

@@ -113,6 +113,28 @@ A pedido da usuária, foi implementado como experimento, sem mudar a v3.5 congel
 - **Saldo:** o gatilho deixa 56 das 111 e 12 das 20 perguntas idênticas à v3.5. Nas demais, a v3.6 ainda fica 2 aprovações abaixo nas 111 e empata no `externo_01`. A ferramenta trouxe a norma certa nas 3 vezes em que foi chamada, mas o ganho de qualidade só o juiz 27B ou o advogado podem dizer. A v3.5 continua congelada como a versão de produção.
 - **Comparações:** `reports/integracao/ferramentas/comparacao_{geracao,externo_01}_v3_6_gatilho{,2}.csv`.
 
+**Por que os 4 bloqueios novos (análise de 2026-12-02).** Nenhum é a LLM recusando com o trecho certo. A instrução 2 levou a escolha a escrever no `nao_coberto` que "a regra geral não está coberta" (na v3.5, vazio nas 4). A redação recusou e citou artigos sem [Fonte N].
+- **JUS-033** (vínculo sem carteira para o INSS): a regra está na base (art. 55, § 3º da Lei 8.213/1991), mas a busca não a trouxe.
+- **JUS-047** (não volta das férias): a Súmula 32 do TST (abandono) veio como Fonte 9, mas o modelo não a escolheu, nem na v3.5.
+- **FAQ17 e FAQ46** (simulador do aplicativo): não estão na base. A recusa está certa no conteúdo, e a v3.5 é que forçava uma resposta.
+- O modelo não chamou a ferramenta em nenhuma das 4, embora ela fosse oferecida.
+
+**Insistência (2026-12-02).** Se a escolha declara algo em `nao_coberto` sem chamar a ferramenta, o modelo recebe a própria resposta e um pedido para buscar o que falta antes de concluir, uma vez só (`ferramentas.primeira_chamada`, campo `insistir` do pedido). O turno extra vai para o histórico da continuação (`previas`).
+
+| | 111 perguntas | `externo_01` (20) |
+|---|---|---|
+| Insistência aplicada / chamaram depois | 18 / 9 | 1 / 0 |
+| Chamaram a ferramenta (total) | 13 (antes: 3) | 1 |
+| Fonte nova encontrada / escolhida | 13 / 5 | 1 / 0 |
+| Aprovadas na 1ª passada, v3.5 → v3.6 | **96 → 96** | **19 → 19** |
+
+**Leitura:**
+- **Primeiro empate com a v3.5.** Ganhou JUS-046 (com a fonte nova, art. 456 da CLT), FAQ33 e q_dev_03. Perdeu JUS-033, FAQ17 e FAQ46, todas sem chamar a ferramenta.
+- **A busca encontrou a norma pedida em todas as 13 chamadas**, nenhuma ficou sem resultado. O que falha é a decisão de buscar (JUS-033 não buscou nem com insistência), a escolha e às vezes a norma pedida (art. 790 da CLT para piso salarial, na JUS-035).
+- **As 13 que chamaram** terminaram aprovadas, exceto FAQ21, que já era bloqueada na v3.5.
+- Falta o juiz 27B ou o advogado para dizer se as 5 respostas com fonte nova ficaram melhores. A v3.5 continua a versão de produção.
+- **Comparações:** `comparacao_{geracao,externo_01}_v3_6_insistencia.csv`.
+
 ## Atualização de 2026-11-30: serviço de produção (v3.5, uma pergunta por vez, streaming)
 
 Decisões da usuária: subir a v3.5 como está, para o **público em geral**, e atualizar por versões. Hospedagem proposta: Oracle Cloud gratuita para o banco, a busca e o serviço, com o LLM por API paga por uso (ainda não escolhida). Na resposta bloqueada, tentar outro modelo (Llama). Streaming **com troca no fim**: o texto aparece enquanto é escrito e, se for bloqueado, some. Tudo descrito em `docs/servico_producao.md`.

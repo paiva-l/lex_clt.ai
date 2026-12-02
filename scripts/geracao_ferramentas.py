@@ -73,8 +73,11 @@ def pacote_kaggle(pasta, pedidos, nome):
 
 def hash_pedido(p):
     e = p['escolha']
-    return _hash(p['modelo'], p['opcoes'], e['mensagens'], e['formato'], e['ferramentas'], p['acrescimo_sistema'],
-                 p['redacao']['complemento'], [(f['unidade'], f['conteudo']) for f in p['fontes']])
+    partes = [p['modelo'], p['opcoes'], e['mensagens'], e['formato'], e['ferramentas'], p['acrescimo_sistema'],
+              p['redacao']['complemento'], [(f['unidade'], f['conteudo']) for f in p['fontes']]]
+    if p.get('insistir'):          # sem o campo, o hash é o dos pedidos de antes da insistência
+        partes.append('insistir')
+    return _hash(*partes)
 
 
 def preparar(args):
@@ -93,8 +96,10 @@ def preparar(args):
         novo = fe.converter_pedido(p, lista)
         novo.pop('escolha_origem')               # o lote não volta à v3.5: a comparação usa a geração de origem
         ferramenta = dict(role='system', content=json.dumps(fe.FERRAMENTA, ensure_ascii=False))
+        # pior caso da insistência: o JSON da escolha (até o limite de saída) e o pedido para buscar
+        insistencia = fe._insistencia('x' * 4 * fe.OPCOES_FERRAMENTAS['num_predict'], 'x' * 400) if novo['insistir'] else []
         try:
-            j = validar_janela_contexto(_para_contagem(novo['escolha']['mensagens']) + [ferramenta],
+            j = validar_janela_contexto(_para_contagem(novo['escolha']['mensagens'] + insistencia) + [ferramenta],
                                         max_context_tokens=p['opcoes']['num_ctx'],
                                         max_output_tokens=fe.OPCOES_FERRAMENTAS['num_predict'])
         except ContextWindowExceeded as erro:
@@ -131,12 +136,13 @@ def continuar(args):
             if r['pedido_sha256'] != p['pedido_sha256']:
                 raise SystemExit(f"{r['pergunta_id']}: a resposta não corresponde ao pedido")
             c = fe.preparar_continuacao(p, r['texto_ferramentas'], r['chamadas'], executor,
-                                        cabe=lambda m, f, p=p: cabe_na_janela(p, m, f))
+                                        cabe=lambda m, f, p=p: cabe_na_janela(p, m, f), previas=r.get('previas'))
             resumo = [dict(aviso=x.get('aviso'), origem=x.get('origem'), fontes=[f['unidade'] for f in x.get('fontes') or []])
                       for x in c['resultados']]
             achadas.update(x['origem'] or 'nada' for x in resumo)
             continuacao = dict(mensagens=c['mensagens'], fontes=c['fontes'], formato=c['formato'], chamadas=c['chamadas'],
-                               resultados=resumo, info_ferramentas=r.get('info_ferramentas'))
+                               resultados=resumo, info_ferramentas=r.get('info_ferramentas'),
+                               insistiu=bool(r.get('insistiu')))
             novo = dict(p, continuacao=continuacao, continuacao_sha256=_hash(p['pedido_sha256'], c['mensagens'], c['formato']))
             novos.append(novo)
             print(r['pergunta_id'], [(ch['argumentos'].get('base'), ch['argumentos'].get('referencia')) for ch in c['chamadas']],
@@ -172,7 +178,8 @@ def importar(args):
         novas = [f['unidade'] for f in fontes[len(p['fontes']):]]
         escolhida_nova = any(f['unidade'] in novas for f in selecionadas)
         estat.update(chamou=bool(r['chamadas']), trouxe_fonte=bool(novas), escolheu_nova=escolhida_nova,
-                     escolha_refeita=bool(r.get('escolha_refeita')))
+                     escolha_refeita=bool(r.get('escolha_refeita')), insistiu=bool(r.get('insistiu')),
+                     chamou_depois_de_insistir=bool(r.get('insistiu') and r['chamadas']))
         efetivo = {k: v for k, v in p.items() if k not in ('escolha', 'redacao', 'janela_contexto', 'continuacao')}
         efetivo.update(fontes=selecionadas, mensagens=mensagens, escolhidas=r['escolhidas'], nao_coberto=r['nao_coberto'],
                        fontes_escolha=[f['unidade'] for f in fontes], fontes_novas=novas, fonte_nova_escolhida=escolhida_nova,
@@ -205,7 +212,8 @@ def importar(args):
     gravar(destino / 'resultados/respostas.jsonl', saida)
     print(f"{len(saida)} respostas ({len(saida) - reaproveitadas} com a ferramenta oferecida, {reaproveitadas} da origem) · "
           f"chamaram a ferramenta: {estat['chamou']} · trouxeram fonte nova: {estat['trouxe_fonte']} · "
-          f"escolheram a fonte nova: {estat['escolheu_nova']} · escolha refeita com esquema: {estat['escolha_refeita']}")
+          f"escolheram a fonte nova: {estat['escolheu_nova']} · escolha refeita com esquema: {estat['escolha_refeita']} · "
+          f"insistência: {estat['insistiu']} (chamaram depois: {estat['chamou_depois_de_insistir']})")
     if sem_rodada2:
         print(f'pendentes da rodada 1 sem resposta na rodada 2: {sem_rodada2}')
     print('saída:', destino.relative_to(ROOT))
