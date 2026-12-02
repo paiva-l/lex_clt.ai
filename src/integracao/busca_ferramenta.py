@@ -115,6 +115,18 @@ def pistas(fontes, pergunta=None):
     return saida + citacoes[:MAX_PISTAS_CITACAO]
 
 
+PISTA_SEM_REGRA_GERAL = 'Nenhuma das leis entregues é a regra geral dos empregados'
+MARCA_CITACAO = ' (decisão) cita '
+
+
+def gatilho(lista_pistas):
+    """A escolha recebe a ferramenta? Só com indício de que falta a norma central: nenhuma lei entregue é a regra
+    geral, ou uma decisão cita, numa frase sobre o assunto, um artigo de código que não está entre as fontes. Sem
+    indício, o pedido fica idêntico ao da v3.5 (medição de 2026-12-01: a instrução 2 em todas as perguntas mudou a
+    escolha onde não precisava e baixou as aprovações de 96 para 93 e de 19 para 16)."""
+    return any(p.startswith(PISTA_SEM_REGRA_GERAL) or MARCA_CITACAO in p for p in lista_pistas or [])
+
+
 class ExecutorFerramentas:
     """`recuperador`: `recuperacao.Recuperador`; `config`: `recuperacao.Configuracao` da busca inicial."""
 

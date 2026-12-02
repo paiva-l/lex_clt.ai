@@ -29,7 +29,7 @@ if str(ROOT) not in sys.path:
 
 from src.integracao import duas_etapas as de  # noqa: E402
 from src.integracao import ferramentas as fe  # noqa: E402
-from src.integracao.busca_ferramenta import pistas  # noqa: E402
+from src.integracao.busca_ferramenta import gatilho, pistas  # noqa: E402
 from src.integracao.context_window import ContextWindowExceeded, validar_janela_contexto  # noqa: E402
 from src.integracao.geracao import _hash  # noqa: E402
 from src.integracao.servico import _para_contagem, cabe_na_janela  # noqa: E402
@@ -79,14 +79,18 @@ def hash_pedido(p):
 
 def preparar(args):
     origem = ler(KAGGLE / args.origem / 'dataset/pedidos.jsonl')
-    novos, acima = [], []
+    novos, acima, sem_gatilho = [], [], []
     for p in origem:
         if not p.get('precisa_llm'):
             novos.append(p)
             continue
         if p.get('modo') != 'duas_etapas':
             raise SystemExit(f"{p['pergunta_id']}: a origem precisa ser uma geração em duas etapas (v3.4 ou v3.5)")
-        novo = fe.converter_pedido(p, pistas(p['fontes'], p['pergunta_sanitizada']))
+        lista = pistas(p['fontes'], p['pergunta_sanitizada'])
+        if not args.todas and not gatilho(lista):
+            sem_gatilho.append(p['pergunta_id'])     # pedido idêntico ao da origem: o importar usa a resposta dela
+            continue
+        novo = fe.converter_pedido(p, lista)
         novo.pop('escolha_origem')               # o lote não volta à v3.5: a comparação usa a geração de origem
         ferramenta = dict(role='system', content=json.dumps(fe.FERRAMENTA, ensure_ascii=False))
         try:
@@ -103,7 +107,10 @@ def preparar(args):
     if acima:
         raise SystemExit(f'pedidos acima da janela de contexto (nada gravado): {acima}')
     pacote_kaggle(KAGGLE / args.destino / 'rodada1', novos, args.destino.replace('_', '-') + '-r1')
-    print(f"{len(novos)} pedidos ({sum(1 for p in novos if p.get('precisa_llm'))} com LLM) · escolha {fe.VERSAO}")
+    (KAGGLE / args.destino / 'sem_gatilho.json').write_text(json.dumps(dict(origem=args.origem, perguntas=sem_gatilho),
+                                                                       indent=1), encoding='utf-8')
+    print(f"{len(novos)} pedidos ({sum(1 for p in novos if p.get('precisa_llm'))} com LLM e a ferramenta) · escolha {fe.VERSAO}"
+          f" · sem gatilho (iguais à origem, fora do Kaggle): {len(sem_gatilho)}")
 
 
 def continuar(args):
@@ -175,14 +182,61 @@ def importar(args):
         saida.append(dict(pergunta_id=r['pergunta_id'], pedido_sha256=efetivo['pedido_sha256'], modelo=r.get('modelo'),
                           resposta=r.get('resposta'), done_reason=r.get('done_reason'), prompt_tokens=r.get('prompt_tokens'),
                           tokens_saida=r.get('tokens_saida'), segundos=r.get('segundos'), rodada=r['rodada']))
+    for e in efetivos:
+        e['ferramenta_oferecida'] = True
     efetivos += [p for p in pedidos1.values() if not p.get('precisa_llm')]
+    # Perguntas sem gatilho: o pedido é o da origem (v3.5), então a resposta também é a dela.
+    reaproveitadas = 0
+    if (base / 'sem_gatilho.json').exists():
+        sg = json.loads((base / 'sem_gatilho.json').read_text(encoding='utf-8'))
+        ids = set(sg['perguntas'])
+        if ids:
+            origem = KAGGLE / f"{sg['origem']}_efetivos"
+            ped_o = {p['pergunta_id']: p for p in ler(origem / 'dataset/pedidos.jsonl')}
+            for r in ler(origem / 'resultados/respostas.jsonl'):
+                if r['pergunta_id'] in ids:
+                    efetivos.append(dict(ped_o[r['pergunta_id']], ferramenta_oferecida=False, chamadas=[], fontes_novas=[],
+                                         fonte_nova_escolhida=False))
+                    saida.append(dict(r, rodada=0))
+                    reaproveitadas += 1
+            if reaproveitadas != len(ids):
+                raise SystemExit(f"faltam respostas da origem para perguntas sem gatilho: {len(ids) - reaproveitadas}")
     gravar(destino / 'dataset/pedidos.jsonl', efetivos)
     gravar(destino / 'resultados/respostas.jsonl', saida)
-    print(f"{len(saida)} respostas · chamaram a ferramenta: {estat['chamou']} · trouxeram fonte nova: {estat['trouxe_fonte']} · "
+    print(f"{len(saida)} respostas ({len(saida) - reaproveitadas} com a ferramenta oferecida, {reaproveitadas} da origem) · "
+          f"chamaram a ferramenta: {estat['chamou']} · trouxeram fonte nova: {estat['trouxe_fonte']} · "
           f"escolheram a fonte nova: {estat['escolheu_nova']} · escolha refeita com esquema: {estat['escolha_refeita']}")
     if sem_rodada2:
         print(f'pendentes da rodada 1 sem resposta na rodada 2: {sem_rodada2}')
     print('saída:', destino.relative_to(ROOT))
+
+
+def compor(args):
+    """Monta as rodadas do `--destino` com as respostas de uma execução anterior (`--base`), sem gastar GPU de novo.
+
+    Vale só quando os pedidos são idênticos: o hash de cada pedido do destino (preparado com o gatilho) é conferido
+    com o da base, assim como o da continuação na rodada 2. Pedidos idênticos dão as respostas que a base já obteve
+    (a medição de 2026-12-01 mostrou o veredito estável com o mesmo pedido: mudou em 1 de 57)."""
+    base, destino = KAGGLE / args.base, KAGGLE / args.destino
+    pedidos = {p['pergunta_id']: p for p in ler(destino / 'rodada1/dataset/pedidos.jsonl') if p.get('precisa_llm')}
+    base1 = {p['pergunta_id']: p for p in ler(base / 'rodada1/dataset/pedidos.jsonl')}
+    for pid, p in pedidos.items():
+        if pid not in base1 or base1[pid]['pedido_sha256'] != p['pedido_sha256']:
+            raise SystemExit(f'{pid}: o pedido do destino não é o mesmo da base; rode o Kaggle para ele')
+    r1 = [r for r in ler(base / 'rodada1/resultados/respostas.jsonl') if r['pergunta_id'] in pedidos]
+    if len(r1) != len(pedidos):
+        raise SystemExit('a base não tem resposta da rodada 1 para todos os pedidos do destino')
+    gravar(destino / 'rodada1/resultados/respostas.jsonl', r1)
+    pendentes = {r['pergunta_id'] for r in r1 if r['pendente']}
+    if pendentes:
+        p2 = [p for p in ler(base / 'rodada2/dataset/pedidos.jsonl') if p['pergunta_id'] in pendentes]
+        r2 = [r for r in ler(base / 'rodada2/resultados/respostas.jsonl') if r['pergunta_id'] in pendentes]
+        if len(p2) != len(pendentes) or len(r2) != len(pendentes):
+            raise SystemExit('a base não tem a rodada 2 de todos os pendentes')
+        pacote_kaggle(destino / 'rodada2', p2, args.destino.replace('_', '-') + '-r2')
+        gravar(destino / 'rodada2/resultados/respostas.jsonl', r2)
+    print(f'{len(r1)} respostas da rodada 1 e {len(pendentes)} da rodada 2 reaproveitadas de {args.base} (pedidos conferidos pelo hash)')
+    importar(args)
 
 
 def comparar(args):
@@ -236,6 +290,8 @@ def main():
     a = sub.add_parser('preparar')
     a.add_argument('--origem', required=True, help='geração em duas etapas em output/kaggle (ex.: geracao_v3_5)')
     a.add_argument('--destino', required=True)
+    a.add_argument('--todas', action='store_true',
+                   help='oferece a ferramenta a todas as perguntas (como na 1ª medição), sem o gatilho')
     b = sub.add_parser('continuar')
     b.add_argument('--destino', required=True)
     b.add_argument('--config', default=None, help='JSON com alterações da Configuracao da busca (padrão: a da v3.5)')
@@ -244,8 +300,11 @@ def main():
     d = sub.add_parser('comparar')
     d.add_argument('--origem', required=True, help='geração de origem (ex.: geracao_v3_5); usa <origem>_efetivos')
     d.add_argument('--destino', required=True)
+    e = sub.add_parser('compor')
+    e.add_argument('--base', required=True, help='execução anterior com os mesmos pedidos (ex.: geracao_v3_6_ferramentas)')
+    e.add_argument('--destino', required=True)
     args = ap.parse_args()
-    dict(preparar=preparar, continuar=continuar, importar=importar, comparar=comparar)[args.acao](args)
+    dict(preparar=preparar, continuar=continuar, importar=importar, comparar=comparar, compor=compor)[args.acao](args)
 
 
 if __name__ == '__main__':

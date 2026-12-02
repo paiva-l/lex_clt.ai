@@ -25,6 +25,7 @@ Mensagens com chamadas de ferramenta ficam num formato próprio, igual para os d
 from __future__ import annotations
 
 import json
+import re
 
 try:                                      # no projeto
     from . import duas_etapas as de
@@ -212,6 +213,22 @@ def limitar(chamadas):
     return atendidas, excedentes, [dict(aviso) for _ in excedentes]
 
 
+NORMA_OU_FONTE = re.compile(
+    r'\b(art(igo)?s?\.?\s*\d|lei\b|lc\b|s[úu]mulas?\b|oj\b|orienta[çc][ãa]o jurisprudencial|tema\s+\d|constitui[çc][ãa]o|'
+    r'cf\b|clt\b|cpc\b|c[óo]digo|fontes?\s+\d)', re.IGNORECASE)
+
+
+def limpar_nao_coberto(texto):
+    """Tira do "nao_coberto" as frases que nomeiam normas ou fontes.
+
+    Medição de 2026-12-01 (com o gatilho): com as pistas, a escolha passou a escrever no "nao_coberto" frases como "o
+    art. 818 da CLT, citado na Fonte 4, não está entre as fontes". Esse texto vai para a redação, e o modelo citava a
+    norma na resposta, que o validador bloqueava (norma_fora_das_fontes) em 8 de 12 bloqueios novos. O que a
+    pergunta pede e as fontes não cobrem continua; o nome da norma que não está nas fontes, não."""
+    frases = re.split(r'(?<=[.;])\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ])', (texto or '').strip())     # "art. 73" não quebra
+    return ' '.join(f for f in frases if f and not NORMA_OU_FONTE.search(f)).strip()
+
+
 def json_de_escolha(texto, n_fontes):
     """(válido, escolhidas, nao_coberto). Válido = o texto é o JSON da escolha (um objeto com a lista "fontes")."""
     try:
@@ -233,6 +250,12 @@ def opcoes_escolha(pedido):
     return {**pedido['opcoes'], **de.OPCOES_ESCOLHA}
 
 
+def _escolha(escolhidas, nao_coberto, bruto, info, refeita):
+    """Resultado da escolha v3.6. O "nao_coberto" vai para a redação sem nomes de normas (`limpar_nao_coberto`)."""
+    return dict(escolhidas=escolhidas, nao_coberto=limpar_nao_coberto(nao_coberto), nao_coberto_original=nao_coberto,
+                bruto=bruto, info=info, refeita=refeita)
+
+
 def primeira_chamada(pedido, chat_ferramentas):
     """Chamada com a ferramenta. `chat_ferramentas(mensagens, opcoes, ferramentas)` → (texto, chamadas, info)."""
     e = pedido['escolha']
@@ -245,18 +268,18 @@ def escolha_sem_chamadas(pedido, primeira, chat):
     chamada com o esquema, igual à da v3.5 (sem a ferramenta)."""
     valido, escolhidas, nao_coberto = json_de_escolha(primeira['texto'], len(pedido['fontes']))
     if valido:
-        return dict(escolhidas=escolhidas, nao_coberto=nao_coberto, bruto=primeira['texto'], info=None, refeita=False)
+        return _escolha(escolhidas, nao_coberto, primeira["texto"], None, False)
     e = pedido['escolha']
     texto, info = chat(e['mensagens'], opcoes_escolha(pedido), e['formato'])
     escolhidas, nao_coberto = de.interpretar_escolha(texto, len(pedido['fontes']))
-    return dict(escolhidas=escolhidas, nao_coberto=nao_coberto, bruto=texto, info=info, refeita=True)
+    return _escolha(escolhidas, nao_coberto, texto, info, True)
 
 
 def escolha_com_resultados(mensagens, fontes, formato, pedido, chat):
     """Segunda chamada da escolha, com o esquema, depois dos resultados da ferramenta (sem a ferramenta)."""
     texto, info = chat(mensagens, opcoes_escolha(pedido), formato)
     escolhidas, nao_coberto = de.interpretar_escolha(texto, len(fontes))
-    return dict(escolhidas=escolhidas, nao_coberto=nao_coberto, bruto=texto, info=info, refeita=False)
+    return _escolha(escolhidas, nao_coberto, texto, info, False)
 
 
 def escolher(pedido, chat_ferramentas, chat, executar, cabe=None):
@@ -331,6 +354,7 @@ def gerar_lote(pedido, chat, chat_ferramentas):
     mensagens, selecionadas, texto, info = redigir(pedido, fontes, e['escolhidas'], e['nao_coberto'], chat)
     return dict(base, rodada=rodada, pendente=False, chamadas=chamadas, escolha_bruta=e['bruto'],
                 escolha_refeita=e['refeita'], escolhidas=e['escolhidas'], nao_coberto=e['nao_coberto'],
+                nao_coberto_original=e.get('nao_coberto_original'),
                 fontes_escolha=[f['unidade'] for f in fontes], fontes_redacao=[f['unidade'] for f in selecionadas],
                 mensagens_redacao=mensagens, resposta=texto, info_ferramentas=info_f, info_escolha=e['info'],
                 info_redacao=info)

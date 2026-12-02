@@ -104,6 +104,16 @@ class TestPedido(unittest.TestCase):
         self.assertEqual(pistas([RURAL, SUMULA, decisao], 'Quem trabalha de noite ganha a mais?')[1:],
                          [resumo, 'A Fonte 3 (decisão) cita art. 73 da CLT, que não está entre as fontes.'])
 
+    def test_gatilho_so_com_indicio_de_falta(self):
+        from src.integracao.busca_ferramenta import gatilho
+        so_categoria = pistas([RURAL, ART_73, SUMULA], 'Qual é o prazo do aviso prévio?')
+        self.assertEqual(len(so_categoria), 1)                  # o rural, mas há a regra geral (art. 73) entre as fontes
+        self.assertFalse(gatilho(so_categoria))
+        self.assertFalse(gatilho([]))
+        self.assertTrue(gatilho(pistas(FONTES, 'Qual é o prazo do aviso prévio?')))          # nenhuma regra geral
+        self.assertTrue(gatilho(pistas([ART_73, SUMULA, dict(DECISAO, conteudo='O adicional é devido, art. 74 da CLT.')],
+                                       PERGUNTA)))                                         # artigo citado sobre o assunto
+
     def test_instrucao_2_com_pistas_e_instrucao_1_reproduz_o_primeiro_teste(self):
         v35 = converter_duas_etapas(pedido_v3(), HOJE)
         com = fe.converter_pedido(v35, ['P1', 'P2'])
@@ -189,6 +199,14 @@ class TestEscolha(unittest.TestCase):
         self.assertEqual(len(e['fontes']), 3)
         self.assertIn('não coube', e['resultados'][0]['aviso'])
         self.assertIn('nada novo encontrado', m.chamadas_chat[0]['mensagens'][-1]['content'])
+
+    def test_nao_coberto_vai_para_a_redacao_sem_nomes_de_normas(self):
+        self.assertEqual(fe.limpar_nao_coberto('O art. 500 da CLT, citado na Fonte 5, não está entre as fontes.'), '')
+        self.assertEqual(fe.limpar_nao_coberto('As fontes não dizem o prazo. A Súmula 7 não está entre as fontes.'),
+                         'As fontes não dizem o prazo.')
+        m = Modelo(primeira=('{"fontes": [2], "nao_coberto": "O art. 818 da CLT não está entre as fontes."}', []))
+        e = fe.escolher(pedido_v3_6(), m.chat_ferramentas, m.chat, ExecutorFalso())
+        self.assertEqual((e['nao_coberto'], e['nao_coberto_original']), ('', 'O art. 818 da CLT não está entre as fontes.'))
 
     def test_argumentos(self):
         c = fe.normalizar_chamadas([dict(nome='buscar_fontes', argumentos='{"consulta": "x", "base": "legislacao"}'),

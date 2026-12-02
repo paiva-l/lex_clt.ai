@@ -107,10 +107,14 @@ def pedido_redacao(pedido, escolhidas, nao_coberto):
 
 
 def montar_pedido_ferramentas(pergunta, recuperador, config, data_atual):
-    """Pedido da v3.6 (experimento): o da v3.5 com a escolha que pode chamar a ferramenta."""
+    """Pedido da v3.6 (experimento): o da v3.5 e, se houver indício de falta (`busca_ferramenta.gatilho`), a escolha
+    que pode chamar a ferramenta. Sem indício, o pedido é o da v3.5."""
     pedido = montar_pedido_servico(pergunta, recuperador, config, data_atual)
-    from .busca_ferramenta import pistas
-    return fe.converter_pedido(pedido, pistas(pedido['fontes'], pedido['pergunta_sanitizada'])) if pedido['precisa_llm'] else pedido
+    if not pedido['precisa_llm']:
+        return pedido
+    from .busca_ferramenta import gatilho, pistas
+    lista = pistas(pedido['fontes'], pedido['pergunta_sanitizada'])
+    return fe.converter_pedido(pedido, lista) if gatilho(lista) else pedido
 
 
 def _para_contagem(mensagens):

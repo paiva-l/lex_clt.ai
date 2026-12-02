@@ -94,6 +94,25 @@ A pedido da usuária, foi implementado como experimento, sem mudar a v3.5 congel
 
 **Próximo passo sugerido, se o experimento continuar:** oferecer a ferramenta e a instrução 2 só quando houver pista de falta, isto é, o resumo "nenhuma regra geral" ou um artigo citado por uma decisão sobre o assunto. Nas demais perguntas, a escolha fica idêntica à da v3.5. Assim, a v3.6 só mexe onde há indício de falta.
 
+**Gatilho e limpeza do `nao_coberto` (2026-12-02).** O passo acima foi implementado e medido de novo.
+- **Gatilho** (`busca_ferramenta.gatilho`): a ferramenta e a instrução 2 só entram quando há o resumo "nenhuma regra geral" ou um artigo de código citado por uma decisão numa frase sobre o assunto. Sem gatilho, o pedido é byte a byte o da v3.5 e a resposta é reaproveitada (`preparar` grava `sem_gatilho.json`; `importar` junta as respostas da v3.5).
+- **`limpar_nao_coberto`** (`ferramentas.py`): tira do `nao_coberto` as frases que nomeiam norma ou fonte antes da redação. Na 1ª medição com gatilho, 8 dos 12 bloqueios novos nomeavam na resposta a norma da pista, que vazava da escolha para a redação pelo `nao_coberto`.
+- **Reaproveitamento sem GPU:** o subcomando `compor` monta as rodadas com as respostas de uma execução anterior quando o hash do pedido confere.
+
+| | 111 perguntas | `externo_01` (20) |
+|---|---|---|
+| Perguntas com gatilho | 55 | 8 |
+| Aprovadas, v3.5 → gatilho, sem limpeza | 96 → 92 | 19 → 17 |
+| Aprovadas, v3.5 → gatilho com limpeza | **96 → 94** | **19 → 19** |
+| Só as perguntas com gatilho (com limpeza) | 46 → 44 | 7 → 7 |
+| Chamaram a ferramenta | 3 (JUS-013, FAQ20, juris_011), as 3 aprovadas | 1 (ext_19, já bloqueada na v3.5) |
+
+**Leitura:**
+- **A limpeza acabou com o vazamento.** Nenhum `norma_fora_das_fontes` novo. FAQ33 e q_dev_03 passaram a ser aprovadas.
+- **Bloqueios novos (111 perguntas):** 4 `sem_marcacao_fonte` (JUS-033, JUS-047, FAQ17, FAQ46). A causa ainda não foi investigada. Pode ser a escolha diferente ou o ruído entre execuções.
+- **Saldo:** o gatilho deixa 56 das 111 e 12 das 20 perguntas idênticas à v3.5. Nas demais, a v3.6 ainda fica 2 aprovações abaixo nas 111 e empata no `externo_01`. A ferramenta trouxe a norma certa nas 3 vezes em que foi chamada, mas o ganho de qualidade só o juiz 27B ou o advogado podem dizer. A v3.5 continua congelada como a versão de produção.
+- **Comparações:** `reports/integracao/ferramentas/comparacao_{geracao,externo_01}_v3_6_gatilho{,2}.csv`.
+
 ## Atualização de 2026-11-30: serviço de produção (v3.5, uma pergunta por vez, streaming)
 
 Decisões da usuária: subir a v3.5 como está, para o **público em geral**, e atualizar por versões. Hospedagem proposta: Oracle Cloud gratuita para o banco, a busca e o serviço, com o LLM por API paga por uso (ainda não escolhida). Na resposta bloqueada, tentar outro modelo (Llama). Streaming **com troca no fim**: o texto aparece enquanto é escrito e, se for bloqueado, some. Tudo descrito em `docs/servico_producao.md`.
