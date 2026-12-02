@@ -65,7 +65,8 @@ def _ip(request, confiar_proxy):
 
 
 def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=1500, confiar_proxy=False):
-    app = FastAPI(title='LexIA', version=VERSAO, docs_url=None, redoc_url=None)
+    versao = getattr(servico, 'versao', VERSAO)
+    app = FastAPI(title='LexIA', version=versao, docs_url=None, redoc_url=None)
     limite = LimitePorHora(limite_por_hora)
     vagas = threading.BoundedSemaphore(max_simultaneas)
 
@@ -75,7 +76,7 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
 
     @app.get('/saude')
     def saude():
-        return dict(ok=True, versao=VERSAO)
+        return dict(ok=True, versao=versao)
 
     @app.post('/api/perguntar')
     def perguntar(dados: Pergunta, request: Request):

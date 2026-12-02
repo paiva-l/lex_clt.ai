@@ -13,6 +13,8 @@ Configuração por variáveis de ambiente (nenhuma chave fica no código nem no 
   LEXIA_MAX_SIMULTANEAS     perguntas respondidas ao mesmo tempo (padrão 4)
   LEXIA_REGISTRO            arquivo JSONL do registro técnico (padrão logs/lexia_registro.jsonl); sem texto das perguntas
   LEXIA_CONFIAR_PROXY       '1' atrás de um proxy reverso (nginx, Caddy): usa o X-Forwarded-For para o limite por IP
+  LEXIA_FERRAMENTAS         '1' liga o experimento da v3.6: a escolha pode chamar a ferramenta buscar_fontes
+                            (src/integracao/ferramentas.py). Padrão: desligado (v3.5 congelada)
 Uso:   python scripts/servir_lexia.py [--host 127.0.0.1] [--port 8000]
 """
 import argparse
@@ -75,7 +77,8 @@ def main():
     from src.integracao.api import criar_app
     from src.integracao.complementar import BuscaComplementar
     from src.integracao.recuperacao import Configuracao, Recuperador
-    from src.integracao.servico import Servico, montar_pedido_servico
+    from src.integracao.busca_ferramenta import ExecutorFerramentas
+    from src.integracao.servico import Servico, montar_pedido_ferramentas, montar_pedido_servico
     from src.storage.pgvector_store import load_database_url
 
     principal, fallback = clientes()
@@ -84,9 +87,17 @@ def main():
     rec = Recuperador(url_banco, device='cpu', carregar_reranker=True)
     config, trava_busca = Configuracao(), threading.Lock()     # uma busca por vez: a conexão e os modelos são únicos
 
+    ferramentas = os.environ.get('LEXIA_FERRAMENTAS') == '1'
+    montar_pedido = montar_pedido_ferramentas if ferramentas else montar_pedido_servico
+
     def montar(pergunta, hoje):
         with trava_busca:
-            return montar_pedido_servico(pergunta, rec, config, hoje)
+            return montar_pedido(pergunta, rec, config, hoje)
+
+    class ExecutorComTrava(ExecutorFerramentas):
+        def __call__(self, *a, **k):
+            with trava_busca:
+                return super().__call__(*a, **k)
 
     class BuscaComTrava(BuscaComplementar):
         def buscar(self, *a, **k):
@@ -94,11 +105,12 @@ def main():
                 return super().buscar(*a, **k)
 
     servico = Servico(principal, montar, fallback=fallback, busca_complementar=BuscaComTrava(rec),
-                      registrar=registrador(os.environ.get('LEXIA_REGISTRO', ROOT / 'logs/lexia_registro.jsonl')))
+                      registrar=registrador(os.environ.get('LEXIA_REGISTRO', ROOT / 'logs/lexia_registro.jsonl')),
+                      executor=ExecutorComTrava(rec, config) if ferramentas else None)
     app = criar_app(servico, limite_por_hora=int(os.environ.get('LEXIA_LIMITE_POR_HORA', 20)),
                     max_simultaneas=int(os.environ.get('LEXIA_MAX_SIMULTANEAS', 4)),
                     confiar_proxy=os.environ.get('LEXIA_CONFIAR_PROXY') == '1')
-    print(f'LexIA em http://{args.host}:{args.port} · modelo {principal.modelo} · fallback '
+    print(f'LexIA {servico.versao} em http://{args.host}:{args.port} · modelo {principal.modelo} · fallback '
           f'{fallback.modelo if fallback else "desligado"}', flush=True)
     try:
         uvicorn.run(app, host=args.host, port=args.port)

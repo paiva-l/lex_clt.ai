@@ -32,6 +32,68 @@ Este é o documento de passagem para retomar o trabalho em outra sessão ou máq
    - livro oficial de súmulas e OJs do TST de 2026, ou a resolução dos cancelamentos, para confirmar os 22 enunciados em quarentena;
    - ~~divisor 220 da LC 150~~: decidido em 2026-11-23 (opção B, nota que só informa).
 
+## Atualização de 2026-12-01: experimento da v3.6, tool calling na escolha
+
+A pedido da usuária, foi implementado como experimento, sem mudar a v3.5 congelada. Na escolha, o modelo pode chamar a ferramenta `buscar_fontes(consulta, base, referencia?)` quando faltar a regra do ponto central. O código busca na base e acrescenta até 3 fontes. Código: `src/integracao/ferramentas.py` e `busca_ferramenta.py`. Serviço: `LEXIA_FERRAMENTAS=1`. Medição no Kaggle: `scripts/geracao_ferramentas.py`, em duas rodadas. Detalhes em `docs/servico_producao.md`. Os pacotes da rodada 1 estão em `output/kaggle/{geracao,externo_01}_v3_6_ferramentas/rodada1`, ainda não rodados.
+
+**Primeiro teste local (qwen3:8b q4 no Ollama, base real, pergunta do adicional noturno):**
+- **O modelo não chamou a ferramenta.** Ele achou as fontes suficientes e escolheu o art. 381 da CLT (mulheres) e o art. 7º da Lei 5.889 (rural). A resposta disse "20% para o trabalho noturno das mulheres em geral". O validador aprovou.
+- **A mecânica funciona:**
+  - num pedido simples, o mesmo modelo chama a ferramenta;
+  - o executor encontra o art. 73 da CLT pela referência ("art. 73 da CLT");
+  - sem referência, o executor também encontra o art. 73, pela consulta "adicional noturno trabalhador urbano 20% hora diurna", em 2º lugar.
+- **Conclusão:** o gargalo é a decisão de chamar a ferramenta, não a busca. A instrução atual não basta para o Qwen3 8B perceber que faltou a regra geral.
+
+**Instrução 2 (padrão desde 2026-12-01), mesma máquina e mesmo modelo:**
+- **Verificação em passos no prompt da escolha:** a quem se aplica cada lei; se a pergunta é geral e só há regras de categorias, chamar a ferramenta.
+- **Pistas tiradas das próprias fontes,** no fim da mensagem, por `busca_ferramenta.pistas`:
+  - leis de categoria: rural, doméstico, temporário, estágio;
+  - normas especiais da CLT (Título III: mulher, menor, profissões);
+  - resumo "nenhuma das leis entregues é a regra geral", quando todas são de categoria;
+  - até 2 artigos de código (CLT, CF, CPC, CC) citados por decisões, se não estiverem entre as fontes e se a citação estiver numa frase sobre o assunto da pergunta.
+- **A instrução 1 continua disponível** (`instrucao=1`).
+- **Executor:** se o modelo põe a norma na consulta ("art. 145 da CLT") e não na referência, ela vale como referência. Antes disso, a busca por texto trouxe o art. 145 da CF.
+
+| Pergunta | Esperado | Resultado |
+|---|---|---|
+| noturno, busca ao vivo (sem o art. 73) | chamar | chamou com `referencia: "art. 73 da CLT"`; o executor trouxe o art. 73 |
+| FAQ20 (pagamento das férias) | chamar | chamou pelo art. 145 da CLT; o executor trouxe o art. 145 da CLT |
+| juris_011 (rescisão indireta) | chamar | chamou pelo art. 483; o executor trouxe o art. 483 da CLT |
+| JUS-001 (noturno; o art. 73 já estava nas fontes) | não chamar | não chamou |
+| JUS-009 (doméstica gestante) | não chamar | não chamou |
+| q_test_04 (pergunta sobre o próprio art. 391-A) | não chamar | não chamou |
+| JUS-039 (controle) | não chamar | não chamou |
+
+**Fluxo completo do noturno com a instrução 2** (543 s nesta máquina sem GPU):
+- **O que melhorou:** a resposta passou a se apoiar no art. 73 da CLT (20% e das 22h às 5h), e não mais nas regras do rural e da mulher. O validador aprovou.
+- **Problemas que continuam, da escolha e da redação (não da ferramenta):**
+  - a segunda fonte foi uma decisão do TST, e não a Súmula 60, que estava entre as fontes;
+  - a resposta atribuiu à decisão a OJ 97 e a Súmula 60;
+  - uma "observação" diz que um adicional de 50% da convenção "complementa" os 20% legais, o que está juridicamente errado.
+
+**Defeito do validador v3, que já existe na v3.5, para a v3.6:** o aviso legal só é acrescentado se a resposta não contiver "não substitui" (`guardrails.verificar_saida`). Na resposta acima, a frase "esse valor não substitui o acréscimo legal" bastou para o aviso não entrar. A correção é procurar o próprio aviso, e não o trecho.
+
+**Pistas nas gerações de origem:** 76 das 111 perguntas e 13 das 20 do `externo_01`.
+
+**Medição no Kaggle (2026-12-01, instrução 2, T4, Qwen3 8B q8_0, as mesmas fontes da v3.5).** Script: `scripts/geracao_ferramentas.py` (`preparar`, `continuar`, `importar`, `comparar`). Comparação pergunta a pergunta em `reports/integracao/ferramentas/comparacao_*.csv`. O validador é o do serviço, na 1ª passada, sem a segunda passada nem o fallback.
+
+| | 111 perguntas | `externo_01` (20) |
+|---|---|---|
+| Chamaram a ferramenta | 3 (JUS-013, FAQ20, juris_011) | 1 (ext_19) |
+| Fonte nova encontrada | 3 (arts. 4º, 145 e 483 da CLT) | 1 (arts. 59-A e 60; as horas in itinere estão no art. 58, § 2º) |
+| Fonte nova escolhida | 1 (JUS-013) | 0 |
+| Aprovadas na 1ª passada, v3.5 → v3.6 | 96 → 93 | 19 → 16 |
+| Mesmo pedido de redação da v3.5 | 57 (veredito mudou em 1) | 13 (veredito mudou em 0) |
+| Pedido de redação diferente | 54: aprovadas 44 → 40 | 7: aprovadas 6 → 3 |
+
+**Leitura:**
+- **O ruído entre execuções é pequeno.** Com o pedido idêntico, a resposta mudou de texto em 18 de 57, mas o veredito só em 1.
+- **A queda vem da instrução 2.** O prompt maior e as pistas mudaram a escolha das fontes em cerca de metade das perguntas, inclusive nas que não chamaram a ferramenta. Nelas, o resultado piorou um pouco: 44 → 40 e 6 → 3.
+- **A ferramenta foi pouco usada.** Ela acertou a norma nas 3 das 111, e as 3 continuaram aprovadas. A falta do caso do art. 73 aparece na busca ao vivo, não nas 111 perguntas (na JUS-001, o art. 73 já estava entre as fontes).
+- **Aprovação no validador não é qualidade.** Para saber se as respostas com a fonte nova ficaram melhores, falta o juiz 27B ou o advogado.
+
+**Próximo passo sugerido, se o experimento continuar:** oferecer a ferramenta e a instrução 2 só quando houver pista de falta, isto é, o resumo "nenhuma regra geral" ou um artigo citado por uma decisão sobre o assunto. Nas demais perguntas, a escolha fica idêntica à da v3.5. Assim, a v3.6 só mexe onde há indício de falta.
+
 ## Atualização de 2026-11-30: serviço de produção (v3.5, uma pergunta por vez, streaming)
 
 Decisões da usuária: subir a v3.5 como está, para o **público em geral**, e atualizar por versões. Hospedagem proposta: Oracle Cloud gratuita para o banco, a busca e o serviço, com o LLM por API paga por uso (ainda não escolhida). Na resposta bloqueada, tentar outro modelo (Llama). Streaming **com troca no fim**: o texto aparece enquanto é escrito e, se for bloqueado, some. Tudo descrito em `docs/servico_producao.md`.

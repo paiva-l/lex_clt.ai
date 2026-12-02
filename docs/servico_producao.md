@@ -37,6 +37,9 @@ O fluxo está em `src/integracao/servico.py` e repete a v3.5 congelada:
 | `scripts/servir_lexia.py` | Sobe o serviço, configurado por variáveis de ambiente |
 | `requirements-servico.txt` | FastAPI e uvicorn, além do `requirements.txt` |
 | `tests/test_integracao_servico.py`, `tests/test_integracao_api.py` | Testes do fluxo, dos clientes e da API, com modelos falsos |
+| `src/integracao/ferramentas.py`, `src/integracao/busca_ferramenta.py` | Experimento da v3.6: ferramenta `buscar_fontes` na escolha e o executor da busca (ver abaixo) |
+| `scripts/geracao_ferramentas.py`, `scripts/kaggle/gerar_respostas_ferramentas.py` | Medição do experimento no Kaggle, em duas rodadas |
+| `tests/test_integracao_ferramentas.py` | Testes do experimento: escolha com ferramenta, executor, serviço, lote e clientes |
 
 ## Como rodar
 
@@ -62,6 +65,23 @@ LEXIA_CONFIAR_PROXY=1                           # atrás de nginx/Caddy com HTTP
 python scripts/servir_lexia.py --host 127.0.0.1 --port 8000
 ```
 Os nomes dos modelos e o campo que desliga o raciocínio do Qwen3 variam por provedor. Confira na documentação do provedor escolhido.
+
+## Experimento da v3.6: tool calling na escolha (desligado por padrão)
+
+Criado em 2026-12-01 para o caso do art. 73 da CLT (ver `docs/estado_integracao.md`). Está em `src/integracao/ferramentas.py` e `src/integracao/busca_ferramenta.py`. Não muda a v3.5 congelada.
+
+- **O que muda:** só a escolha. Ela recebe a ferramenta `buscar_fontes(consulta, base, referencia?)`. Se faltar a regra do ponto central, o modelo pode pedir até 2 buscas. O código busca na base do LexIA: a norma exata, se o modelo informar a referência ("art. 73 da CLT", "Súmula 60 do TST"), ou a consulta só na base pedida. Acrescenta no máximo 3 fontes, com os próximos números, e o modelo escolhe até 2 entre todas.
+- **O que não muda:** a busca inicial, que continua obrigatória e feita pelo código, a redação, o validador, a segunda passada e o fallback. O modelo só recebe texto que vem da base.
+- **Na página:** aparece a etapa "Buscando uma fonte que faltava…" quando o modelo chama a ferramenta. O rodapé mostra `v3.6-ferramentas`.
+- **Falhas:** se o provedor não aceitar ferramentas ou a chamada falhar, a escolha volta à da v3.5. Se a fonte encontrada não couber na janela de contexto, ela sai, e o modelo recebe um aviso.
+- **Registro técnico:** para cada chamada, grava a base, se havia referência, a origem do resultado e as unidades encontradas. Não grava o texto da consulta, porque ele pode repetir dados da pergunta.
+- **Ligar:** `LEXIA_FERRAMENTAS=1`. Só deve ir ao público depois da medição pela regra de promoção abaixo.
+- **Medir no Kaggle:** `scripts/geracao_ferramentas.py`. São duas rodadas, com a busca rodando aqui no meio, porque o Kaggle não tem a base:
+  1. `preparar` monta os pedidos a partir da v3.5;
+  2. rodada 1 no Kaggle;
+  3. `continuar` executa as buscas na base local;
+  4. rodada 2 no Kaggle;
+  5. `importar` junta as rodadas no formato do validador e do juiz.
 
 ## Privacidade (LGPD)
 

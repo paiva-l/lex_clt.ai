@@ -12,12 +12,18 @@ lá (temperature, seed, max_tokens) e ignora num_ctx, que é do servidor.
 Qwen3 tem modo de raciocínio. No Ollama, `think=False` o desliga. Nas APIs, o modo de desligar varia por provedor
 (`corpo_extra`); por segurança, `FiltroThink` retira do texto qualquer trecho entre <think> e </think>.
 Só biblioteca padrão: o serviço roda em servidor pequeno.
+
+Experimento da v3.6 (2026-12-01): `chat_ferramentas(mensagens, opcoes, ferramentas)` devolve (texto, chamadas, info),
+com as chamadas de ferramenta no formato de `ferramentas.normalizar_chamadas`. As mensagens podem trazer chamadas e
+resultados de ferramenta no formato próprio de `ferramentas.py`; cada cliente as converte para a sua API.
 """
 from __future__ import annotations
 
 import json
 import time
 import urllib.request
+
+from . import ferramentas as fe
 
 ABRE, FECHA = '<think>', '</think>'
 
@@ -69,11 +75,25 @@ class ClienteOllama:
     def __init__(self, modelo, url='http://127.0.0.1:11434', timeout=600):
         self.modelo, self.url, self.timeout = modelo, url.rstrip('/'), timeout
 
-    def _corpo(self, mensagens, opcoes, stream, formato=None):
-        corpo = dict(model=self.modelo, messages=mensagens, stream=stream, think=False, options=dict(opcoes))
+    def _corpo(self, mensagens, opcoes, stream, formato=None, ferramentas=None):
+        corpo = dict(model=self.modelo, messages=fe.mensagens_ollama(mensagens), stream=stream, think=False,
+                     options=dict(opcoes))
         if formato is not None:
             corpo['format'] = formato
+        if ferramentas:
+            corpo['tools'] = ferramentas
         return corpo
+
+    def chat_ferramentas(self, mensagens, opcoes, ferramentas):
+        t = time.monotonic()
+        with _post(self.url + '/api/chat', self._corpo(mensagens, opcoes, False, ferramentas=ferramentas), {},
+                   self.timeout) as r:
+            dados = json.load(r)
+        filtro = FiltroThink()
+        texto = filtro.alimentar(dados['message'].get('content') or '') + filtro.terminar()
+        return texto, fe.chamadas_ollama(dados['message']), dict(
+            modelo=self.modelo, done_reason=dados.get('done_reason'), prompt_tokens=dados.get('prompt_eval_count'),
+            tokens_saida=dados.get('eval_count'), segundos=round(time.monotonic() - t, 1))
 
     def chat(self, mensagens, opcoes, formato=None):
         t = time.monotonic()
@@ -116,13 +136,15 @@ class ClienteOpenAI:
         self.modelo, self.url, self.chave, self.timeout = modelo, url.rstrip('/'), chave, timeout
         self.corpo_extra = dict(corpo_extra or {})
 
-    def _corpo(self, mensagens, opcoes, stream, formato=None):
-        corpo = dict(model=self.modelo, messages=mensagens, stream=stream, **self.corpo_extra)
+    def _corpo(self, mensagens, opcoes, stream, formato=None, ferramentas=None):
+        corpo = dict(model=self.modelo, messages=fe.mensagens_openai(mensagens), stream=stream, **self.corpo_extra)
         for de, para in (('temperature', 'temperature'), ('seed', 'seed'), ('num_predict', 'max_tokens')):
             if de in opcoes:
                 corpo[para] = opcoes[de]
         if formato is not None:
             corpo['response_format'] = dict(type='json_schema', json_schema=dict(name='saida', schema=formato, strict=True))
+        if ferramentas:
+            corpo['tools'] = ferramentas
         if stream:
             corpo['stream_options'] = dict(include_usage=True)
         return corpo
@@ -146,6 +168,20 @@ class ClienteOpenAI:
         return texto, dict(modelo=self.modelo, done_reason=self._done_reason(escolha.get('finish_reason')),
                            prompt_tokens=uso.get('prompt_tokens'), tokens_saida=uso.get('completion_tokens'),
                            segundos=round(time.monotonic() - t, 1))
+
+    def chat_ferramentas(self, mensagens, opcoes, ferramentas):
+        t = time.monotonic()
+        with _post(self.url + '/chat/completions', self._corpo(mensagens, opcoes, False, ferramentas=ferramentas),
+                   self._cabecalhos(), self.timeout) as r:
+            dados = json.load(r)
+        escolha = dados['choices'][0]
+        filtro = FiltroThink()
+        texto = filtro.alimentar(escolha['message'].get('content') or '') + filtro.terminar()
+        uso = dados.get('usage') or {}
+        return texto, fe.chamadas_openai(escolha['message']), dict(
+            modelo=self.modelo, done_reason=self._done_reason(escolha.get('finish_reason')),
+            prompt_tokens=uso.get('prompt_tokens'), tokens_saida=uso.get('completion_tokens'),
+            segundos=round(time.monotonic() - t, 1))
 
     def chat_stream(self, mensagens, opcoes):
         t, filtro, finish, uso = time.monotonic(), FiltroThink(), None, {}

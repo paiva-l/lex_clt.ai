@@ -20,15 +20,22 @@ Decisão da usuária (2026-11-30): o público vê o texto enquanto ele é escrit
   {'tipo': 'final', 'texto': ..., 'status': ..., 'fontes': [...], 'versao': ..., 'segundos': ...}
 `status`: 'fixa', 'aprovada', 'revisada', 'fallback' ou 'resposta_segura'. O registro de cada pergunta (sem o texto da
 pergunta nem da resposta) vai para a função `registrar`, se houver.
+
+Experimento da v3.6 (2026-12-01, `ferramentas.py`): com `executor` (`busca_ferramenta.ExecutorFerramentas`) e um pedido
+convertido por `ferramentas.converter_pedido`, a escolha pode chamar a ferramenta `buscar_fontes` para trazer uma
+fonte que faltou na busca. O evento {'tipo': 'etapa', 'etapa': 'busca_extra'} aparece quando o modelo a chama. Se a
+escolha com ferramenta falhar, o serviço volta à escolha da v3.5. Sem `executor`, o serviço é o da v3.5.
 """
 from __future__ import annotations
 
 import dataclasses
 import hashlib
+import json
 import time
 from datetime import date
 
 from . import duas_etapas as de
+from . import ferramentas as fe
 from . import geracao as ger
 from . import guardrails as g
 from .complementar import fontes_validador, montar_revisao, normas_faltantes
@@ -41,6 +48,7 @@ VERSAO_ESCOLHA = 'v3.5'
 MENSAGENS = dict(
     busca='Buscando nas leis, nas decisões e nos precedentes do TST…',
     escolha='Escolhendo as fontes mais relevantes…',
+    busca_extra='Buscando uma fonte que faltava…',
     redacao='Escrevendo a resposta…',
     revisao='Escrevendo uma nova versão só com as fontes encontradas…',
     fallback='Tentando com outro modelo…',
@@ -98,6 +106,46 @@ def pedido_redacao(pedido, escolhidas, nao_coberto):
     return efetivo
 
 
+def montar_pedido_ferramentas(pergunta, recuperador, config, data_atual):
+    """Pedido da v3.6 (experimento): o da v3.5 com a escolha que pode chamar a ferramenta."""
+    pedido = montar_pedido_servico(pergunta, recuperador, config, data_atual)
+    from .busca_ferramenta import pistas
+    return fe.converter_pedido(pedido, pistas(pedido['fontes'], pedido['pergunta_sanitizada'])) if pedido['precisa_llm'] else pedido
+
+
+def _para_contagem(mensagens):
+    """Mensagens com chamadas de ferramenta → só texto, para a estimativa de tokens."""
+    return [dict(role=m['role'], content=(m.get('content') or '') +
+                 (json.dumps(m['tool_calls'], ensure_ascii=False) if m.get('tool_calls') else '')) for m in mensagens]
+
+
+def cabe_na_janela(pedido, mensagens, fontes):
+    """A segunda chamada da escolha e a redação (no pior caso: as 2 maiores fontes) cabem na janela de contexto?"""
+    num_ctx = pedido['opcoes'].get('num_ctx', ger.OPCOES_GERACAO['num_ctx'])
+    ferramenta = dict(role='system', content=json.dumps(pedido['escolha'].get('ferramentas') or [], ensure_ascii=False))
+    maiores = sorted(range(1, len(fontes) + 1), key=lambda n: -len(fontes[n - 1]['conteudo']))[:2]
+    pior, _ = de.montar_redacao(pedido['pergunta_sanitizada'], fontes, maiores, pedido['data_atual'],
+                                pedido['redacao']['complemento'], 'x' * 300)
+    try:
+        validar_janela_contexto(_para_contagem(mensagens) + [ferramenta], max_context_tokens=num_ctx,
+                                max_output_tokens=de.OPCOES_ESCOLHA['num_predict'])
+        validar_janela_contexto(pior, max_context_tokens=num_ctx, max_output_tokens=pedido['opcoes']['num_predict'])
+    except ContextWindowExceeded:
+        return False
+    return True
+
+
+def resumo_chamadas(chamadas, resultados):
+    """Chamadas para o registro técnico, sem o texto da consulta (pode repetir dados da pergunta)."""
+    saida = []
+    for c, r in zip(chamadas, resultados):
+        a = c['argumentos']
+        saida.append(dict(nome=c['nome'], base=a.get('base'), com_referencia=bool(a.get('referencia')),
+                          origem=r.get('origem'), fontes=[f['unidade'] for f in r.get('fontes') or []],
+                          aviso=r.get('aviso')))
+    return saida
+
+
 def rotulo_fonte(f):
     """Nome da fonte para o público."""
     if f['fonte'] == 'legislacao':
@@ -132,10 +180,26 @@ class Servico:
     etapas (padrão: `montar_pedido_servico` com o Recuperador). `busca_complementar`: `complementar.BuscaComplementar`
     (sem ela, não há segunda passada). `registrar(dict)`: grava o registro de cada pergunta."""
 
-    def __init__(self, principal, montar, fallback=None, busca_complementar=None, registrar=None, hoje=None):
+    def __init__(self, principal, montar, fallback=None, busca_complementar=None, registrar=None, hoje=None,
+                 executor=None):
         self.principal, self.fallback, self.montar = principal, fallback, montar
         self.busca_complementar, self.registrar = busca_complementar, registrar
         self.hoje = hoje or (lambda: date.today().isoformat())
+        self.executor = executor
+        self.versao = fe.VERSAO if executor is not None else VERSAO
+
+    def _escolher_ferramentas(self, pedido, reg):
+        """Escolha da v3.6 (gerador: emite a etapa busca_extra). Devolve (escolhidas, nao_coberto, modelo, fontes)."""
+        p = fe.primeira_chamada(pedido, self.principal.chat_ferramentas)
+        if not p['chamadas']:
+            e = fe.escolha_sem_chamadas(pedido, p, self.principal.chat)
+            reg['etapas'].append(dict(etapa='ferramenta', chamadas=[], escolha_refeita=e['refeita']))
+            return e['escolhidas'], e['nao_coberto'], self.principal.modelo, list(pedido['fontes'])
+        yield dict(tipo='etapa', etapa='busca_extra', mensagem=MENSAGENS['busca_extra'])
+        e = fe.continuar(pedido, p, self.principal.chat, self.executor,
+                         cabe=lambda m, f: cabe_na_janela(pedido, m, f))
+        reg['etapas'].append(dict(etapa='ferramenta', chamadas=resumo_chamadas(e['chamadas'], e['resultados'])))
+        return e['escolhidas'], e['nao_coberto'], self.principal.modelo, e['fontes']
 
     # --- chamadas ao modelo ---
     def _escolher(self, pedido):
@@ -179,7 +243,7 @@ class Servico:
     # --- fluxo ---
     def responder(self, pergunta):
         inicio, hoje = time.monotonic(), self.hoje()
-        reg = dict(versao=VERSAO, data=hoje, pergunta_sha256=hashlib.sha256(pergunta.encode('utf-8')).hexdigest(), etapas=[])
+        reg = dict(versao=self.versao, data=hoje, pergunta_sha256=hashlib.sha256(pergunta.encode('utf-8')).hexdigest(), etapas=[])
         estado = dict(mostrado=False)
 
         def final(texto, status, fontes, modelo=None):
@@ -191,7 +255,7 @@ class Servico:
                 except Exception:
                     pass
             return dict(tipo='final', texto=texto, status=status, fontes=fontes_publicas(fontes), modelo=modelo,
-                        versao=VERSAO, segundos=reg['segundos'])
+                        versao=self.versao, segundos=reg['segundos'])
 
         yield dict(tipo='etapa', etapa='busca', mensagem=MENSAGENS['busca'])
         pedido = self.montar(pergunta, hoje)
@@ -201,14 +265,23 @@ class Servico:
             return
 
         yield dict(tipo='etapa', etapa='escolha', mensagem=MENSAGENS['escolha'])
-        try:
-            escolhidas, nao_coberto, modelo_escolha = self._escolher(pedido)
-        except Exception as ex:
-            reg['etapas'].append(dict(etapa='escolha', erro=str(ex)[:300]))
-            yield final(ger.RESPOSTA_SEGURA, 'resposta_segura', [])
-            return
+        fontes_escolha, escolhidas = pedido['fontes'], None
+        if self.executor is not None and pedido['escolha'].get('ferramentas') and hasattr(self.principal, 'chat_ferramentas'):
+            try:
+                escolhidas, nao_coberto, modelo_escolha, fontes_escolha = yield from self._escolher_ferramentas(pedido, reg)
+            except Exception as ex:           # volta à escolha da v3.5
+                reg['etapas'].append(dict(etapa='ferramenta', erro=str(ex)[:300]))
+                fontes_escolha, escolhidas = pedido['fontes'], None
+        if escolhidas is None:
+            try:
+                escolhidas, nao_coberto, modelo_escolha = self._escolher(
+                    dict(pedido, escolha=pedido['escolha_origem']) if pedido.get('escolha_origem') else pedido)
+            except Exception as ex:
+                reg['etapas'].append(dict(etapa='escolha', erro=str(ex)[:300]))
+                yield final(ger.RESPOSTA_SEGURA, 'resposta_segura', [])
+                return
         reg['etapas'].append(dict(etapa='escolha', modelo=modelo_escolha, escolhidas=escolhidas))
-        efetivo = pedido_redacao(pedido, escolhidas, nao_coberto)
+        efetivo = pedido_redacao(dict(pedido, fontes=fontes_escolha), escolhidas, nao_coberto)
 
         # 1. redação com o modelo principal
         yield dict(tipo='etapa', etapa='redacao', mensagem=MENSAGENS['redacao'])
