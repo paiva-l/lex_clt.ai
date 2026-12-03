@@ -393,7 +393,7 @@ class TestServicoV36(unittest.TestCase):
         eventos = list(self.servico(Modelo(), ExecutorFalso()).responder(PERGUNTA))
         final = eventos[-1]
         self.assertEqual(final['status'], 'aprovada')
-        self.assertEqual(final['versao'], fe.VERSAO)
+        self.assertEqual(final['versao'], 'v3.6')
         self.assertEqual([f['rotulo'] for f in final['fontes']], ['Art. 73 da CLT', 'Súmula 60 do TST'])
         self.assertEqual([e['etapa'] for e in eventos if e['tipo'] == 'etapa'], ['busca', 'escolha', 'busca_extra', 'redacao'])
         reg = self.registros[0]

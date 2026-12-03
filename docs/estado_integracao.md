@@ -1,8 +1,8 @@
 # Estado da integração (03_integracao)
 
-Este é o documento de passagem para retomar o trabalho em outra sessão ou máquina. Atualizado em 2026-11-30.
+Este é o documento de passagem para retomar o trabalho em outra sessão ou máquina. Atualizado em 2026-12-03.
 
-**Versão congelada: v3.5 (2026-11-24).** Registro em `src/integracao/versao_congelada.json`; o teste `tests/test_integracao_versao_congelada.py` falha se um prompt, a busca, a legislação ou o validador mudar. Uma versão nova só se o juiz 27B ou o advogado revisor apontarem um erro concreto (decisão da usuária). Notebook 07, seções 13 e 14.
+**Versão congelada: v3.6 (2026-12-03).** Substituiu a v3.5 (2026-11-24), cujo registro continua em `src/integracao/versao_congelada_v3_5.json`. Registro em `src/integracao/versao_congelada.json`; o teste `tests/test_integracao_versao_congelada.py` falha se um prompt, a busca, a legislação ou o validador mudar. Uma versão nova só se o juiz 27B ou o advogado revisor apontarem um erro concreto (decisão da usuária). Notebook 07, seções 13 e 14.
 
 **Próximos passos, em ordem:**
 1. **Avaliar a v3.5 congelada:**
@@ -31,6 +31,28 @@ Este é o documento de passagem para retomar o trabalho em outra sessão ou máq
 6. **Pendências de fonte, que dependem da usuária:**
    - livro oficial de súmulas e OJs do TST de 2026, ou a resolução dos cancelamentos, para confirmar os 22 enunciados em quarentena;
    - ~~divisor 220 da LC 150~~: decidido em 2026-11-23 (opção B, nota que só informa).
+
+## Atualização de 2026-12-03: congelamento da v3.6
+
+**Decisão da usuária:** a v3.6 com insistência substitui a v3.5 como versão congelada e de produção. Foi a melhor das variantes da v3.6.
+
+| Variante | Aprovadas, 111 perguntas | Aprovadas, `externo_01` |
+|---|---|---|
+| v3.5 | 96 | 19 |
+| v3.6 ferramentas (instrução 2 em todas) | 93 | 16 |
+| v3.6 gatilho + limpeza | 94 | 19 |
+| **v3.6 insistência (congelada)** | **96** | **19** |
+
+- **O que é a v3.6:** a v3.5 com a escolha da seção abaixo. Isso inclui o gatilho, a instrução 2 com as pistas, a insistência e a limpeza do `nao_coberto`. Sem gatilho, o pedido é o da v3.5, byte a byte.
+- **O que se sabe:** empata com a v3.5 no validador, na 1ª passada. A ferramenta foi chamada em 13 das 111 perguntas e trouxe 5 fontes novas que o modelo escolheu.
+- **O que falta:**
+  - **juiz 27B:** `laisapaiva93/lexia-juiz-gemma3-27b-v3-6-fontes-novas`, ainda na fila do Kaggle no congelamento;
+  - **segunda passada e fallback** com a v3.6, que não foram medidos;
+  - **revisão do advogado.**
+  - A congelação foi feita antes do juiz, por decisão da usuária. Se o juiz ou o advogado apontarem erro, a regra de descongelar continua valendo.
+- **Registro:** `src/integracao/versao_congelada.json`, com peças da v3.5 e da ferramenta e hashes dos pedidos e respostas das duas rodadas. Gerado por `scripts/registrar_versao_congelada.py`.
+- **Teste:** `tests/test_integracao_versao_congelada.py` confere as duas versões. A v3.5 continua reproduzível: o serviço sem o executor de ferramentas (`LEXIA_FERRAMENTAS=0`) é a v3.5.
+- **Serviço:** `VERSAO = 'v3.6'`, e o `LEXIA_FERRAMENTAS` agora vem ligado por padrão.
 
 ## Atualização de 2026-12-01: experimento da v3.6, tool calling na escolha
 

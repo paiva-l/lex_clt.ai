@@ -1,6 +1,6 @@
 # Serviço do LexIA em produção
 
-Este documento explica como o LexIA responde a uma pergunta de cada vez, para o público em geral, e como uma versão nova substitui a que está no ar. Criado em 2026-11-30, com a v3.5 congelada.
+Este documento explica como o LexIA responde a uma pergunta de cada vez, para o público em geral, e como uma versão nova substitui a que está no ar. Criado em 2026-11-30, com a v3.5 congelada. **Desde 2026-12-03, a versão congelada é a v3.6** (a v3.5 com a escolha que pode chamar a ferramenta `buscar_fontes`).
 
 ## Decisões da usuária (2026-11-30)
 
@@ -11,12 +11,14 @@ Este documento explica como o LexIA responde a uma pergunta de cada vez, para o 
 
 ## Fluxo de uma pergunta
 
-O fluxo está em `src/integracao/servico.py` e repete a v3.5 congelada:
+O fluxo está em `src/integracao/servico.py` e repete a v3.6 congelada, que é a v3.5 com a escolha da v3.6 no passo 2:
 
 1. **Busca.** O guardrail de entrada classifica a pergunta, e a busca consulta as 3 bases (3 artigos, 3 decisões e 3 precedentes).
    - Perguntas fora do escopo, institucionais ou de consulta individual recebem a resposta fixa, sem chamar o modelo.
    - Se as fontes não couberem na janela de contexto, sai um precedente de cada vez, como na v3.3.
-2. **Escolha.** O modelo escolhe até 2 fontes, com o prompt da escolha v3.5. Esta etapa devolve um JSON, por isso não tem streaming.
+2. **Escolha.** O modelo escolhe até 2 fontes. Esta etapa devolve um JSON, por isso não tem streaming.
+   - Sem gatilho, o prompt é o da escolha v3.5, byte a byte.
+   - Com gatilho (nenhuma lei entregue é a regra geral, ou uma decisão cita um artigo de código que falta), a escolha recebe a ferramenta `buscar_fontes` (seção da v3.6 abaixo).
 3. **Redação.** O modelo escreve só com as fontes escolhidas, em streaming.
    - Se a resposta for cortada no limite de tokens, ela é descartada e refeita uma vez com o dobro do limite.
 4. **Validador v3.** Se aprovar, a resposta fica, com o aviso legal acrescentado se faltar.
@@ -24,7 +26,7 @@ O fluxo está em `src/integracao/servico.py` e repete a v3.5 congelada:
 6. **Fallback.** Se ainda bloquear, ou se o modelo principal falhar, o texto é descartado e o Llama 3.1 8B escreve com o pedido da redação. A resposta só fica se passar no validador.
 7. **Resposta segura.** Se nada passar, o público vê a `RESPOSTA_SEGURA` (procurar um advogado, a Defensoria Pública ou o sindicato) e as fontes encontradas.
 
-**Conferência com a v3.5:** o serviço monta os mesmos pedidos da v3.5. Nas 20 perguntas do `externo_01`, a escolha e a redação são idênticas (mensagens, hash e fontes) às que rodaram no Kaggle. O validador do serviço dá o mesmo resultado: 19 aprovadas e a `ext_19` bloqueada.
+**Conferência com a v3.5 (antes da v3.6):** o serviço monta os mesmos pedidos da v3.5. Nas 20 perguntas do `externo_01`, a escolha e a redação são idênticas (mensagens, hash e fontes) às que rodaram no Kaggle. O validador do serviço dá o mesmo resultado: 19 aprovadas e a `ext_19` bloqueada.
 
 ## Peças
 
@@ -79,16 +81,16 @@ Criado em 2026-12-02 (`src/integracao/prompt_cache.py`). **O texto dos prompts n
   - `marcado`: marca a mensagem de sistema com `cache_control`, para provedores que só fazem cache com marca explícita.
 - **Medir:** o registro técnico de cada etapa ganhou `prefixo_sha256`, `prompt_tokens` e `tokens_cache` (tokens lidos do cache, quando o provedor informa; o Ollama não informa). Só hashes e contagens, nenhum texto.
 
-## Experimento da v3.6: tool calling na escolha (desligado por padrão)
+## v3.6: tool calling na escolha (congelada em 2026-12-03, ligada por padrão)
 
-Criado em 2026-12-01 para o caso do art. 73 da CLT (ver `docs/estado_integracao.md`). Está em `src/integracao/ferramentas.py` e `src/integracao/busca_ferramenta.py`. Não muda a v3.5 congelada.
+Criado em 2026-12-01 para o caso do art. 73 da CLT (ver `docs/estado_integracao.md`). Está em `src/integracao/ferramentas.py` e `src/integracao/busca_ferramenta.py`. Foi um experimento até 2026-12-03, quando a usuária a congelou (ver "Congelamento da v3.6" em `docs/estado_integracao.md`).
 
 - **O que muda:** só a escolha. Ela recebe a ferramenta `buscar_fontes(consulta, base, referencia?)`. Se faltar a regra do ponto central, o modelo pode pedir até 2 buscas. O código busca na base do LexIA: a norma exata, se o modelo informar a referência ("art. 73 da CLT", "Súmula 60 do TST"), ou a consulta só na base pedida. Acrescenta no máximo 3 fontes, com os próximos números, e o modelo escolhe até 2 entre todas.
 - **O que não muda:** a busca inicial, que continua obrigatória e feita pelo código, a redação, o validador, a segunda passada e o fallback. O modelo só recebe texto que vem da base.
-- **Na página:** aparece a etapa "Buscando uma fonte que faltava…" quando o modelo chama a ferramenta. O rodapé mostra `v3.6-ferramentas`.
+- **Na página:** aparece a etapa "Buscando uma fonte que faltava…" quando o modelo chama a ferramenta. O rodapé mostra `v3.6`.
 - **Falhas:** se o provedor não aceitar ferramentas ou a chamada falhar, a escolha volta à da v3.5. Se a fonte encontrada não couber na janela de contexto, ela sai, e o modelo recebe um aviso.
 - **Registro técnico:** para cada chamada, grava a base, se havia referência, a origem do resultado e as unidades encontradas. Não grava o texto da consulta, porque ele pode repetir dados da pergunta.
-- **Ligar:** `LEXIA_FERRAMENTAS=1`. Só deve ir ao público depois da medição pela regra de promoção abaixo.
+- **Ligar e desligar:** ligada por padrão. `LEXIA_FERRAMENTAS=0` volta à v3.5 (o rodapé mostra `v3.5`).
 - **Medir no Kaggle:** `scripts/geracao_ferramentas.py`. São duas rodadas, com a busca rodando aqui no meio, porque o Kaggle não tem a base:
   1. `preparar` monta os pedidos a partir da v3.5;
   2. rodada 1 no Kaggle;
@@ -120,6 +122,8 @@ Criado em 2026-12-01 para o caso do art. 73 da CLT (ver `docs/estado_integracao.
 - [ ] **Prompt caching na API.** Conferir se o provedor escolhido faz cache do prefixo para o Qwen3 8B (`tokens_cache` no registro técnico) e qual modo de `LEXIA_PROMPT_CACHE` ele aceita.
 - [ ] **Raciocínio do Qwen3.** Confirmar como o provedor desliga o modo de raciocínio (`LEXIA_CORPO_EXTRA`). O filtro de `<think>` protege o texto, mas não o custo nem o tempo.
 - [ ] **Tempo de busca na Oracle.** Medir a busca no ARM sem GPU, com o BGE-M3 e o reranker `bge-reranker-v2-m3` no processador.
-- [ ] **Revisão do advogado** nas páginas da v3.5 e do `externo_01`.
+- [ ] **Juiz 27B na v3.6:** `laisapaiva93/lexia-juiz-gemma3-27b-v3-6-fontes-novas`. A v3.6 foi congelada antes dele, com empate no validador.
+- [ ] **Segunda passada e fallback com a v3.6:** a medição do Kaggle foi só da 1ª passada.
+- [ ] **Revisão do advogado** nas páginas da v3.6 (e da v3.5) e do `externo_01`.
 - [ ] **HTTPS e domínio:** proxy reverso (Caddy ou nginx) na frente do uvicorn.
 - [ ] **Lacunas de conteúdo de memória** registradas para a v3.6 (`docs/estado_integracao.md`, seção de 2026-11-30).

@@ -19,8 +19,8 @@ Configuração por variáveis de ambiente (nenhuma chave fica no código nem no 
   LEXIA_MAX_SIMULTANEAS     perguntas respondidas ao mesmo tempo (padrão 4)
   LEXIA_REGISTRO            arquivo JSONL do registro técnico (padrão logs/lexia_registro.jsonl); sem texto das perguntas
   LEXIA_CONFIAR_PROXY       '1' atrás de um proxy reverso (nginx, Caddy): usa o X-Forwarded-For para o limite por IP
-  LEXIA_FERRAMENTAS         '1' liga o experimento da v3.6: a escolha pode chamar a ferramenta buscar_fontes
-                            (src/integracao/ferramentas.py). Padrão: desligado (v3.5 congelada)
+  LEXIA_FERRAMENTAS         padrão '1': v3.6 congelada (2026-12-03), a escolha pode chamar a ferramenta
+                            buscar_fontes quando há gatilho (src/integracao/ferramentas.py). '0' volta à v3.5
 Uso:   python scripts/servir_lexia.py [--host 127.0.0.1] [--port 8000]
 """
 import argparse
@@ -96,7 +96,7 @@ def main():
     rec = Recuperador(url_banco, device='cpu', carregar_reranker=True)
     config, trava_busca = Configuracao(), threading.Lock()     # uma busca por vez: a conexão e os modelos são únicos
 
-    ferramentas = os.environ.get('LEXIA_FERRAMENTAS') == '1'
+    ferramentas = os.environ.get('LEXIA_FERRAMENTAS', '1') != '0'
     montar_pedido = montar_pedido_ferramentas if ferramentas else montar_pedido_servico
 
     def montar(pergunta, hoje):

@@ -1,6 +1,7 @@
 """Serviço do LexIA: uma pergunta por vez, com streaming e troca no fim (2026-11-30).
 
-Mesmo fluxo da versão congelada v3.5 (`src/integracao/versao_congelada.json`), para uso em tempo real:
+Fluxo da versão congelada v3.6 (`src/integracao/versao_congelada.json`, 2026-12-03), para uso em tempo real. É o da
+v3.5 com a escolha da v3.6 (abaixo); sem o executor de ferramentas, o serviço é exatamente a v3.5:
   1. guardrail de entrada e busca nas 3 bases (`geracao.montar_pedido`, prompt v3); perguntas fora do escopo,
      institucionais ou de consulta individual recebem a resposta fixa, sem LLM;
   2. escolha de até 2 fontes (`duas_etapas.montar_escolha`, v3.5), sem streaming (a saída é um JSON);
@@ -22,7 +23,7 @@ Decisão da usuária (2026-11-30): o público vê o texto enquanto ele é escrit
 pergunta nem da resposta) vai para a função `registrar`, se houver. Cada etapa com LLM registra também o uso do prompt
 caching (`prompt_cache.py`): hash do prefixo fixo, tokens do prompt e tokens lidos do cache, quando o provedor informa.
 
-Experimento da v3.6 (2026-12-01, `ferramentas.py`): com `executor` (`busca_ferramenta.ExecutorFerramentas`) e um pedido
+Escolha da v3.6 (experimento de 2026-12-01, congelada em 2026-12-03, `ferramentas.py`): com `executor` (`busca_ferramenta.ExecutorFerramentas`) e um pedido
 convertido por `ferramentas.converter_pedido`, a escolha pode chamar a ferramenta `buscar_fontes` para trazer uma
 fonte que faltou na busca. O evento {'tipo': 'etapa', 'etapa': 'busca_extra'} aparece quando o modelo a chama. Se a
 escolha com ferramenta falhar, o serviço volta à escolha da v3.5. Sem `executor`, o serviço é o da v3.5.
@@ -44,8 +45,9 @@ from .complementar import fontes_validador, montar_revisao, normas_faltantes
 from .context_window import ContextWindowExceeded, validar_janela_contexto
 from .prompt_juridico import build_rag_prompt
 
-VERSAO = 'v3.5'
-VERSAO_ESCOLHA = 'v3.5'
+VERSAO = 'v3.6'                    # versão congelada: com o executor de ferramentas
+VERSAO_SEM_FERRAMENTAS = 'v3.5'    # sem o executor, o serviço é a v3.5
+VERSAO_ESCOLHA = 'v3.5'            # escolha de base; a da v3.6 entra por `ferramentas.converter_pedido`
 
 MENSAGENS = dict(
     busca='Buscando nas leis, nas decisões e nos precedentes do TST…',
@@ -199,7 +201,7 @@ class Servico:
         self.busca_complementar, self.registrar = busca_complementar, registrar
         self.hoje = hoje or (lambda: date.today().isoformat())
         self.executor = executor
-        self.versao = fe.VERSAO if executor is not None else VERSAO
+        self.versao = VERSAO if executor is not None else VERSAO_SEM_FERRAMENTAS
 
     def _escolher_ferramentas(self, pedido, reg):
         """Escolha da v3.6 (gerador: emite a etapa busca_extra). Devolve (escolhidas, nao_coberto, modelo, fontes)."""
