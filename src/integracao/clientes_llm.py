@@ -16,6 +16,10 @@ Só biblioteca padrão: o serviço roda em servidor pequeno.
 Experimento da v3.6 (2026-12-01): `chat_ferramentas(mensagens, opcoes, ferramentas)` devolve (texto, chamadas, info),
 com as chamadas de ferramenta no formato de `ferramentas.normalizar_chamadas`. As mensagens podem trazer chamadas e
 resultados de ferramenta no formato próprio de `ferramentas.py`; cada cliente as converte para a sua API.
+
+Prompt caching (2026-12-02, `prompt_cache.py`): o Ollama recebe `keep_alive` para manter o modelo e o cache do prefixo
+carregados entre perguntas; o cliente da API aceita `cache` (implicito, chave ou marcado) e devolve em `info` os
+`tokens_cache` (tokens do prompt lidos do cache) quando o provedor os informa. O texto das mensagens não muda.
 """
 from __future__ import annotations
 
@@ -24,6 +28,7 @@ import time
 import urllib.request
 
 from . import ferramentas as fe
+from . import prompt_cache as pc
 
 ABRE, FECHA = '<think>', '</think>'
 
@@ -72,12 +77,16 @@ def _post(url, corpo, cabecalhos, timeout):
 
 
 class ClienteOllama:
-    def __init__(self, modelo, url='http://127.0.0.1:11434', timeout=600):
-        self.modelo, self.url, self.timeout = modelo, url.rstrip('/'), timeout
+    def __init__(self, modelo, url='http://127.0.0.1:11434', timeout=600, keep_alive=None):
+        """`keep_alive`: por quanto tempo o Ollama mantém o modelo (e o cache do prefixo) carregado depois do pedido,
+        como '30m' ou -1 (sempre); None usa o padrão do servidor (5 minutos)."""
+        self.modelo, self.url, self.timeout, self.keep_alive = modelo, url.rstrip('/'), timeout, keep_alive
 
     def _corpo(self, mensagens, opcoes, stream, formato=None, ferramentas=None):
         corpo = dict(model=self.modelo, messages=fe.mensagens_ollama(mensagens), stream=stream, think=False,
                      options=dict(opcoes))
+        if self.keep_alive is not None:
+            corpo['keep_alive'] = self.keep_alive
         if formato is not None:
             corpo['format'] = formato
         if ferramentas:
@@ -132,12 +141,17 @@ class ClienteOpenAI:
     modo de desligar o raciocínio do Qwen3 ou a escolha do provedor no OpenRouter).
     """
 
-    def __init__(self, modelo, url, chave, timeout=600, corpo_extra=None):
+    def __init__(self, modelo, url, chave, timeout=600, corpo_extra=None, cache=pc.MODO_IMPLICITO):
+        if cache not in pc.MODOS:
+            raise ValueError(f'modo de prompt caching desconhecido: {cache!r} (use {", ".join(pc.MODOS)})')
         self.modelo, self.url, self.chave, self.timeout = modelo, url.rstrip('/'), chave, timeout
         self.corpo_extra = dict(corpo_extra or {})
+        self.cache = cache
 
     def _corpo(self, mensagens, opcoes, stream, formato=None, ferramentas=None):
-        corpo = dict(model=self.modelo, messages=fe.mensagens_openai(mensagens), stream=stream, **self.corpo_extra)
+        convertidas = fe.mensagens_openai(mensagens)
+        corpo = pc.aplicar(dict(model=self.modelo, messages=convertidas, stream=stream, **self.corpo_extra),
+                           convertidas, self.cache)
         for de, para in (('temperature', 'temperature'), ('seed', 'seed'), ('num_predict', 'max_tokens')):
             if de in opcoes:
                 corpo[para] = opcoes[de]
@@ -166,7 +180,8 @@ class ClienteOpenAI:
         texto = filtro.alimentar(escolha['message'].get('content') or '') + filtro.terminar()
         uso = dados.get('usage') or {}
         return texto, dict(modelo=self.modelo, done_reason=self._done_reason(escolha.get('finish_reason')),
-                           prompt_tokens=uso.get('prompt_tokens'), tokens_saida=uso.get('completion_tokens'),
+                           prompt_tokens=uso.get('prompt_tokens'), tokens_cache=pc.tokens_em_cache(uso),
+                           tokens_saida=uso.get('completion_tokens'),
                            segundos=round(time.monotonic() - t, 1))
 
     def chat_ferramentas(self, mensagens, opcoes, ferramentas):
@@ -180,7 +195,8 @@ class ClienteOpenAI:
         uso = dados.get('usage') or {}
         return texto, fe.chamadas_openai(escolha['message']), dict(
             modelo=self.modelo, done_reason=self._done_reason(escolha.get('finish_reason')),
-            prompt_tokens=uso.get('prompt_tokens'), tokens_saida=uso.get('completion_tokens'),
+            prompt_tokens=uso.get('prompt_tokens'), tokens_cache=pc.tokens_em_cache(uso),
+            tokens_saida=uso.get('completion_tokens'),
             segundos=round(time.monotonic() - t, 1))
 
     def chat_stream(self, mensagens, opcoes):
@@ -206,4 +222,5 @@ class ClienteOpenAI:
         if resto:
             yield resto
         return dict(modelo=self.modelo, done_reason=self._done_reason(finish), prompt_tokens=uso.get('prompt_tokens'),
+                    tokens_cache=pc.tokens_em_cache(uso),
                                 tokens_saida=uso.get('completion_tokens'), segundos=round(time.monotonic() - t, 1))

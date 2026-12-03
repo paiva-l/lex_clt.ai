@@ -8,6 +8,12 @@ Configuração por variáveis de ambiente (nenhuma chave fica no código nem no 
   LEXIA_MODELO_FALLBACK     modelo de fallback; padrão: llama3.1:8b no Ollama, meta-llama/llama-3.1-8b-instruct na API;
                             'nenhum' desliga o fallback
   LEXIA_CORPO_EXTRA         JSON acrescentado a cada pedido da API (campos próprios do provedor)
+  LEXIA_PROMPT_CACHE        prompt caching na API (src/integracao/prompt_cache.py): 'implicito' (padrão; cache
+                            automático do provedor), 'chave' (manda prompt_cache_key) ou 'marcado' (cache_control
+                            nas mensagens de sistema)
+  LEXIA_OLLAMA_KEEP_ALIVE   tempo que o Ollama mantém o modelo e o cache do prefixo carregados (padrão '30m';
+                            '-1' = sempre). Para o cache da escolha e da redação não se apagarem, rode o Ollama com
+                            OLLAMA_NUM_PARALLEL >= 2
   LEXIA_DATABASE_URL        conexão do pgvector; padrão: o arquivo .env.pgvector.local
   LEXIA_LIMITE_POR_HORA     perguntas por IP por hora (padrão 20)
   LEXIA_MAX_SIMULTANEAS     perguntas respondidas ao mesmo tempo (padrão 4)
@@ -46,13 +52,16 @@ def clientes():
     modelo = os.environ.get('LEXIA_MODELO', p['modelo'])
     fallback = os.environ.get('LEXIA_MODELO_FALLBACK', p['fallback'])
     if tipo == 'ollama':
-        fazer = lambda m: ClienteOllama(m, url)
+        keep_alive = os.environ.get('LEXIA_OLLAMA_KEEP_ALIVE', '30m')
+        keep_alive = int(keep_alive) if keep_alive.lstrip('-').isdigit() else keep_alive
+        fazer = lambda m: ClienteOllama(m, url, keep_alive=keep_alive)
     else:
         chave = os.environ.get('LEXIA_LLM_CHAVE')
         if not chave:
             raise SystemExit('defina LEXIA_LLM_CHAVE com a chave da API')
         extra = json.loads(os.environ.get('LEXIA_CORPO_EXTRA', '{}'))
-        fazer = lambda m: ClienteOpenAI(m, url, chave, corpo_extra=extra)
+        cache = os.environ.get('LEXIA_PROMPT_CACHE', 'implicito')
+        fazer = lambda m: ClienteOpenAI(m, url, chave, corpo_extra=extra, cache=cache)
     return fazer(modelo), (None if fallback == 'nenhum' else fazer(fallback))
 
 

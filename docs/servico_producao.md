@@ -60,11 +60,24 @@ LEXIA_LLM_CHAVE=...                             # nunca no Git
 LEXIA_MODELO=qwen/qwen3-8b
 LEXIA_MODELO_FALLBACK=meta-llama/llama-3.1-8b-instruct
 LEXIA_CORPO_EXTRA={"...": "..."}                # campos próprios do provedor (ver abaixo)
+LEXIA_PROMPT_CACHE=implicito                    # ou chave / marcado (ver "Prompt caching")
 LEXIA_DATABASE_URL=postgresql://...
 LEXIA_CONFIAR_PROXY=1                           # atrás de nginx/Caddy com HTTPS
 python scripts/servir_lexia.py --host 127.0.0.1 --port 8000
 ```
 Os nomes dos modelos e o campo que desliga o raciocínio do Qwen3 variam por provedor. Confira na documentação do provedor escolhido.
+
+## Prompt caching
+
+Criado em 2026-12-02 (`src/integracao/prompt_cache.py`). **O texto dos prompts não muda**: a versão congelada continua igual.
+
+- **Como funciona:** o servidor do modelo só reaproveita o processamento de um prompt se o começo dele for idêntico ao de um pedido anterior. No LexIA, esse começo é a mensagem de sistema de cada etapa (escolha, redação, fallback), que é a mesma em todas as perguntas. A data, as fontes e a pergunta ficam depois, na mensagem do usuário. O teste `tests/test_integracao_prompt_cache.py` garante isso: se alguém puser a data ou a pergunta no prompt de sistema, ele falha.
+- **Ollama:** o cache do prefixo é automático enquanto o modelo está carregado. O serviço manda `keep_alive` (`LEXIA_OLLAMA_KEEP_ALIVE`, padrão `30m`; `-1` mantém sempre) para o modelo não ser descarregado entre perguntas. Rode o Ollama com `OLLAMA_NUM_PARALLEL=2` ou mais: com um só slot, a escolha e a redação se alternam e apagam o cache uma da outra. Cada slot ocupa memória para o seu contexto de 16.384 tokens. Todas as etapas usam o mesmo `num_ctx`; um valor diferente faria o Ollama recarregar o modelo.
+- **API (`LEXIA_PROMPT_CACHE`):**
+  - `implicito` (padrão): não muda o pedido. Serve para provedores com cache automático de prefixo.
+  - `chave`: manda `prompt_cache_key` (hash do prefixo) para o provedor mandar pedidos com o mesmo prefixo ao mesmo servidor. Só use se o provedor aceitar o campo.
+  - `marcado`: marca a mensagem de sistema com `cache_control`, para provedores que só fazem cache com marca explícita.
+- **Medir:** o registro técnico de cada etapa ganhou `prefixo_sha256`, `prompt_tokens` e `tokens_cache` (tokens lidos do cache, quando o provedor informa; o Ollama não informa). Só hashes e contagens, nenhum texto.
 
 ## Experimento da v3.6: tool calling na escolha (desligado por padrão)
 
@@ -104,6 +117,7 @@ Criado em 2026-12-01 para o caso do art. 73 da CLT (ver `docs/estado_integracao.
 
 - [ ] **Medir a v3.5 pela API.** O modelo da API não é idêntico ao `qwen3:8b-q8_0` do Ollama, porque a quantização e o provedor mudam. Rodar as 111 perguntas e o `externo_01` pela API e comparar com a v3.5 do Kaggle.
 - [ ] **Saída estruturada.** Confirmar que o provedor aceita `response_format` com `json_schema`, usado na escolha. Se não aceitar, a escolha pode vir vazia.
+- [ ] **Prompt caching na API.** Conferir se o provedor escolhido faz cache do prefixo para o Qwen3 8B (`tokens_cache` no registro técnico) e qual modo de `LEXIA_PROMPT_CACHE` ele aceita.
 - [ ] **Raciocínio do Qwen3.** Confirmar como o provedor desliga o modo de raciocínio (`LEXIA_CORPO_EXTRA`). O filtro de `<think>` protege o texto, mas não o custo nem o tempo.
 - [ ] **Tempo de busca na Oracle.** Medir a busca no ARM sem GPU, com o BGE-M3 e o reranker `bge-reranker-v2-m3` no processador.
 - [ ] **Revisão do advogado** nas páginas da v3.5 e do `externo_01`.

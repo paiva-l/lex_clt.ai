@@ -19,7 +19,8 @@ Decisão da usuária (2026-11-30): o público vê o texto enquanto ele é escrit
   {'tipo': 'descartar', 'mensagem': ...}               o texto mostrado até aqui deve sumir
   {'tipo': 'final', 'texto': ..., 'status': ..., 'fontes': [...], 'versao': ..., 'segundos': ...}
 `status`: 'fixa', 'aprovada', 'revisada', 'fallback' ou 'resposta_segura'. O registro de cada pergunta (sem o texto da
-pergunta nem da resposta) vai para a função `registrar`, se houver.
+pergunta nem da resposta) vai para a função `registrar`, se houver. Cada etapa com LLM registra também o uso do prompt
+caching (`prompt_cache.py`): hash do prefixo fixo, tokens do prompt e tokens lidos do cache, quando o provedor informa.
 
 Experimento da v3.6 (2026-12-01, `ferramentas.py`): com `executor` (`busca_ferramenta.ExecutorFerramentas`) e um pedido
 convertido por `ferramentas.converter_pedido`, a escolha pode chamar a ferramenta `buscar_fontes` para trazer uma
@@ -36,6 +37,7 @@ from datetime import date
 
 from . import duas_etapas as de
 from . import ferramentas as fe
+from . import prompt_cache as pc
 from . import geracao as ger
 from . import guardrails as g
 from .complementar import fontes_validador, montar_revisao, normas_faltantes
@@ -150,6 +152,13 @@ def resumo_chamadas(chamadas, resultados):
     return saida
 
 
+def uso_prompt(mensagens, info):
+    """Campos do registro sobre o prompt caching: só hash e contagens, sem texto."""
+    info = info or {}
+    return dict(prefixo_sha256=pc.prefixo_sha256(mensagens), prompt_tokens=info.get('prompt_tokens'),
+                tokens_cache=info.get('tokens_cache'))
+
+
 def rotulo_fonte(f):
     """Nome da fonte para o público."""
     if f['fonte'] == 'legislacao':
@@ -208,15 +217,16 @@ class Servico:
 
     # --- chamadas ao modelo ---
     def _escolher(self, pedido):
-        """(escolhidas, nao_coberto, modelo). Tenta o principal e, se falhar, o fallback; sem os dois, levanta o erro."""
+        """(escolhidas, nao_coberto, modelo, uso). Tenta o principal e, se falhar, o fallback; sem os dois, levanta o
+        erro. `uso`: campos de `uso_prompt` da chamada que deu certo."""
         e = pedido['escolha']
         opcoes = {**pedido['opcoes'], **de.OPCOES_ESCOLHA}
         erro = None
         for cliente in [c for c in (self.principal, self.fallback) if c is not None]:
             try:
-                texto, _ = cliente.chat(e['mensagens'], opcoes, e['formato'])
+                texto, info = cliente.chat(e['mensagens'], opcoes, e['formato'])
                 escolhidas, nao_coberto = de.interpretar_escolha(texto, len(pedido['fontes']))
-                return escolhidas, nao_coberto, cliente.modelo
+                return escolhidas, nao_coberto, cliente.modelo, uso_prompt(e['mensagens'], info)
             except Exception as ex:          # rede, provedor fora do ar, resposta inválida
                 erro = ex
         raise erro
@@ -270,7 +280,7 @@ class Servico:
             return
 
         yield dict(tipo='etapa', etapa='escolha', mensagem=MENSAGENS['escolha'])
-        fontes_escolha, escolhidas = pedido['fontes'], None
+        fontes_escolha, escolhidas, uso_escolha = pedido['fontes'], None, {}
         if self.executor is not None and pedido['escolha'].get('ferramentas') and hasattr(self.principal, 'chat_ferramentas'):
             try:
                 escolhidas, nao_coberto, modelo_escolha, fontes_escolha = yield from self._escolher_ferramentas(pedido, reg)
@@ -279,20 +289,21 @@ class Servico:
                 fontes_escolha, escolhidas = pedido['fontes'], None
         if escolhidas is None:
             try:
-                escolhidas, nao_coberto, modelo_escolha = self._escolher(
+                escolhidas, nao_coberto, modelo_escolha, uso_escolha = self._escolher(
                     dict(pedido, escolha=pedido['escolha_origem']) if pedido.get('escolha_origem') else pedido)
             except Exception as ex:
                 reg['etapas'].append(dict(etapa='escolha', erro=str(ex)[:300]))
                 yield final(ger.RESPOSTA_SEGURA, 'resposta_segura', [])
                 return
-        reg['etapas'].append(dict(etapa='escolha', modelo=modelo_escolha, escolhidas=escolhidas))
+        reg['etapas'].append(dict(etapa='escolha', modelo=modelo_escolha, escolhidas=escolhidas, **uso_escolha))
         efetivo = pedido_redacao(dict(pedido, fontes=fontes_escolha), escolhidas, nao_coberto)
 
         # 1. redação com o modelo principal
         yield dict(tipo='etapa', etapa='redacao', mensagem=MENSAGENS['redacao'])
         texto, info, erro = yield from self._gerar(self.principal, efetivo, estado)
         motivo, codigos, saida = ('tecnico', [erro], None) if erro else avaliar(efetivo, texto, info)
-        reg['etapas'].append(dict(etapa='redacao', modelo=self.principal.modelo, motivo=motivo, codigos=codigos))
+        reg['etapas'].append(dict(etapa='redacao', modelo=self.principal.modelo, motivo=motivo, codigos=codigos,
+                                  **uso_prompt(efetivo['mensagens'], info)))
         if motivo is None:
             yield final(saida.resposta_final, 'aprovada', efetivo['fontes'], self.principal.modelo)
             return
@@ -313,7 +324,8 @@ class Servico:
                 texto_r, info_r, erro_r = yield from self._gerar(self.principal, revisao, estado)
                 motivo_r, codigos_r, saida_r = ('tecnico', [erro_r], None) if erro_r else avaliar(revisao, texto_r, info_r)
                 reg['etapas'].append(dict(etapa='revisao', modelo=self.principal.modelo, motivo=motivo_r, codigos=codigos_r,
-                                          fontes_novas=revisao.get('fontes_complementares')))
+                                          fontes_novas=revisao.get('fontes_complementares'),
+                                          **uso_prompt(revisao['mensagens'], info_r)))
                 if motivo_r is None:
                     yield final(saida_r.resposta_final, 'revisada', revisao['fontes'], self.principal.modelo)
                     return
@@ -328,7 +340,8 @@ class Servico:
             pedido_b.update(modelo=self.fallback.modelo, formato=None)
             texto_b, info_b, erro_b = yield from self._gerar(self.fallback, pedido_b, estado)
             motivo_b, codigos_b, saida_b = ('tecnico', [erro_b], None) if erro_b else avaliar(pedido_b, texto_b, info_b)
-            reg['etapas'].append(dict(etapa='fallback', modelo=self.fallback.modelo, motivo=motivo_b, codigos=codigos_b))
+            reg['etapas'].append(dict(etapa='fallback', modelo=self.fallback.modelo, motivo=motivo_b, codigos=codigos_b,
+                                      **uso_prompt(pedido_b['mensagens'], info_b)))
             if motivo_b is None:
                 yield final(saida_b.resposta_final, 'fallback', efetivo['fontes'], self.fallback.modelo)
                 return
