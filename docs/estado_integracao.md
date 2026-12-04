@@ -708,6 +708,8 @@ Como o contrato mudou, os resultados antigos em texto livre não servem como val
 
 ## Para retomar em outra máquina
 
+**Teste local do serviço (2026-12-04):** `scripts/instalar_local.ps1` com o dump do banco faz tudo (ver `docs/instalacao_local.md`). A lista abaixo é para recriar o ambiente de pesquisa completo.
+
 Os itens abaixo não estão no GitHub e precisam ser recriados ou copiados.
 
 - **PostgreSQL com pgvector (Docker):**
