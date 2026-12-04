@@ -1,7 +1,8 @@
 """API web do LexIA (2026-11-30): página de perguntas e rota com streaming (Server-Sent Events).
 
 Rotas:
-  GET  /               página (src/integracao/web/index.html)
+  GET  /               página (src/integracao/web/index.html; front Lexo.AI desde 2026-12-04)
+  GET  /classico       página anterior (src/integracao/web/classico.html)
   GET  /saude          versão em produção
   POST /api/perguntar  {"pergunta": "..."} → text/event-stream, um evento `data: {json}` por evento do
                        `servico.Servico.responder` (etapa, texto, descartar, final)
@@ -30,6 +31,7 @@ from pydantic import BaseModel
 from .servico import VERSAO
 
 PAGINA = Path(__file__).with_name('web') / 'index.html'
+PAGINA_CLASSICA = Path(__file__).with_name('web') / 'classico.html'
 
 
 class Pergunta(BaseModel):
@@ -81,6 +83,10 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
     @app.get('/')
     def pagina():
         return FileResponse(PAGINA, media_type='text/html; charset=utf-8')
+
+    @app.get('/classico')
+    def pagina_classica():
+        return FileResponse(PAGINA_CLASSICA, media_type='text/html; charset=utf-8')
 
     @app.get('/saude')
     def saude():

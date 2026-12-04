@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LexIA · Direito do Trabalho em linguagem simples</title>
+<style>
+  :root {
+    --fundo: #f6f5f1; --papel: #ffffff; --tinta: #1d2125; --suave: #5b636b; --linha: #dcd9d1;
+    --destaque: #1f5f8b; --destaque-tinta: #ffffff; --aviso: #fff4d6; --aviso-borda: #e0b84a;
+    --erro: #fde8e6; --erro-borda: #d9786b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fundo: #15181b; --papel: #1e2226; --tinta: #e8e6e1; --suave: #a3aab1; --linha: #353b41;
+      --destaque: #6fb0de; --destaque-tinta: #10171d; --aviso: #3a3220; --aviso-borda: #9c7f33;
+      --erro: #3b2422; --erro-borda: #a5574c;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--tinta);
+         font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.7rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--suave); margin: 0 0 20px; }
+  .privacidade { background: var(--papel); border: 1px solid var(--linha); border-radius: 10px; padding: 12px 16px;
+                 font-size: 0.92rem; color: var(--suave); margin-bottom: 20px; }
+  .privacidade strong { color: var(--tinta); }
+  form { display: grid; gap: 10px; }
+  label { font-weight: 600; }
+  textarea { width: 100%; min-height: 110px; resize: vertical; padding: 12px 14px; border-radius: 10px;
+             border: 1px solid var(--linha); background: var(--papel); color: var(--tinta); font: inherit; }
+  textarea:focus-visible, button:focus-visible { outline: 3px solid var(--destaque); outline-offset: 2px; }
+  .linha-botao { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  button { background: var(--destaque); color: var(--destaque-tinta); border: 0; border-radius: 10px;
+           padding: 11px 22px; font: inherit; font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: 0.55; cursor: progress; }
+  .contador { color: var(--suave); font-size: 0.88rem; }
+  #etapa { color: var(--suave); font-size: 0.95rem; min-height: 1.6em; margin: 22px 0 6px; }
+  #etapa.ativa::before { content: ""; display: inline-block; width: 0.7em; height: 0.7em; margin-right: 8px;
+                         border-radius: 50%; background: var(--destaque); animation: pulso 1s infinite alternate; }
+  @keyframes pulso { from { opacity: 0.25; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { #etapa.ativa::before { animation: none; } }
+  .caixa { border-radius: 10px; padding: 12px 16px; margin: 10px 0; font-size: 0.95rem; }
+  .caixa.aviso { background: var(--aviso); border: 1px solid var(--aviso-borda); }
+  .caixa.erro { background: var(--erro); border: 1px solid var(--erro-borda); }
+  #resposta { background: var(--papel); border: 1px solid var(--linha); border-radius: 12px; padding: 18px 20px;
+              white-space: pre-wrap; overflow-wrap: anywhere; }
+  #resposta:empty { display: none; }
+  .cite { font-size: 0.82em; font-weight: 600; color: var(--destaque); white-space: nowrap; }
+  #fontes h2 { font-size: 1.05rem; margin: 22px 0 6px; }
+  #fontes ol { margin: 0; padding-left: 1.4em; }
+  #fontes li { margin: 2px 0; }
+  .tipo { color: var(--suave); font-size: 0.85em; }
+  #consulta-processual { margin-top: 36px; border-top: 1px solid var(--linha); padding-top: 20px; }
+  #consulta-processual h2 { font-size: 1.25rem; margin: 0 0 6px; }
+  .regras { color: var(--suave); font-size: 0.92rem; margin: 0 0 12px; padding-left: 1.2em; }
+  input, select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--linha);
+                  background: var(--papel); color: var(--tinta); font: inherit; }
+  input:focus-visible, select:focus-visible { outline: 3px solid var(--destaque); outline-offset: 2px; }
+  #resultado-processo { background: var(--papel); border: 1px solid var(--linha); border-radius: 12px;
+                        padding: 14px 18px; margin-top: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #resultado-processo:empty { display: none; }
+  #explicacao-processo:empty, #dados-originais:empty { display: none; }
+  #explicacao-processo { background: var(--papel); border: 1px solid var(--linha); border-radius: 12px;
+                         padding: 4px 18px 14px; margin-top: 14px; }
+  #explicacao-processo h3, #dados-originais h3 { font-size: 1.05rem; margin: 16px 0 6px; }
+  #explicacao-processo p, #explicacao-processo li { margin: 4px 0; }
+  .marca { font-size: 0.8em; font-weight: 600; color: var(--destaque); text-decoration: none; white-space: nowrap;
+           margin-left: 3px; }
+  .marca:hover, .marca:focus-visible { text-decoration: underline; }
+  .tempo { list-style: none; padding-left: 0; border-left: 2px solid var(--linha); margin-left: 6px; }
+  .tempo li { padding-left: 14px; position: relative; margin: 8px 0; }
+  .tempo li::before { content: ""; position: absolute; left: -6px; top: 0.55em; width: 10px; height: 10px;
+                      border-radius: 50%; background: var(--destaque); }
+  .data { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .original { color: var(--suave); font-size: 0.9em; }
+  .nota { color: var(--suave); font-size: 0.88rem; }
+  #dados-originais details { margin-top: 14px; }
+  #dados-originais summary { cursor: pointer; font-weight: 600; }
+  .tabela { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-top: 8px; }
+  .tabela th, .tabela td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+  .tabela th { color: var(--suave); font-weight: 600; }
+  .tabela tr.alvo { background: var(--aviso); }
+  @media (max-width: 560px) { .tabela .col-orgao { display: none; } }
+  footer { margin-top: 36px; color: var(--suave); font-size: 0.85rem; border-top: 1px solid var(--linha); padding-top: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>LexIA</h1>
+  <p class="sub">Dúvidas sobre Direito do Trabalho, respondidas em linguagem simples com base na lei, em decisões da
+    Justiça do Trabalho e nos precedentes do TST.</p>
+
+  <div class="privacidade" role="note">
+    <strong>Antes de perguntar:</strong> não escreva nome, CPF, número de processo ou outros dados pessoais. Para ver o
+    andamento de um processo, use o campo <a href="#consulta-processual">Consulta processual</a>. O texto das
+    perguntas e das respostas não é guardado; o sistema registra só dados técnicos (tempo, versão, fontes usadas).
+    As respostas são informativas e <strong>não substituem um advogado</strong>, a Defensoria Pública ou o sindicato.
+    A resposta aparece enquanto é escrita e passa por uma conferência automática no fim; se não passar, ela é retirada
+    e substituída.
+  </div>
+
+  <form id="form">
+    <label for="pergunta">Sua pergunta</label>
+    <textarea id="pergunta" maxlength="1500" required
+              placeholder="Ex.: Quem trabalha à noite tem direito a adicional? De quanto?"></textarea>
+    <div class="linha-botao">
+      <button id="enviar" type="submit">Perguntar</button>
+      <span class="contador" id="contador">0 / 1500</span>
+    </div>
+  </form>
+
+  <div id="etapa" aria-live="polite"></div>
+  <div id="avisos"></div>
+  <div id="resposta" aria-live="polite"></div>
+  <div id="fontes"></div>
+
+  <section id="consulta-processual" aria-labelledby="titulo-consulta">
+    <h2 id="titulo-consulta">Consulta processual</h2>
+    <p class="sub">Andamento de um processo público, na base do CNJ (DataJud).</p>
+    <ul class="regras">
+      <li>Só consulta com o número completo do processo: os 20 dígitos do padrão CNJ e o dígito verificador correto.
+        Um número incompleto ou digitado errado não passa.</li>
+      <li>Sem o número completo, a consulta pede o número e não é feita.</li>
+      <li>Não existe busca por nome, por parte ou por pedaço do número.</li>
+    </ul>
+    <form id="form-processo">
+      <label for="numero">Número do processo</label>
+      <input id="numero" inputmode="numeric" autocomplete="off" maxlength="40" required
+             placeholder="NNNNNNN-DD.AAAA.J.TR.OOOO">
+      <label for="tipo">O que você quer saber</label>
+      <select id="tipo">
+        <option value="ultima_movimentacao">Última movimentação</option>
+        <option value="listar_movimentacoes">Últimas 10 movimentações</option>
+        <option value="dados_processo">Dados do processo (classe, assuntos, vara, datas)</option>
+      </select>
+      <div class="linha-botao"><button id="consultar" type="submit">Consultar</button></div>
+    </form>
+    <div id="avisos-processo"></div>
+    <div id="resultado-processo" aria-live="polite"></div>
+    <div id="explicacao-processo"></div>
+    <div id="dados-originais"></div>
+  </section>
+
+  <footer>LexIA <span id="versao"></span> · Projeto acadêmico. Confira sempre a informação com um profissional.</footer>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const form = $('form'), campo = $('pergunta'), botao = $('enviar');
+const etapa = $('etapa'), avisos = $('avisos'), resposta = $('resposta'), fontes = $('fontes');
+let bruto = '';
+
+campo.addEventListener('input', () => { $('contador').textContent = `${campo.value.length} / 1500`; });
+fetch('/saude').then(r => r.json()).then(d => { $('versao').textContent = d.versao; }).catch(() => {});
+
+function escapar(t) {
+  return t.replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+}
+function formatar(t) {
+  return escapar(t)
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\[Fonte (\d+)\]/g, '<span class="cite">[Fonte $1]</span>');
+}
+function caixa(tipo, texto) {
+  const d = document.createElement('div');
+  d.className = `caixa ${tipo}`; d.setAttribute('role', 'status'); d.textContent = texto;
+  avisos.appendChild(d);
+}
+function mostrarEtapa(texto, ativa) { etapa.textContent = texto; etapa.classList.toggle('ativa', !!ativa); }
+function mostrarFontes(lista, status) {
+  fontes.innerHTML = '';
+  if (!lista || !lista.length) return;
+  const nomes = {legislacao: 'lei', precedentes: 'precedente do TST', jurisprudencia: 'decisão judicial'};
+  const h = document.createElement('h2');
+  h.textContent = status === 'resposta_segura' ? 'Fontes encontradas que podem ajudar' : 'Fontes';
+  const ol = document.createElement('ol');
+  for (const f of lista) {
+    const li = document.createElement('li');
+    li.innerHTML = `${escapar(f.rotulo)} <span class="tipo">(${escapar(nomes[f.tipo] || f.tipo)})</span>`;
+    ol.appendChild(li);
+  }
+  fontes.append(h, ol);
+}
+
+function tratar(ev) {
+  if (ev.tipo === 'etapa') mostrarEtapa(ev.mensagem, true);
+  else if (ev.tipo === 'texto') { bruto += ev.delta; resposta.innerHTML = formatar(bruto); }
+  else if (ev.tipo === 'descartar') { bruto = ''; resposta.innerHTML = ''; caixa('aviso', ev.mensagem); }
+  else if (ev.tipo === 'final') {
+    bruto = ev.texto; resposta.innerHTML = formatar(bruto);
+    mostrarFontes(ev.fontes, ev.status);
+    mostrarEtapa(`Resposta concluída em ${Math.round(ev.segundos)} s.`, false);
+  } else if (ev.tipo === 'erro') { mostrarEtapa('', false); caixa('erro', ev.mensagem); }
+}
+
+const formProc = $('form-processo'), botaoProc = $('consultar'), resultadoProc = $('resultado-processo');
+fetch('/saude').then(r => r.json()).then(d => {
+  if (d.consulta_processual === false) {
+    botaoProc.disabled = true;
+    $('avisos-processo').innerHTML = '<div class="caixa aviso" role="status">A consulta processual não está disponível agora.</div>';
+  }
+}).catch(() => {});
+// --- Agente de Explicação Processual: resumo ligado às movimentações originais ---
+function el(tag, texto, classe) {
+  const e = document.createElement(tag);
+  if (texto !== undefined && texto !== null) e.textContent = texto;
+  if (classe) e.className = classe;
+  return e;
+}
+function limparExplicacao() { $('explicacao-processo').innerHTML = ''; $('dados-originais').innerHTML = ''; }
+function irPara(id) {
+  const linha = document.getElementById(`mov-${id}`);
+  if (!linha) return;
+  linha.closest('details').open = true;
+  document.querySelectorAll('.tabela tr.alvo').forEach(t => t.classList.remove('alvo'));
+  linha.classList.add('alvo');
+  linha.scrollIntoView({behavior: 'smooth', block: 'center'});
+  linha.focus({preventScroll: true});
+}
+function marcas(refs, movs) {
+  const f = document.createDocumentFragment();
+  for (const id of refs || []) {
+    const m = movs[id];
+    const a = el('a', `[${id}]`, 'marca');
+    a.href = `#mov-${id}`;
+    a.title = m ? `${m.data_exibicao} · ${m.nome} — ver no histórico` : 'ver no histórico';
+    a.addEventListener('click', ev => { ev.preventDefault(); irPara(id); });
+    f.appendChild(a);
+  }
+  return f;
+}
+function afirmacao(tag, a, movs) { const e = el(tag, a.texto); e.appendChild(marcas(a.refs, movs)); return e; }
+function nomeOriginal(m) {
+  const extras = (m.complementos || []).filter(c => !m.nome.toLowerCase().includes(String(c).toLowerCase()));
+  return extras.length ? `${m.nome} (${extras.join(', ')})` : m.nome;
+}
+
+function mostrarExplicacao(d) {
+  const movs = Object.fromEntries((d.movimentacoes || []).map(m => [m.id, m]));
+  const x = d.explicacao, caixaX = $('explicacao-processo');
+  if (x) {
+    caixaX.appendChild(el('h3', 'Entenda o que aconteceu'));
+    for (const a of x.resumo) caixaX.appendChild(afirmacao('p', a, movs));
+
+    caixaX.appendChild(el('h3', 'Última movimentação'));
+    const u = x.ultima, pu = el('p');
+    pu.append(el('span', u.data_exibicao, 'data'), ' · ', el('span', `“${nomeOriginal(u)}”`), marcas([u.id], movs));
+    caixaX.append(pu, el('p', u.significado));
+
+    if (x.linha_do_tempo.length) {
+      caixaX.appendChild(el('h3', 'Linha do tempo'));
+      const ol = el('ol', null, 'tempo');
+      for (const t of x.linha_do_tempo) {
+        const li = el('li');
+        li.append(el('span', t.data_exibicao, 'data'), ' — ', el('strong', t.rotulo), marcas([t.id], movs),
+                  el('br'), el('span', `Registro original: “${t.nome}”. `, 'original'), el('span', t.significado));
+        ol.appendChild(li);
+      }
+      caixaX.appendChild(ol);
+    }
+    if (x.relacoes.length) {
+      caixaX.appendChild(el('h3', 'Como as movimentações se relacionam'));
+      const ul = el('ul');
+      for (const a of x.relacoes) ul.appendChild(afirmacao('li', a, movs));
+      caixaX.appendChild(ul);
+    }
+    caixaX.appendChild(el('h3', 'O que os dados permitem concluir'));
+    const ulp = el('ul');
+    for (const a of x.permitem_concluir) ulp.appendChild(afirmacao('li', a, movs));
+    caixaX.appendChild(ulp);
+    caixaX.appendChild(el('h3', 'O que os dados não mostram'));
+    const uln = el('ul');
+    for (const t of x.nao_permitem_concluir) uln.appendChild(el('li', t));
+    caixaX.appendChild(uln);
+    caixaX.appendChild(el('p', 'As marcas [M…] levam à movimentação que sustenta cada afirmação, no histórico abaixo. ' +
+      'Esta explicação é informativa e não substitui o advogado do processo, a Defensoria Pública ou o sindicato.', 'nota'));
+  }
+  if (d.movimentacoes && d.movimentacoes.length) {
+    const det = el('details'), tab = el('table', null, 'tabela'), cab = el('tr');
+    det.appendChild(el('summary', `Dados originais do DataJud (${d.movimentacoes.length} movimentações, da mais recente)`));
+    for (const t of ['Ref.', 'Data', 'Movimentação (como registrada)', 'Grau']) cab.appendChild(el('th', t));
+    cab.appendChild(el('th', 'Órgão julgador', 'col-orgao'));
+    const thead = el('thead'); thead.appendChild(cab); tab.appendChild(thead);
+    const tbody = el('tbody');
+    for (const m of d.movimentacoes) {
+      const tr = el('tr'); tr.id = `mov-${m.id}`; tr.tabIndex = -1;
+      tr.append(el('td', m.id), el('td', m.data_exibicao, 'data'), el('td', nomeOriginal(m)), el('td', m.grau || ''),
+                el('td', m.orgao_julgador || '', 'col-orgao'));
+      tbody.appendChild(tr);
+    }
+    tab.appendChild(tbody); det.appendChild(tab);
+    const c = d.consulta || {};
+    det.appendChild(el('p', `Fonte: ${c.fonte || 'DataJud'}, consultado via ${c.via || 'MCP'} em ${c.data || ''}. ` +
+      'Datas e nomes exatamente como o tribunal registrou.', 'nota'));
+    for (const lim of d.limitacoes || []) det.appendChild(el('p', lim, 'nota'));
+    $('dados-originais').appendChild(det);
+  }
+}
+
+formProc.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const numero = $('numero').value.trim();
+  $('avisos-processo').innerHTML = ''; resultadoProc.textContent = ''; limparExplicacao();
+  if (numero.replace(/\D/g, '').length !== 20) {      // regra 1: só o número completo (o servidor confere o dígito)
+    resultadoProc.textContent = 'Informe o número completo do processo, com os 20 dígitos do padrão CNJ ' +
+      '(NNNNNNN-DD.AAAA.J.TR.OOOO). Não há busca por nome, por parte ou por pedaço do número.';
+    return;
+  }
+  botaoProc.disabled = true; resultadoProc.textContent = 'Consultando o DataJud…';
+  try {
+    const r = await fetch('/api/consultar_processo', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                                      body: JSON.stringify({numero, tipo: $('tipo').value})});
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.detail || 'Não foi possível consultar agora.');
+    resultadoProc.textContent = d.texto;
+    mostrarExplicacao(d);
+  } catch (err) {
+    resultadoProc.textContent = '';
+    $('avisos-processo').innerHTML = '';
+    const c = document.createElement('div'); c.className = 'caixa erro'; c.setAttribute('role', 'status');
+    c.textContent = err.message || 'Falha de conexão. Tente de novo.'; $('avisos-processo').appendChild(c);
+  } finally {
+    botaoProc.disabled = false;
+  }
+});
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const pergunta = campo.value.trim();
+  if (pergunta.length < 3) return;
+  botao.disabled = true; bruto = ''; resposta.innerHTML = ''; fontes.innerHTML = ''; avisos.innerHTML = '';
+  mostrarEtapa('Enviando…', true);
+  try {
+    const r = await fetch('/api/perguntar', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                             body: JSON.stringify({pergunta})});
+    if (!r.ok) {
+      const d = await r.json().catch(() => ({}));
+      throw new Error(d.detail || 'Não foi possível enviar a pergunta.');
+    }
+    const leitor = r.body.getReader(), dec = new TextDecoder();
+    let resto = '';
+    for (;;) {
+      const {value, done} = await leitor.read();
+      if (done) break;
+      resto += dec.decode(value, {stream: true});
+      const blocos = resto.split('\n\n'); resto = blocos.pop();
+      for (const b of blocos) if (b.startsWith('data: ')) tratar(JSON.parse(b.slice(6)));
+    }
+  } catch (err) {
+    mostrarEtapa('', false); caixa('erro', err.message || 'Falha de conexão. Tente de novo.');
+  } finally {
+    botao.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

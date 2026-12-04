@@ -1,358 +1,816 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LexIA · Direito do Trabalho em linguagem simples</title>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lexo.AI — Seu assistente trabalhista</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
 <style>
   :root {
-    --fundo: #f6f5f1; --papel: #ffffff; --tinta: #1d2125; --suave: #5b636b; --linha: #dcd9d1;
-    --destaque: #1f5f8b; --destaque-tinta: #ffffff; --aviso: #fff4d6; --aviso-borda: #e0b84a;
-    --erro: #fde8e6; --erro-borda: #d9786b;
+    /* Bege do quadro principal (mantido) */
+    --bg: #f9f4eb;
+    --surface: #fffdf9;
+    --border: #e6dccd;
+
+    /* Paleta marrom */
+    --frame: #1E1513;          /* moldura externa / lateral */
+    --cafe-1: #2F2118;         /* café (superfícies sobre a lateral) */
+    --cafe-2: #2A1B14;
+    --plum: #3F2F32;           /* bordas e divisórias no escuro */
+    --caramel: #885122;        /* cards: caramelo escuro → */
+    --chocolate: #56392E;      /*        marrom chocolate */
+    --warm: #683E1C;           /* botões: marrom quente → */
+    --deep: #372219;           /*         marrom escuro */
+    --straw: #8E7E67;          /* palha: tons neutros/apagados */
+
+    --sidebar: var(--frame);
+    --brand: var(--warm);
+    --text: #2A1B14;
+    --muted: #6E5F4D;
+    --on-dark: #F4EADD;
+    --on-dark-muted: #B3A48E;
+    --accent: var(--caramel);
+    --grad-card: linear-gradient(150deg, var(--caramel) 0%, var(--chocolate) 100%);
+    --grad-btn: linear-gradient(135deg, var(--warm) 0%, var(--deep) 100%);
+    --radius-lg: 28px;
+    --radius-md: 16px;
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --fundo: #15181b; --papel: #1e2226; --tinta: #e8e6e1; --suave: #a3aab1; --linha: #353b41;
-      --destaque: #6fb0de; --destaque-tinta: #10171d; --aviso: #3a3220; --aviso-borda: #9c7f33;
-      --erro: #3b2422; --erro-borda: #a5574c;
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Inter", system-ui, sans-serif;
+    background: var(--sidebar);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; border: none; background: none; }
+
+  .app {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    min-height: 100vh;
+    gap: 16px;
+    padding: 16px 16px 16px 0;
+  }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar {
+    position: relative;
+    z-index: 2;
+    color: var(--on-dark);
+    padding: 28px 22px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  .brand { text-align: center; }
+  .logo { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
+  .tagline { font-size: 12px; color: var(--on-dark-muted); margin-top: 4px; }
+
+  .new-chat {
+    display: flex; align-items: center; gap: 10px;
+    background: linear-gradient(135deg, #4A3226, #3D2A20);
+    border: 1px solid #5A4038;
+    border-radius: 14px;
+    padding: 15px 16px;
+    color: var(--on-dark);
+    font-size: 15px;
+    transition: border-color .2s, filter .2s;
+  }
+  .new-chat:hover { border-color: var(--straw); filter: brightness(1.12); }
+  .new-chat .plus { font-size: 18px; line-height: 1; }
+  .new-chat kbd {
+    margin-left: auto; font-family: inherit; font-size: 11px;
+    color: var(--on-dark-muted);
+  }
+
+  .section-label {
+    font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--on-dark-muted);
+  }
+
+  .help-list { display: flex; flex-direction: column; gap: 12px; }
+  .help-card {
+    display: block; text-align: left;
+    background: var(--grad-card);
+    border: 1px solid rgba(255, 235, 210, .08);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    color: var(--on-dark);
+    transition: transform .2s, box-shadow .2s;
+  }
+  /* Cards avançam além da lateral e ficam sobre o painel claro */
+  .help-card {
+    position: relative;
+    z-index: 5;
+    margin-right: -64px;
+    box-shadow: 0 12px 26px -10px rgba(30, 21, 19, .6);
+  }
+  .help-card:hover { transform: translate(4px, -2px); box-shadow: 0 16px 32px -10px rgba(30, 21, 19, .7); }
+  .help-card .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .help-card svg { width: 18px; height: 18px; }
+  .help-card h3 { font-size: 15px; font-weight: 500; line-height: 1.35; }
+  .help-card p { font-size: 12px; color: #E6D3BE; margin-top: 8px; line-height: 1.4; }
+
+  .sidebar-footer { margin-top: auto; }
+  .sidebar-footer .motto { font-size: 17px; line-height: 1.4; }
+  .sidebar-footer .motto-sub { font-size: 12px; color: var(--on-dark-muted); margin-top: 6px; }
+  .help-link {
+    display: flex; align-items: center; gap: 8px; margin-top: 22px;
+    font-size: 12px; color: var(--on-dark-muted); text-decoration: none;
+  }
+  .help-link:hover { color: var(--on-dark); }
+
+  /* ---------- Main ---------- */
+  .main {
+    position: relative;
+    z-index: 1;
+    background: var(--bg);
+    border-radius: var(--radius-lg);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+
+  .topbar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 18px 28px;
+  }
+  .assistant-tag { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  /* Efeito de digitação: o "fantasma" invisível reserva o espaço do texto inteiro,
+     assim o selo "IA" não fica pulando enquanto as letras aparecem */
+  .typing-wrap { display: inline-grid; }
+  .typing-wrap > span { grid-area: 1 / 1; white-space: nowrap; }
+  .typing-ghost { visibility: hidden; }
+  .typing::after {
+    content: "";
+    display: inline-block;
+    width: 1.5px; height: 1.05em;
+    margin-left: 2px;
+    vertical-align: -0.15em;
+    background: var(--accent);
+    animation: caret-blink 1s steps(1) infinite;
+  }
+  @keyframes caret-blink { 50% { opacity: 0; } }
+
+  .badge {
+    font-size: 10px; font-weight: 600; color: var(--accent);
+    border: 1px solid #DCC6AA; border-radius: 6px; padding: 2px 6px;
+  }
+  .login {
+    display: flex; align-items: center; gap: 6px;
+    border: 1px solid var(--border); background: var(--surface);
+    border-radius: 999px; padding: 8px 16px; font-size: 13px;
+    transition: background .2s;
+  }
+  .login:hover { background: #f3eadc; }
+
+  .content {
+    flex: 1; overflow-y: auto;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 40px 24px 24px;
+  }
+
+  .hero { text-align: center; max-width: 640px; margin-top: 4vh; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--accent);
+  }
+  .hero h1 {
+    font-family: "Fraunces", Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(36px, 5vw, 56px);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    margin: 20px 0 18px;
+  }
+  .hero p { color: var(--muted); font-size: 15px; line-height: 1.6; }
+
+  /* Chat messages */
+  .messages { width: 100%; max-width: 680px; display: none; flex-direction: column; gap: 14px; }
+  .messages.active { display: flex; }
+  .msg { padding: 12px 16px; border-radius: 16px; font-size: 14px; line-height: 1.55; max-width: 85%; }
+  .msg.user { align-self: flex-end; background: var(--grad-btn); color: var(--on-dark); border-bottom-right-radius: 4px; }
+  .msg.bot { align-self: flex-start; background: var(--surface); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+  .msg.user { white-space: pre-wrap; }
+  .msg.bot { max-width: 100%; }
+
+  /* Respostas do backend (perguntas e Consulta processual) */
+  .msg .etapa { font-size: 12px; color: var(--muted); font-style: italic; }
+  .msg .etapa.ativa::after { content: " ●"; color: var(--accent); animation: caret-blink 1s steps(1) infinite; }
+  .msg .etapa:empty { display: none; }
+  .msg .texto { white-space: pre-wrap; }
+  .msg .texto:empty { display: none; }
+  .msg .etapa + .texto:not(:empty) { margin-top: 8px; }
+  .msg .cite { font-size: 11px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+  .msg .caixa { margin-top: 8px; padding: 8px 12px; border-radius: 10px; font-size: 13px; }
+  .msg .caixa.aviso { background: #f6ecd9; border: 1px solid #e2cfa9; }
+  .msg .caixa.erro { background: #f8e3dc; border: 1px solid #e3b6a6; color: #6b2a14; }
+  .msg .fontes { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 12.5px; }
+  .msg .fontes h4 { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+  .msg .fontes ol, .msg ul, .msg ol.tempo { padding-left: 20px; }
+  .msg .fontes li { margin: 3px 0; }
+  .msg .tipo { color: var(--muted); }
+  .msg h3 { font-family: "Fraunces", Georgia, serif; font-weight: 500; font-size: 16px; margin: 16px 0 6px; }
+  .msg h3:first-child { margin-top: 4px; }
+  .msg p + p { margin-top: 6px; }
+  .msg li { margin: 4px 0; }
+  .msg .data { font-weight: 600; white-space: nowrap; }
+  .msg .original { color: var(--muted); font-size: 12.5px; }
+  .msg .nota { font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .msg a.marca { font-size: 11px; font-weight: 600; color: var(--accent); text-decoration: none; margin-left: 3px; }
+  .msg a.marca:hover { text-decoration: underline; }
+  .msg details { margin-top: 14px; }
+  .msg summary { cursor: pointer; font-size: 13px; color: var(--warm); font-weight: 500; }
+  .msg .tabela-wrap { overflow-x: auto; margin-top: 8px; }
+  .msg table { border-collapse: collapse; width: 100%; font-size: 12px; }
+  .msg th, .msg td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .msg th { color: var(--muted); font-weight: 600; }
+  .msg tr.alvo td { background: #f3e3c7; }
+  .msg .opcoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .msg .opcoes .chip.ativo { background: var(--grad-btn); color: var(--on-dark); border-color: transparent; }
+  .modo-processo .composer { border-color: var(--caramel); }
+  .versao { font-size: 11px; color: var(--straw); }
+
+  /* Composer */
+  .composer-wrap { width: 100%; max-width: 680px; margin-top: 36px; }
+  .content.chatting .composer-wrap { margin-top: auto; padding-top: 24px; }
+  .composer {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 18px 18px 14px;
+    box-shadow: 0 12px 32px -14px rgba(104, 62, 28, .4);
+  }
+  .composer textarea {
+    width: 100%; border: none; outline: none; resize: none;
+    background: transparent; font-size: 15px; min-height: 48px;
+  }
+  .composer textarea::placeholder { color: #9a8676; }
+  .composer-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+  .attach {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--muted);
+    border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px;
+  }
+  .attach:hover { background: #f3eadc; }
+  .file-name { font-size: 12px; color: var(--accent); margin-left: 8px; }
+  .send {
+    width: 38px; height: 38px; border-radius: 12px;
+    background: var(--grad-btn); color: #fff;
+    display: grid; place-items: center;
+    transition: filter .2s, opacity .2s;
+  }
+  .send:hover { filter: brightness(1.15); }
+  .send:disabled { opacity: .4; cursor: default; }
+
+  .suggestions { text-align: center; margin-top: 36px; }
+  .suggestions small { font-size: 12px; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 12px; }
+  .chip {
+    font-size: 13px; padding: 8px 14px;
+    border: 1px solid var(--border); border-radius: 999px;
+    background: var(--surface);
+    transition: background .2s, border-color .2s;
+  }
+  .chip:hover { background: #f3eadc; border-color: var(--straw); color: var(--warm); }
+
+  .privacy {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    font-size: 12px; color: var(--muted); margin-top: 28px;
+  }
+
+  .content.chatting .hero,
+  .content.chatting .suggestions,
+  .content.chatting .privacy { display: none; }
+
+  .footer {
+    display: flex; justify-content: space-between;
+    padding: 14px 28px; font-size: 12px; color: var(--muted);
+    border-top: 1px solid var(--border);
+  }
+
+  /* ---------- Responsivo ---------- */
+  .menu-toggle { display: none; }
+  @media (max-width: 860px) {
+    .app { grid-template-columns: 1fr; padding: 0; gap: 0; }
+    .sidebar {
+      position: fixed; inset: 0 auto 0 0; width: 280px; z-index: 20;
+      background: var(--sidebar); transform: translateX(-100%); transition: transform .25s;
+      overflow-y: auto;
     }
+    .sidebar.open { transform: translateX(0); }
+    .help-card { margin-right: 0; }
+    .main { border-radius: 0; min-height: 100vh; }
+    .menu-toggle { display: inline-flex; margin-right: 10px; }
+    .footer { flex-direction: column; gap: 4px; text-align: center; }
   }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--fundo); color: var(--tinta);
-         font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
-  h1 { font-size: 1.7rem; margin: 0 0 4px; letter-spacing: -0.01em; }
-  .sub { color: var(--suave); margin: 0 0 20px; }
-  .privacidade { background: var(--papel); border: 1px solid var(--linha); border-radius: 10px; padding: 12px 16px;
-                 font-size: 0.92rem; color: var(--suave); margin-bottom: 20px; }
-  .privacidade strong { color: var(--tinta); }
-  form { display: grid; gap: 10px; }
-  label { font-weight: 600; }
-  textarea { width: 100%; min-height: 110px; resize: vertical; padding: 12px 14px; border-radius: 10px;
-             border: 1px solid var(--linha); background: var(--papel); color: var(--tinta); font: inherit; }
-  textarea:focus-visible, button:focus-visible { outline: 3px solid var(--destaque); outline-offset: 2px; }
-  .linha-botao { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-  button { background: var(--destaque); color: var(--destaque-tinta); border: 0; border-radius: 10px;
-           padding: 11px 22px; font: inherit; font-weight: 600; cursor: pointer; }
-  button:disabled { opacity: 0.55; cursor: progress; }
-  .contador { color: var(--suave); font-size: 0.88rem; }
-  #etapa { color: var(--suave); font-size: 0.95rem; min-height: 1.6em; margin: 22px 0 6px; }
-  #etapa.ativa::before { content: ""; display: inline-block; width: 0.7em; height: 0.7em; margin-right: 8px;
-                         border-radius: 50%; background: var(--destaque); animation: pulso 1s infinite alternate; }
-  @keyframes pulso { from { opacity: 0.25; } to { opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) { #etapa.ativa::before { animation: none; } }
-  .caixa { border-radius: 10px; padding: 12px 16px; margin: 10px 0; font-size: 0.95rem; }
-  .caixa.aviso { background: var(--aviso); border: 1px solid var(--aviso-borda); }
-  .caixa.erro { background: var(--erro); border: 1px solid var(--erro-borda); }
-  #resposta { background: var(--papel); border: 1px solid var(--linha); border-radius: 12px; padding: 18px 20px;
-              white-space: pre-wrap; overflow-wrap: anywhere; }
-  #resposta:empty { display: none; }
-  .cite { font-size: 0.82em; font-weight: 600; color: var(--destaque); white-space: nowrap; }
-  #fontes h2 { font-size: 1.05rem; margin: 22px 0 6px; }
-  #fontes ol { margin: 0; padding-left: 1.4em; }
-  #fontes li { margin: 2px 0; }
-  .tipo { color: var(--suave); font-size: 0.85em; }
-  #consulta-processual { margin-top: 36px; border-top: 1px solid var(--linha); padding-top: 20px; }
-  #consulta-processual h2 { font-size: 1.25rem; margin: 0 0 6px; }
-  .regras { color: var(--suave); font-size: 0.92rem; margin: 0 0 12px; padding-left: 1.2em; }
-  input, select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--linha);
-                  background: var(--papel); color: var(--tinta); font: inherit; }
-  input:focus-visible, select:focus-visible { outline: 3px solid var(--destaque); outline-offset: 2px; }
-  #resultado-processo { background: var(--papel); border: 1px solid var(--linha); border-radius: 12px;
-                        padding: 14px 18px; margin-top: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
-  #resultado-processo:empty { display: none; }
-  #explicacao-processo:empty, #dados-originais:empty { display: none; }
-  #explicacao-processo { background: var(--papel); border: 1px solid var(--linha); border-radius: 12px;
-                         padding: 4px 18px 14px; margin-top: 14px; }
-  #explicacao-processo h3, #dados-originais h3 { font-size: 1.05rem; margin: 16px 0 6px; }
-  #explicacao-processo p, #explicacao-processo li { margin: 4px 0; }
-  .marca { font-size: 0.8em; font-weight: 600; color: var(--destaque); text-decoration: none; white-space: nowrap;
-           margin-left: 3px; }
-  .marca:hover, .marca:focus-visible { text-decoration: underline; }
-  .tempo { list-style: none; padding-left: 0; border-left: 2px solid var(--linha); margin-left: 6px; }
-  .tempo li { padding-left: 14px; position: relative; margin: 8px 0; }
-  .tempo li::before { content: ""; position: absolute; left: -6px; top: 0.55em; width: 10px; height: 10px;
-                      border-radius: 50%; background: var(--destaque); }
-  .data { font-weight: 600; font-variant-numeric: tabular-nums; }
-  .original { color: var(--suave); font-size: 0.9em; }
-  .nota { color: var(--suave); font-size: 0.88rem; }
-  #dados-originais details { margin-top: 14px; }
-  #dados-originais summary { cursor: pointer; font-weight: 600; }
-  .tabela { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-top: 8px; }
-  .tabela th, .tabela td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--linha); vertical-align: top; }
-  .tabela th { color: var(--suave); font-weight: 600; }
-  .tabela tr.alvo { background: var(--aviso); }
-  @media (max-width: 560px) { .tabela .col-orgao { display: none; } }
-  footer { margin-top: 36px; color: var(--suave); font-size: 0.85rem; border-top: 1px solid var(--linha); padding-top: 12px; }
 </style>
 </head>
 <body>
-<main>
-  <h1>LexIA</h1>
-  <p class="sub">Dúvidas sobre Direito do Trabalho, respondidas em linguagem simples com base na lei, em decisões da
-    Justiça do Trabalho e nos precedentes do TST.</p>
+<div class="app">
 
-  <div class="privacidade" role="note">
-    <strong>Antes de perguntar:</strong> não escreva nome, CPF, número de processo ou outros dados pessoais. Para ver o
-    andamento de um processo, use o campo <a href="#consulta-processual">Consulta processual</a>. O texto das
-    perguntas e das respostas não é guardado; o sistema registra só dados técnicos (tempo, versão, fontes usadas).
-    As respostas são informativas e <strong>não substituem um advogado</strong>, a Defensoria Pública ou o sindicato.
-    A resposta aparece enquanto é escrita e passa por uma conferência automática no fim; se não passar, ela é retirada
-    e substituída.
-  </div>
-
-  <form id="form">
-    <label for="pergunta">Sua pergunta</label>
-    <textarea id="pergunta" maxlength="1500" required
-              placeholder="Ex.: Quem trabalha à noite tem direito a adicional? De quanto?"></textarea>
-    <div class="linha-botao">
-      <button id="enviar" type="submit">Perguntar</button>
-      <span class="contador" id="contador">0 / 1500</span>
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">Lexo.AI</div>
+      <div class="tagline">Feito para o trabalhador</div>
     </div>
-  </form>
 
-  <div id="etapa" aria-live="polite"></div>
-  <div id="avisos"></div>
-  <div id="resposta" aria-live="polite"></div>
-  <div id="fontes"></div>
+    <button class="new-chat" id="newChat">
+      <span class="plus">+</span> Nova conversa <kbd>⌘ K</kbd>
+    </button>
 
-  <section id="consulta-processual" aria-labelledby="titulo-consulta">
-    <h2 id="titulo-consulta">Consulta processual</h2>
-    <p class="sub">Andamento de um processo público, na base do CNJ (DataJud).</p>
-    <ul class="regras">
-      <li>Só consulta com o número completo do processo: os 20 dígitos do padrão CNJ e o dígito verificador correto.
-        Um número incompleto ou digitado errado não passa.</li>
-      <li>Sem o número completo, a consulta pede o número e não é feita.</li>
-      <li>Não existe busca por nome, por parte ou por pedaço do número.</li>
-    </ul>
-    <form id="form-processo">
-      <label for="numero">Número do processo</label>
-      <input id="numero" inputmode="numeric" autocomplete="off" maxlength="40" required
-             placeholder="NNNNNNN-DD.AAAA.J.TR.OOOO">
-      <label for="tipo">O que você quer saber</label>
-      <select id="tipo">
-        <option value="ultima_movimentacao">Última movimentação</option>
-        <option value="listar_movimentacoes">Últimas 10 movimentações</option>
-        <option value="dados_processo">Dados do processo (classe, assuntos, vara, datas)</option>
-      </select>
-      <div class="linha-botao"><button id="consultar" type="submit">Consultar</button></div>
-    </form>
-    <div id="avisos-processo"></div>
-    <div id="resultado-processo" aria-live="polite"></div>
-    <div id="explicacao-processo"></div>
-    <div id="dados-originais"></div>
-  </section>
+    <div class="section-label">Como posso ajudar?</div>
 
-  <footer>LexIA <span id="versao"></span> · Projeto acadêmico. Confira sempre a informação com um profissional.</footer>
-</main>
+    <nav class="help-list">
+      <button class="help-card" data-processo="true">
+        <div class="top">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 10.5h7M8.5 13.5h4"/></svg>
+          <span>→</span>
+        </div>
+        <h3>Consulta processual</h3>
+        <p>Entenda cada etapa com clareza.</p>
+      </button>
+
+      <button class="help-card" data-attach="true">
+        <div class="top">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>
+          <span>→</span>
+        </div>
+        <h3>Envie o seu PDF para análise</h3>
+        <p>Traduza o juridiquês do seu documento.</p>
+      </button>
+
+      <button class="help-card" data-prompt="Quais são os meus direitos básicos dentro da empresa?">
+        <div class="top">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
+          <span>→</span>
+        </div>
+        <h3>Saiba seus direitos dentro da empresa</h3>
+        <p>Informação para o seu dia a dia.</p>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="motto">Do seu lado.<br />Em cada jornada.</div>
+      <div class="motto-sub">Mais clareza para você seguir em frente.</div>
+      <a href="#" class="help-link">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/></svg>
+        Ajuda e privacidade
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <header class="topbar">
+      <div class="assistant-tag">
+        <button class="menu-toggle" id="menuToggle" aria-label="Abrir menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <span class="typing-wrap" aria-label="Seu assistente trabalhista">
+          <span class="typing-ghost" aria-hidden="true">Seu assistente trabalhista</span>
+          <span class="typing" id="typing" aria-hidden="true"></span>
+        </span>
+        <span class="badge">IA</span>
+      </div>
+      <button class="login">Entrar <span>›</span></button>
+    </header>
+
+    <section class="content" id="content">
+      <div class="hero">
+        <span class="eyebrow">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
+          Do seu lado, sem juridiquês
+        </span>
+        <h1>Olá. Seu trabalho<br />merece respeito.</h1>
+        <p>Suas dúvidas importam. Estou aqui para ajudar você a entender seus direitos e dar o próximo passo com mais confiança.</p>
+      </div>
+
+      <div class="messages" id="messages"></div>
+
+      <div class="composer-wrap">
+        <form class="composer" id="composer">
+          <textarea id="input" rows="2" maxlength="1500" placeholder="Conte sua dúvida e vamos entender juntos."></textarea>
+          <div class="composer-actions">
+            <div>
+              <button type="button" class="attach" id="attachBtn">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/></svg>
+                Anexar PDF
+              </button>
+              <span class="file-name" id="fileName"></span>
+              <input type="file" id="fileInput" accept="application/pdf" hidden />
+            </div>
+            <button type="submit" class="send" id="sendBtn" aria-label="Enviar" disabled>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="suggestions">
+        <small>Não sabe por onde começar?</small>
+        <div class="chips">
+          <button class="chip">Como funciona a rescisão?</button>
+          <button class="chip">Tenho direito a horas extras?</button>
+          <button class="chip">O que é assédio moral?</button>
+        </div>
+      </div>
+
+      <div class="privacy">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        Este é um espaço para suas dúvidas. Evite compartilhar dados sensíveis.
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>A Lexo.AI informa e orienta, mas não substitui a análise de um advogado.</span>
+      <span>Clareza é o primeiro passo. <span class="versao" id="versao"></span></span>
+    </footer>
+  </main>
+</div>
+
 <script>
-const $ = (id) => document.getElementById(id);
-const form = $('form'), campo = $('pergunta'), botao = $('enviar');
-const etapa = $('etapa'), avisos = $('avisos'), resposta = $('resposta'), fontes = $('fontes');
-let bruto = '';
+  const content   = document.getElementById('content');
+  const messages  = document.getElementById('messages');
+  const form      = document.getElementById('composer');
+  const input     = document.getElementById('input');
+  const sendBtn   = document.getElementById('sendBtn');
+  const fileInput = document.getElementById('fileInput');
+  const fileName  = document.getElementById('fileName');
+  const sidebar   = document.getElementById('sidebar');
 
-campo.addEventListener('input', () => { $('contador').textContent = `${campo.value.length} / 1500`; });
-fetch('/saude').then(r => r.json()).then(d => { $('versao').textContent = d.versao; }).catch(() => {});
+  let ocupado = false;
+  const updateSend = () => { sendBtn.disabled = ocupado || (!input.value.trim() && !fileInput.files.length); };
+  input.addEventListener('input', updateSend);
 
-function escapar(t) {
-  return t.replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-}
-function formatar(t) {
-  return escapar(t)
-    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\[Fonte (\d+)\]/g, '<span class="cite">[Fonte $1]</span>');
-}
-function caixa(tipo, texto) {
-  const d = document.createElement('div');
-  d.className = `caixa ${tipo}`; d.setAttribute('role', 'status'); d.textContent = texto;
-  avisos.appendChild(d);
-}
-function mostrarEtapa(texto, ativa) { etapa.textContent = texto; etapa.classList.toggle('ativa', !!ativa); }
-function mostrarFontes(lista, status) {
-  fontes.innerHTML = '';
-  if (!lista || !lista.length) return;
-  const nomes = {legislacao: 'lei', precedentes: 'precedente do TST', jurisprudencia: 'decisão judicial'};
-  const h = document.createElement('h2');
-  h.textContent = status === 'resposta_segura' ? 'Fontes encontradas que podem ajudar' : 'Fontes';
-  const ol = document.createElement('ol');
-  for (const f of lista) {
-    const li = document.createElement('li');
-    li.innerHTML = `${escapar(f.rotulo)} <span class="tipo">(${escapar(nomes[f.tipo] || f.tipo)})</span>`;
-    ol.appendChild(li);
+  // Enter envia, Shift+Enter quebra linha
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
+  });
+
+  // ---------- Ligação com o backend (src/integracao/api.py) ----------
+  //   POST /api/perguntar           pergunta → eventos SSE (etapa, texto, descartar, final, erro)
+  //   POST /api/consultar_processo  número CNJ completo → DataJud do CNJ, pelo servidor MCP datajud
+  const PLACEHOLDER = input.placeholder;
+  const PLACEHOLDER_PROC = 'Número completo do processo: NNNNNNN-DD.AAAA.J.TR.OOOO';
+  const TIPOS = [['ultima_movimentacao', 'Última movimentação'], ['listar_movimentacoes', 'Últimas movimentações'],
+                 ['dados_processo', 'Dados do processo']];
+  // Mesmo formato do servidor (guardrails.NUMERO_CNJ): 20 dígitos, com ou sem pontuação
+  const NUMERO_CNJ = /(?<![\d.-])\d{7}[-.\s]?\d{2}[-.\s]?\d{4}[-.\s]?\d[-.\s]?\d{2}[-.\s]?\d{4}(?!\d)/g;
+  let modoProcesso = false, tipoConsulta = 'ultima_movimentacao', consultaDisponivel = null, nBolha = 0;
+
+  fetch('/saude').then(r => r.json()).then(d => {
+    document.getElementById('versao').textContent = `· LexIA ${d.versao}`;
+    consultaDisponivel = d.consulta_processual;
+  }).catch(() => { consultaDisponivel = false; });
+
+  function el(tag, texto, classe) {
+    const e = document.createElement(tag);
+    if (texto !== undefined && texto !== null) e.textContent = texto;
+    if (classe) e.className = classe;
+    return e;
   }
-  fontes.append(h, ol);
-}
-
-function tratar(ev) {
-  if (ev.tipo === 'etapa') mostrarEtapa(ev.mensagem, true);
-  else if (ev.tipo === 'texto') { bruto += ev.delta; resposta.innerHTML = formatar(bruto); }
-  else if (ev.tipo === 'descartar') { bruto = ''; resposta.innerHTML = ''; caixa('aviso', ev.mensagem); }
-  else if (ev.tipo === 'final') {
-    bruto = ev.texto; resposta.innerHTML = formatar(bruto);
-    mostrarFontes(ev.fontes, ev.status);
-    mostrarEtapa(`Resposta concluída em ${Math.round(ev.segundos)} s.`, false);
-  } else if (ev.tipo === 'erro') { mostrarEtapa('', false); caixa('erro', ev.mensagem); }
-}
-
-const formProc = $('form-processo'), botaoProc = $('consultar'), resultadoProc = $('resultado-processo');
-fetch('/saude').then(r => r.json()).then(d => {
-  if (d.consulta_processual === false) {
-    botaoProc.disabled = true;
-    $('avisos-processo').innerHTML = '<div class="caixa aviso" role="status">A consulta processual não está disponível agora.</div>';
+  function escapar(t) {
+    return t.replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   }
-}).catch(() => {});
-// --- Agente de Explicação Processual: resumo ligado às movimentações originais ---
-function el(tag, texto, classe) {
-  const e = document.createElement(tag);
-  if (texto !== undefined && texto !== null) e.textContent = texto;
-  if (classe) e.className = classe;
-  return e;
-}
-function limparExplicacao() { $('explicacao-processo').innerHTML = ''; $('dados-originais').innerHTML = ''; }
-function irPara(id) {
-  const linha = document.getElementById(`mov-${id}`);
-  if (!linha) return;
-  linha.closest('details').open = true;
-  document.querySelectorAll('.tabela tr.alvo').forEach(t => t.classList.remove('alvo'));
-  linha.classList.add('alvo');
-  linha.scrollIntoView({behavior: 'smooth', block: 'center'});
-  linha.focus({preventScroll: true});
-}
-function marcas(refs, movs) {
-  const f = document.createDocumentFragment();
-  for (const id of refs || []) {
-    const m = movs[id];
-    const a = el('a', `[${id}]`, 'marca');
-    a.href = `#mov-${id}`;
-    a.title = m ? `${m.data_exibicao} · ${m.nome} — ver no histórico` : 'ver no histórico';
-    a.addEventListener('click', ev => { ev.preventDefault(); irPara(id); });
-    f.appendChild(a);
+  function formatar(t) {
+    return escapar(t)
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\[Fonte (\d+)\]/g, '<span class="cite">[Fonte $1]</span>');
   }
-  return f;
-}
-function afirmacao(tag, a, movs) { const e = el(tag, a.texto); e.appendChild(marcas(a.refs, movs)); return e; }
-function nomeOriginal(m) {
-  const extras = (m.complementos || []).filter(c => !m.nome.toLowerCase().includes(String(c).toLowerCase()));
-  return extras.length ? `${m.nome} (${extras.join(', ')})` : m.nome;
-}
+  function rolar(e) { e.scrollIntoView({ behavior: 'smooth', block: 'end' }); }
+  function iniciarConversa() { content.classList.add('chatting'); messages.classList.add('active'); }
 
-function mostrarExplicacao(d) {
-  const movs = Object.fromEntries((d.movimentacoes || []).map(m => [m.id, m]));
-  const x = d.explicacao, caixaX = $('explicacao-processo');
-  if (x) {
-    caixaX.appendChild(el('h3', 'Entenda o que aconteceu'));
-    for (const a of x.resumo) caixaX.appendChild(afirmacao('p', a, movs));
+  function addMessage(text, who) {
+    const e = el('div', text, 'msg ' + who);
+    messages.appendChild(e); rolar(e);
+    return e;
+  }
+  function bolhaBot() {
+    const b = el('div', null, 'msg bot');
+    b.dataset.n = ++nBolha;
+    b.etapa = el('div', null, 'etapa'); b.etapa.setAttribute('aria-live', 'polite');
+    b.texto = el('div', null, 'texto'); b.texto.setAttribute('aria-live', 'polite');
+    b.append(b.etapa, b.texto);
+    messages.appendChild(b); rolar(b);
+    return b;
+  }
+  function caixa(b, tipo, texto) {
+    const c = el('div', texto, `caixa ${tipo}`); c.setAttribute('role', 'status');
+    b.appendChild(c); rolar(c);
+  }
+  function etapa(b, texto, ativa) { b.etapa.textContent = texto; b.etapa.classList.toggle('ativa', !!ativa); }
+  function ocupar(sim) { ocupado = sim; updateSend(); }
 
-    caixaX.appendChild(el('h3', 'Última movimentação'));
-    const u = x.ultima, pu = el('p');
-    pu.append(el('span', u.data_exibicao, 'data'), ' · ', el('span', `“${nomeOriginal(u)}”`), marcas([u.id], movs));
-    caixaX.append(pu, el('p', u.significado));
+  // ----- Perguntas sobre direitos: resposta em streaming -----
+  function mostrarFontes(b, lista, status) {
+    if (!lista || !lista.length) return;
+    const nomes = {legislacao: 'lei', precedentes: 'precedente do TST', jurisprudencia: 'decisão judicial'};
+    const box = el('div', null, 'fontes');
+    box.appendChild(el('h4', status === 'resposta_segura' ? 'Fontes encontradas que podem ajudar' : 'Fontes'));
+    const ol = el('ol');
+    for (const f of lista) {
+      const li = el('li', f.rotulo);
+      li.append(' ', el('span', `(${nomes[f.tipo] || f.tipo})`, 'tipo'));
+      ol.appendChild(li);
+    }
+    box.appendChild(ol); b.appendChild(box);
+  }
 
-    if (x.linha_do_tempo.length) {
-      caixaX.appendChild(el('h3', 'Linha do tempo'));
-      const ol = el('ol', null, 'tempo');
-      for (const t of x.linha_do_tempo) {
-        const li = el('li');
-        li.append(el('span', t.data_exibicao, 'data'), ' — ', el('strong', t.rotulo), marcas([t.id], movs),
-                  el('br'), el('span', `Registro original: “${t.nome}”. `, 'original'), el('span', t.significado));
-        ol.appendChild(li);
+  async function perguntar(pergunta) {
+    const b = bolhaBot();
+    let bruto = '';
+    const tratar = ev => {
+      if (ev.tipo === 'etapa') etapa(b, ev.mensagem, true);
+      else if (ev.tipo === 'texto') { bruto += ev.delta; b.texto.innerHTML = formatar(bruto); }
+      else if (ev.tipo === 'descartar') { bruto = ''; b.texto.innerHTML = ''; caixa(b, 'aviso', ev.mensagem); }
+      else if (ev.tipo === 'final') {
+        bruto = ev.texto; b.texto.innerHTML = formatar(bruto);
+        mostrarFontes(b, ev.fontes, ev.status);
+        etapa(b, `Resposta concluída em ${Math.round(ev.segundos)} s.`, false);
+      } else if (ev.tipo === 'erro') { etapa(b, '', false); caixa(b, 'erro', ev.mensagem); }
+      rolar(b);
+    };
+    etapa(b, 'Enviando…', true);
+    try {
+      const r = await fetch('/api/perguntar', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                               body: JSON.stringify({pergunta})});
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        throw new Error(typeof d.detail === 'string' ? d.detail : 'Não foi possível enviar a pergunta.');
       }
-      caixaX.appendChild(ol);
+      const leitor = r.body.getReader(), dec = new TextDecoder();
+      let resto = '';
+      for (;;) {
+        const {value, done} = await leitor.read();
+        if (done) break;
+        resto += dec.decode(value, {stream: true});
+        const blocos = resto.split('\n\n'); resto = blocos.pop();
+        for (const bl of blocos) if (bl.startsWith('data: ')) tratar(JSON.parse(bl.slice(6)));
+      }
+    } catch (err) {
+      etapa(b, '', false); caixa(b, 'erro', err.message || 'Falha de conexão. Tente de novo.');
     }
-    if (x.relacoes.length) {
-      caixaX.appendChild(el('h3', 'Como as movimentações se relacionam'));
-      const ul = el('ul');
-      for (const a of x.relacoes) ul.appendChild(afirmacao('li', a, movs));
-      caixaX.appendChild(ul);
-    }
-    caixaX.appendChild(el('h3', 'O que os dados permitem concluir'));
-    const ulp = el('ul');
-    for (const a of x.permitem_concluir) ulp.appendChild(afirmacao('li', a, movs));
-    caixaX.appendChild(ulp);
-    caixaX.appendChild(el('h3', 'O que os dados não mostram'));
-    const uln = el('ul');
-    for (const t of x.nao_permitem_concluir) uln.appendChild(el('li', t));
-    caixaX.appendChild(uln);
-    caixaX.appendChild(el('p', 'As marcas [M…] levam à movimentação que sustenta cada afirmação, no histórico abaixo. ' +
-      'Esta explicação é informativa e não substitui o advogado do processo, a Defensoria Pública ou o sindicato.', 'nota'));
   }
-  if (d.movimentacoes && d.movimentacoes.length) {
-    const det = el('details'), tab = el('table', null, 'tabela'), cab = el('tr');
-    det.appendChild(el('summary', `Dados originais do DataJud (${d.movimentacoes.length} movimentações, da mais recente)`));
-    for (const t of ['Ref.', 'Data', 'Movimentação (como registrada)', 'Grau']) cab.appendChild(el('th', t));
-    cab.appendChild(el('th', 'Órgão julgador', 'col-orgao'));
-    const thead = el('thead'); thead.appendChild(cab); tab.appendChild(thead);
-    const tbody = el('tbody');
-    for (const m of d.movimentacoes) {
-      const tr = el('tr'); tr.id = `mov-${m.id}`; tr.tabIndex = -1;
-      tr.append(el('td', m.id), el('td', m.data_exibicao, 'data'), el('td', nomeOriginal(m)), el('td', m.grau || ''),
-                el('td', m.orgao_julgador || '', 'col-orgao'));
-      tbody.appendChild(tr);
-    }
-    tab.appendChild(tbody); det.appendChild(tab);
-    const c = d.consulta || {};
-    det.appendChild(el('p', `Fonte: ${c.fonte || 'DataJud'}, consultado via ${c.via || 'MCP'} em ${c.data || ''}. ` +
-      'Datas e nomes exatamente como o tribunal registrou.', 'nota'));
-    for (const lim of d.limitacoes || []) det.appendChild(el('p', lim, 'nota'));
-    $('dados-originais').appendChild(det);
-  }
-}
 
-formProc.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const numero = $('numero').value.trim();
-  $('avisos-processo').innerHTML = ''; resultadoProc.textContent = ''; limparExplicacao();
-  if (numero.replace(/\D/g, '').length !== 20) {      // regra 1: só o número completo (o servidor confere o dígito)
-    resultadoProc.textContent = 'Informe o número completo do processo, com os 20 dígitos do padrão CNJ ' +
-      '(NNNNNNN-DD.AAAA.J.TR.OOOO). Não há busca por nome, por parte ou por pedaço do número.';
-    return;
+  // ----- Consulta processual: DataJud (CNJ) pelo servidor MCP -----
+  function opcoesConsulta(b) {
+    const box = el('div', null, 'opcoes');
+    for (const [tipo, rotulo] of TIPOS) {
+      const c = el('button', rotulo, 'chip' + (tipo === tipoConsulta ? ' ativo' : ''));
+      c.type = 'button';
+      c.addEventListener('click', () => {
+        tipoConsulta = tipo;
+        box.querySelectorAll('.chip').forEach(x => x.classList.toggle('ativo', x === c));
+        input.focus();
+      });
+      box.appendChild(c);
+    }
+    const sair = el('button', 'Voltar às perguntas', 'chip');
+    sair.type = 'button';
+    sair.addEventListener('click', () => { sairModoProcesso(); addMessage('Pode perguntar sobre seus direitos.', 'bot'); });
+    box.appendChild(sair);
+    b.appendChild(box);
   }
-  botaoProc.disabled = true; resultadoProc.textContent = 'Consultando o DataJud…';
-  try {
-    const r = await fetch('/api/consultar_processo', {method: 'POST', headers: {'Content-Type': 'application/json'},
-                                                      body: JSON.stringify({numero, tipo: $('tipo').value})});
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.detail || 'Não foi possível consultar agora.');
-    resultadoProc.textContent = d.texto;
-    mostrarExplicacao(d);
-  } catch (err) {
-    resultadoProc.textContent = '';
-    $('avisos-processo').innerHTML = '';
-    const c = document.createElement('div'); c.className = 'caixa erro'; c.setAttribute('role', 'status');
-    c.textContent = err.message || 'Falha de conexão. Tente de novo.'; $('avisos-processo').appendChild(c);
-  } finally {
-    botaoProc.disabled = false;
+  function entrarModoProcesso() {
+    iniciarConversa();
+    if (consultaDisponivel === false) {
+      addMessage('A consulta processual não está disponível agora. (No servidor local, ela precisa da variável ' +
+                 'DATAJUD_API_KEY.)', 'bot');
+      return;
+    }
+    modoProcesso = true;
+    content.classList.add('modo-processo');
+    input.placeholder = PLACEHOLDER_PROC;
+    const b = addMessage('', 'bot');
+    b.append(el('p', 'Envie o número completo do processo, com os 20 dígitos do padrão CNJ ' +
+                     '(NNNNNNN-DD.AAAA.J.TR.OOOO). Ele aparece na primeira página do processo e nas notificações do tribunal.'),
+             el('p', 'Consulto o DataJud, a base pública do CNJ: classe, assuntos, órgão julgador e movimentações. ' +
+                     'Não há busca por nome, CPF, parte ou pedaço do número. Escolha o que quer ver:'));
+    opcoesConsulta(b);
+    input.focus();
   }
-});
+  function sairModoProcesso() {
+    modoProcesso = false;
+    content.classList.remove('modo-processo');
+    input.placeholder = PLACEHOLDER;
+  }
 
-form.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const pergunta = campo.value.trim();
-  if (pergunta.length < 3) return;
-  botao.disabled = true; bruto = ''; resposta.innerHTML = ''; fontes.innerHTML = ''; avisos.innerHTML = '';
-  mostrarEtapa('Enviando…', true);
-  try {
-    const r = await fetch('/api/perguntar', {method: 'POST', headers: {'Content-Type': 'application/json'},
-                                             body: JSON.stringify({pergunta})});
-    if (!r.ok) {
+  function irPara(b, id) {
+    const linha = b.querySelector(`[data-mov="${CSS.escape(id)}"]`);
+    if (!linha) return;
+    linha.closest('details').open = true;
+    b.querySelectorAll('tr.alvo').forEach(t => t.classList.remove('alvo'));
+    linha.classList.add('alvo');
+    linha.scrollIntoView({behavior: 'smooth', block: 'center'});
+  }
+  function marcas(b, refs, movs) {
+    const f = document.createDocumentFragment();
+    for (const id of refs || []) {
+      const m = movs[id];
+      const a = el('a', `[${id}]`, 'marca');
+      a.href = '#';
+      a.title = m ? `${m.data_exibicao} · ${m.nome} — ver no histórico` : 'ver no histórico';
+      a.addEventListener('click', ev => { ev.preventDefault(); irPara(b, id); });
+      f.appendChild(a);
+    }
+    return f;
+  }
+  function afirmacao(b, tag, a, movs) { const e = el(tag, a.texto); e.appendChild(marcas(b, a.refs, movs)); return e; }
+  function nomeOriginal(m) {
+    const extras = (m.complementos || []).filter(c => !m.nome.toLowerCase().includes(String(c).toLowerCase()));
+    return extras.length ? `${m.nome} (${extras.join(', ')})` : m.nome;
+  }
+
+  function mostrarExplicacao(b, d) {
+    const movs = Object.fromEntries((d.movimentacoes || []).map(m => [m.id, m]));
+    const x = d.explicacao;
+    if (x) {
+      b.appendChild(el('h3', 'Entenda o que aconteceu'));
+      for (const a of x.resumo) b.appendChild(afirmacao(b, 'p', a, movs));
+      b.appendChild(el('h3', 'Última movimentação'));
+      const u = x.ultima, pu = el('p');
+      pu.append(el('span', u.data_exibicao, 'data'), ' · ', el('span', `“${nomeOriginal(u)}”`), marcas(b, [u.id], movs));
+      b.append(pu, el('p', u.significado));
+      if (x.linha_do_tempo.length) {
+        b.appendChild(el('h3', 'Linha do tempo'));
+        const ol = el('ol', null, 'tempo');
+        for (const t of x.linha_do_tempo) {
+          const li = el('li');
+          li.append(el('span', t.data_exibicao, 'data'), ' — ', el('strong', t.rotulo), marcas(b, [t.id], movs),
+                    el('br'), el('span', `Registro original: “${t.nome}”. `, 'original'), el('span', t.significado));
+          ol.appendChild(li);
+        }
+        b.appendChild(ol);
+      }
+      if (x.relacoes.length) {
+        b.appendChild(el('h3', 'Como as movimentações se relacionam'));
+        const ul = el('ul');
+        for (const a of x.relacoes) ul.appendChild(afirmacao(b, 'li', a, movs));
+        b.appendChild(ul);
+      }
+      b.appendChild(el('h3', 'O que os dados permitem concluir'));
+      const ulp = el('ul');
+      for (const a of x.permitem_concluir) ulp.appendChild(afirmacao(b, 'li', a, movs));
+      b.appendChild(ulp);
+      b.appendChild(el('h3', 'O que os dados não mostram'));
+      const uln = el('ul');
+      for (const t of x.nao_permitem_concluir) uln.appendChild(el('li', t));
+      b.appendChild(uln);
+      b.appendChild(el('p', 'As marcas [M…] levam à movimentação que sustenta cada afirmação, no histórico abaixo. ' +
+        'Esta explicação é informativa e não substitui o advogado do processo, a Defensoria Pública ou o sindicato.', 'nota'));
+    }
+    if (d.movimentacoes && d.movimentacoes.length) {
+      const det = el('details'), wrap = el('div', null, 'tabela-wrap'), tab = el('table'), cab = el('tr');
+      det.appendChild(el('summary', `Dados originais do DataJud (${d.movimentacoes.length} movimentações, da mais recente)`));
+      for (const t of ['Ref.', 'Data', 'Movimentação (como registrada)', 'Grau', 'Órgão julgador']) cab.appendChild(el('th', t));
+      const thead = el('thead'); thead.appendChild(cab); tab.appendChild(thead);
+      const tbody = el('tbody');
+      for (const m of d.movimentacoes) {
+        const tr = el('tr'); tr.dataset.mov = m.id;
+        tr.append(el('td', m.id), el('td', m.data_exibicao, 'data'), el('td', nomeOriginal(m)), el('td', m.grau || ''),
+                  el('td', m.orgao_julgador || ''));
+        tbody.appendChild(tr);
+      }
+      tab.appendChild(tbody); wrap.appendChild(tab); det.appendChild(wrap);
+      const c = d.consulta || {};
+      det.appendChild(el('p', `Fonte: ${c.fonte || 'DataJud'}, consultado via ${c.via || 'MCP'} em ${c.data || ''}. ` +
+        'Datas e nomes exatamente como o tribunal registrou.', 'nota'));
+      for (const lim of d.limitacoes || []) det.appendChild(el('p', lim, 'nota'));
+      b.appendChild(det);
+    }
+  }
+
+  async function consultarProcesso(numero) {
+    const b = bolhaBot();
+    etapa(b, 'Consultando o DataJud (CNJ)…', true);
+    try {
+      const r = await fetch('/api/consultar_processo', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                                        body: JSON.stringify({numero, tipo: tipoConsulta})});
       const d = await r.json().catch(() => ({}));
-      throw new Error(d.detail || 'Não foi possível enviar a pergunta.');
+      if (!r.ok) throw new Error(typeof d.detail === 'string' ? d.detail : 'Não foi possível consultar agora.');
+      etapa(b, '', false);
+      b.texto.textContent = d.texto;
+      mostrarExplicacao(b, d);
+      rolar(b.texto);
+    } catch (err) {
+      etapa(b, '', false); caixa(b, 'erro', err.message || 'Falha de conexão. Tente de novo.');
     }
-    const leitor = r.body.getReader(), dec = new TextDecoder();
-    let resto = '';
-    for (;;) {
-      const {value, done} = await leitor.read();
-      if (done) break;
-      resto += dec.decode(value, {stream: true});
-      const blocos = resto.split('\n\n'); resto = blocos.pop();
-      for (const b of blocos) if (b.startsWith('data: ')) tratar(JSON.parse(b.slice(6)));
-    }
-  } catch (err) {
-    mostrarEtapa('', false); caixa('erro', err.message || 'Falha de conexão. Tente de novo.');
-  } finally {
-    botao.disabled = false;
   }
-});
+
+  // ----- Envio -----
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (ocupado) return;
+    const text = input.value.trim();
+    const file = fileInput.files[0];
+    if (!text && !file) return;
+
+    iniciarConversa();
+    addMessage(file ? `📄 ${file.name}${text ? '\n' + text : ''}` : text, 'user');
+    input.value = ''; fileInput.value = ''; fileName.textContent = '';
+    updateSend();
+
+    if (file) {
+      addMessage('A análise de PDF ainda não está disponível nesta versão. Você pode copiar o trecho que quer entender ' +
+                 'e colar aqui como pergunta (sem dados pessoais).', 'bot');
+      return;
+    }
+    const numeros = text.match(NUMERO_CNJ) || [];
+    const unicos = [...new Set(numeros.map(n => n.replace(/\D/g, '')))];
+    if (modoProcesso || unicos.length) {
+      if (unicos.length > 1) {
+        addMessage('Há mais de um número de processo. Informe só o número que deseja consultar.', 'bot'); return;
+      }
+      if (!unicos.length) {
+        // Regra 1 e 2: só o número completo; sem ele, pede o número e não chama o DataJud
+        addMessage('Para consultar, preciso do número completo do processo, com os 20 dígitos do padrão CNJ ' +
+                   '(NNNNNNN-DD.AAAA.J.TR.OOOO). Não há busca por nome, CPF, parte ou pedaço do número.', 'bot');
+        return;
+      }
+      if (consultaDisponivel === false) {
+        addMessage('A consulta processual não está disponível agora. (No servidor local, ela precisa da variável ' +
+                   'DATAJUD_API_KEY.)', 'bot');
+        return;
+      }
+      ocupar(true);
+      try { await consultarProcesso(numeros[0]); } finally { sairModoProcesso(); ocupar(false); }
+      return;
+    }
+    if (text.length < 3) { addMessage('Escreva a pergunta com um pouco mais de detalhe.', 'bot'); return; }
+    ocupar(true);
+    try { await perguntar(text); } finally { ocupar(false); }
+  });
+
+  // Chips de sugestão
+  document.querySelectorAll('.chips .chip').forEach(chip =>
+    chip.addEventListener('click', () => { input.value = chip.textContent; updateSend(); input.focus(); })
+  );
+
+  // Cards da lateral
+  document.querySelectorAll('.help-card').forEach(card =>
+    card.addEventListener('click', () => {
+      sidebar.classList.remove('open');
+      if (card.dataset.attach) { fileInput.click(); return; }
+      if (card.dataset.processo) { entrarModoProcesso(); return; }
+      input.value = card.dataset.prompt; updateSend(); input.focus();
+    })
+  );
+
+  // Anexar PDF
+  document.getElementById('attachBtn').addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => {
+    fileName.textContent = fileInput.files[0] ? fileInput.files[0].name : '';
+    updateSend();
+  });
+
+  // Nova conversa (botão e ⌘K / Ctrl+K)
+  function newChat() {
+    messages.innerHTML = '';
+    messages.classList.remove('active');
+    content.classList.remove('chatting');
+    sairModoProcesso();
+    input.value = ''; fileInput.value = ''; fileName.textContent = '';
+    updateSend(); input.focus();
+  }
+  document.getElementById('newChat').addEventListener('click', newChat);
+  document.addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); newChat(); }
+  });
+
+  // Efeito de digitação em loop no topo
+  (function typeLoop() {
+    const el = document.getElementById('typing');
+    const text = 'Seu assistente trabalhista';
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) { el.textContent = text; return; }
+
+    const TYPE_MS = 90, DELETE_MS = 75, HOLD_FULL_MS = 2200, HOLD_EMPTY_MS = 600;
+    let i = 0, deleting = false;
+
+    function tick() {
+      el.textContent = text.slice(0, i);
+      let delay;
+      if (!deleting) {
+        if (i < text.length) { i++; delay = TYPE_MS + Math.random() * 60; }
+        else { deleting = true; delay = HOLD_FULL_MS; }
+      } else {
+        if (i > 0) { i--; delay = DELETE_MS; }
+        else { deleting = false; delay = HOLD_EMPTY_MS; }
+      }
+      setTimeout(tick, delay);
+    }
+    tick();
+  })();
+
+  // Menu mobile
+  document.getElementById('menuToggle').addEventListener('click', () => sidebar.classList.toggle('open'));
 </script>
 </body>
 </html>

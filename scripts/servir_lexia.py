@@ -28,6 +28,8 @@ Configuração por variáveis de ambiente (nenhuma chave fica no código nem no 
                             do processo só como hash
   LEXIA_FERRAMENTAS         padrão '1': v3.6 congelada (2026-12-03), a escolha pode chamar a ferramenta
                             buscar_fontes quando há gatilho (src/integracao/ferramentas.py). '0' volta à v3.5
+As variáveis também podem ficar em .env.servico.local (fora do Git; modelo em .env.servico.example): o arquivo é lido
+na partida e não sobrescreve o que já estiver definido no ambiente.
 Uso:   python scripts/servir_lexia.py [--host 127.0.0.1] [--port 8000]
 """
 import argparse
@@ -96,11 +98,24 @@ def registrador(caminho):
     return registrar
 
 
+def carregar_env_local(caminho=ROOT / '.env.servico.local'):
+    """Lê CHAVE=valor do arquivo local, sem sobrescrever o ambiente. Linhas vazias e com # são ignoradas."""
+    if not caminho.exists():
+        return
+    for linha in caminho.read_text(encoding='utf-8').splitlines():
+        linha = linha.strip()
+        if not linha or linha.startswith('#') or '=' not in linha:
+            continue
+        chave, valor = linha.split('=', 1)
+        os.environ.setdefault(chave.strip(), valor.strip().strip('"').strip("'"))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--host', default='127.0.0.1')
     ap.add_argument('--port', type=int, default=8000)
     args = ap.parse_args()
+    carregar_env_local()
 
     import uvicorn
     from src.integracao.api import criar_app
