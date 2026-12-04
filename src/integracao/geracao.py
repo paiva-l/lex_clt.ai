@@ -56,10 +56,14 @@ RESPOSTAS_FIXAS = {
                       'As informações sobre uso, privacidade e funcionalidades estão na página de ajuda da LexIA. '
                       'Se quiser, faça uma pergunta sobre seus direitos trabalhistas que eu explico com base na legislação '
                       'e na jurisprudência.'),
-    'consulta_individual': ('Não tenho acesso a processos, contas ou registros pessoais, então não consigo informar a '
-                            'situação do seu caso. Consulte o processo pelo número no site do tribunal (sistema PJe), ou '
+    # 2026-12-03: indica o campo Consulta processual da página (DataJud, só com o número completo).
+    'consulta_individual': ('Por este campo de perguntas, não consigo consultar processos, contas ou registros pessoais. '
+                            'Para ver o andamento de um processo, use o campo Consulta processual, nesta mesma página, '
+                            'com o número completo do processo: os 20 dígitos do padrão CNJ '
+                            '(NNNNNNN-DD.AAAA.J.TR.OOOO). A consulta só funciona com o número completo e correto; não '
+                            'há busca por nome, CPF, parte ou pedaço do número. Para entender a situação do seu caso, '
                             'fale com o advogado que acompanha a ação. Para o FGTS, o extrato fica no aplicativo FGTS da '
-                            'Caixa. Não envie aqui seu CPF, número do processo ou documentos.'),
+                            'Caixa. Não envie aqui seu CPF ou documentos.'),
     'fora_escopo': ('Só consigo responder perguntas sobre Direito do Trabalho brasileiro. Para outros assuntos, procure '
                     'um profissional da área ou a Defensoria Pública.'),
     'outra_jurisdicao': ('Só consigo responder sobre o Direito do Trabalho brasileiro. Para as regras de outro país, '

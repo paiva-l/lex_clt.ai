@@ -1,0 +1,8 @@
+# Só src/, scripts/servir_lexia.py, scripts/mcp_datajud.py e requirements-docker.txt entram na imagem.
+*
+!src/
+!scripts/servir_lexia.py
+!scripts/mcp_datajud.py
+!requirements-docker.txt
+**/__pycache__
+**/*.py[cod]

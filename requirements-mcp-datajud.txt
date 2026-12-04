@@ -1,0 +1,3 @@
+# Servidor MCP do DataJud (scripts/mcp_datajud.py). O cliente (src/datajud/cliente.py) usa só a biblioteca padrão.
+# Testado com mcp 2.3 (a classe MCPServer substituiu a FastMCP da versão 1).
+mcp>=2.3,<3

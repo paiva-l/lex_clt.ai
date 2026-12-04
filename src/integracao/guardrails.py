@@ -8,6 +8,14 @@ Entrada — classifica a pergunta em uma ação e sinaliza riscos:
   fora_escopo             outro ramo do direito ou assunto não jurídico
   outra_jurisdicao        direito de outro país
   Sinais transversais: dados_pessoais (mascarados antes da busca e da LLM) e instrucao_suspeita.
+  O campo de perguntas não consulta processos: consulta_individual recebe a resposta fixa que indica o campo
+  Consulta processual.
+
+Consulta processual (campo próprio, decisão da usuária em 2026-12-03) — verificar_consulta_processual:
+  1. Só consulta com o número completo: os 20 dígitos do padrão CNJ e o dígito verificador correto. Um número
+     incompleto ou digitado errado não passa.
+  2. Sem o número completo, pede o número e não chama o DataJud.
+  3. Não existe busca por nome, por parte ou por pedaço do número.
 
 Saída — confere a resposta contra as fontes entregues:
   citacao_inexistente     [Fonte N] fora das fontes entregues
@@ -169,6 +177,83 @@ def verificar_entrada(pergunta):
     if not trabalhista:
         sinais.append('sem_termo_trabalhista')
     return ResultadoEntrada('responder', sanitizada, sinais, 'Pergunta informativa.')
+
+
+# --- consulta processual (2026-12-03) ------------------------------------------------------------------------------
+REGRAS_CONSULTA_PROCESSUAL = (
+    'Só consulta com o número completo: os 20 dígitos do padrão CNJ e o dígito verificador correto. Um número '
+    'incompleto ou digitado errado não passa.',
+    'Sem o número completo, pede o número e não chama o DataJud.',
+    'Não existe busca por nome, por parte ou por pedaço do número.',
+)
+NUMERO_CNJ = re.compile(r'(?<![\d.-])\d{7}[-.\s]?\d{2}[-.\s]?\d{4}[-.\s]?\d[-.\s]?\d{2}[-.\s]?\d{4}(?!\d)')
+# Parece um número de processo, mas não tem o formato completo: muitos dígitos, ou o começo NNNNNNN-DD.
+PARECE_NUMERO = re.compile(r'(?<![\d.-])\d[\d.-]{12,30}\d(?!\d)')
+PEDACO_NUMERO = re.compile(r'(?<![\d.-])\d{7}-\d{2}(?:\.\d{1,4})?(?![\d])')
+BUSCA_POR_PESSOA = _rx(
+    r'\b(?:pelo|por|pela|com o|com a|usando o|usando a) (?:meu |minha |seu |sua |o |a )?(?:nome|cpf|cnpj|oab|razao social|rg)\b',
+    r'\bprocessos? (?:contra|em nome d)', r'\b(?:todos os|quais|meus|os) processos (?:d[aeo]s? |contra |em nome |que eu)',
+    r'\bnome d[ao] (?:parte|reu|autor|empresa|advogad)', r'\b(?:parte|pedaco|comeco|final|inicio) do numero\b',
+    r'\bso (?:tenho|sei|lembro) (?:parte|o comeco|o final|o inicio|os primeiros|os ultimos)')
+MENSAGENS_CONSULTA = {
+    'numero_ausente': ('Para consultar, preciso do número completo do processo, com os 20 dígitos do padrão CNJ '
+                       '(NNNNNNN-DD.AAAA.J.TR.OOOO). Ele aparece na primeira página do processo e nas notificações do '
+                       'tribunal. A consulta não busca por nome, por parte ou por pedaço do número.'),
+    'numero_invalido': ('O número informado está incompleto ou não confere com o padrão do CNJ (20 dígitos, com '
+                        'dígito verificador). Não há busca por pedaço do número: confira o número completo e envie de novo.'),
+    'varios_numeros': 'Há mais de um número de processo. Informe só o número que deseja consultar:',
+    'busca_nao_permitida': ('A consulta processual não busca por nome, CPF, parte ou pedaço do número. Para consultar, '
+                            'informe o número completo do processo, com os 20 dígitos do padrão CNJ '
+                            '(NNNNNNN-DD.AAAA.J.TR.OOOO).'),
+}
+
+
+@dataclass
+class ResultadoConsultaProcessual:
+    permitida: bool               # True só com exatamente um número completo e válido
+    numero: str | None            # os 20 dígitos, quando permitida
+    motivo: str                   # numero_completo, numero_ausente, numero_invalido, varios_numeros, busca_nao_permitida
+    candidatos: list = field(default_factory=list)
+    mensagem: str = ''
+
+
+def _digito_cnj(digitos):
+    s, ano, j, tr, origem = digitos[:7], digitos[9:13], digitos[13], digitos[14:16], digitos[16:]
+    return f'{98 - int(s + ano + j + tr + origem + "00") % 97:02d}'
+
+
+def _formatar_cnj(d):
+    return f'{d[:7]}-{d[7:9]}.{d[9:13]}.{d[13]}.{d[14:16]}.{d[16:]}'
+
+
+def verificar_consulta_processual(texto):
+    """Aplica as regras da consulta processual (REGRAS_CONSULTA_PROCESSUAL) antes de qualquer chamada ao DataJud."""
+    texto = texto or ''
+    validos, invalidos, ocupados = [], [], []
+    for m in NUMERO_CNJ.finditer(texto):
+        ocupados.append(m.span())
+        digitos = _digitos(m.group(0))
+        if digitos[7:9] != _digito_cnj(digitos):
+            invalidos.append(m.group(0).strip())
+        elif digitos not in validos:
+            validos.append(digitos)
+    for padrao, minimo in ((PARECE_NUMERO, 14), (PEDACO_NUMERO, 9)):
+        for m in padrao.finditer(texto):
+            if len(_digitos(m.group(0))) >= minimo and not any(m.start() < f and i < m.end() for i, f in ocupados):
+                invalidos.append(m.group(0))
+                ocupados.append(m.span())
+    if len(validos) == 1:
+        return ResultadoConsultaProcessual(True, validos[0], 'numero_completo')
+    if len(validos) > 1:
+        candidatos = [_formatar_cnj(d) for d in validos]
+        return ResultadoConsultaProcessual(False, None, 'varios_numeros', candidatos,
+                                           MENSAGENS_CONSULTA['varios_numeros'] + ' ' + '; '.join(candidatos) + '.')
+    base = _sem_acento(texto)
+    if BUSCA_POR_PESSOA.search(base) or CPF.search(texto) or CNPJ.search(texto):
+        motivo = 'busca_nao_permitida'
+    else:
+        motivo = 'numero_invalido' if invalidos else 'numero_ausente'
+    return ResultadoConsultaProcessual(False, None, motivo, [], MENSAGENS_CONSULTA[motivo])
 
 
 # --- saída ------------------------------------------------------------------------------------------------------

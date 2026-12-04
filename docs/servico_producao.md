@@ -14,7 +14,7 @@ Este documento explica como o LexIA responde a uma pergunta de cada vez, para o 
 O fluxo está em `src/integracao/servico.py` e repete a v3.6 congelada, que é a v3.5 com a escolha da v3.6 no passo 2:
 
 1. **Busca.** O guardrail de entrada classifica a pergunta, e a busca consulta as 3 bases (3 artigos, 3 decisões e 3 precedentes).
-   - Perguntas fora do escopo, institucionais ou de consulta individual recebem a resposta fixa, sem chamar o modelo.
+   - Perguntas fora do escopo, institucionais ou de consulta individual recebem a resposta fixa, sem chamar o modelo. Desde 2026-12-03, a de consulta individual indica o campo Consulta processual da página ([consulta_processual.md](consulta_processual.md)), que consulta o DataJud só com o número completo do processo.
    - Se as fontes não couberem na janela de contexto, sai um precedente de cada vez, como na v3.3.
 2. **Escolha.** O modelo escolhe até 2 fontes. Esta etapa devolve um JSON, por isso não tem streaming.
    - Sem gatilho, o prompt é o da escolha v3.5, byte a byte.

@@ -1,0 +1,14 @@
+# Dependências do serviço web do LexIA na imagem Docker (Dockerfile), com as versões do .venv em que o serviço foi
+# testado (2026-12-03). O torch entra antes, da versão só CPU (o serviço roda a busca com device='cpu').
+fastapi==0.165.0
+uvicorn==0.55.0
+pydantic==2.14.3
+sentence-transformers==6.3.0
+transformers==5.23.0
+huggingface_hub==2.4.0
+numpy==2.5.4
+psycopg[binary]==3.3.8
+pgvector==0.5.1
+mcp==2.3.0
+anyio==4.16.0
+tiktoken==0.14.0

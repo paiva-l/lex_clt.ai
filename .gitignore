@@ -18,6 +18,7 @@ __pycache__/
 .env.*
 !.env.example
 !.env.pgvector.example
+!.env.servico.example
 
 # Cópia local do repositório de legislação
 /data/raw/legislacao/
