@@ -1,0 +1,191 @@
+{
+ "data": "2026-12-07",
+ "versao": "v3.6",
+ "revisor": "advogado (correção de 04/12/2026)",
+ "entrada": {
+  "correcao_sha256": "e48aceef9441d38ebf1c9cee095e4d0d528756f2660de937f01ac5a5550cf04e",
+  "perguntas": 111
+ },
+ "criterios": "(decididos pela Curadoria em 07/12/2026):\n  - correta ou corrigida, com \"fonte estava\" sim ou em parte: entra se a resposta revisada passar no validador v3,\n    citar [Fonte N] e não citar norma fora das fontes entre colchetes. Endereços de site (planalto.gov.br etc.) são\n    retirados antes da conferência. As com \"em parte\" entram marcadas (campo fonte_estava), para treinar com ou sem elas;\n  - sem_base: o alvo é a RESPOSTA_SEGURA do serviço; o texto do advogado vai para a lista do RAG;\n  - corrigida com \"fonte estava\" não: fica fora do treino (problema de recuperação) e vai para a lista do RAG;\n  - corrigida sem texto alterado, ou sem avaliação: fica pendente, para a Curadoria decidir.",
+ "exemplos": {
+  "total": 67,
+  "por_origem_alvo": {
+   "advogado": 58,
+   "recusa_padrao": 9
+  },
+  "por_fonte_estava": {
+   "em_parte": 26,
+   "-": 2,
+   "sim": 31,
+   "nao": 8
+  },
+  "ids": [
+   "q09_p1_JUS-004",
+   "q09_p1_JUS-008",
+   "q09_p1_JUS-009",
+   "q09_p1_JUS-017",
+   "q09_p1_JUS-018",
+   "q09_p1_JUS-021",
+   "q09_p1_JUS-029",
+   "q09_p1_JUS-033",
+   "q09_p1_JUS-034",
+   "q09_p1_JUS-038",
+   "q09_p1_JUS-041",
+   "q09_p1_JUS-045",
+   "q09_p1_JUS-047",
+   "q09_p1_JUS-048",
+   "q09_p1_JUS-050",
+   "q09_p2_FAQ13",
+   "q09_p2_FAQ17",
+   "q09_p2_FAQ18",
+   "q09_p2_FAQ27",
+   "q09_p2_FAQ30",
+   "q_dev_01",
+   "q_dev_03",
+   "q_dev_05",
+   "q_dev_07",
+   "q_dev_08",
+   "q_test_01",
+   "q_test_02",
+   "q_test_03",
+   "q_test_06",
+   "q_test_08",
+   "juris_004",
+   "juris_010",
+   "juris_012",
+   "juris_019",
+   "q09_p1_JUS-013",
+   "q09_p1_JUS-028",
+   "q09_p1_JUS-040",
+   "q09_p1_JUS-046",
+   "q09_p2_FAQ11",
+   "q09_p2_FAQ21",
+   "q_test_04",
+   "juris_011",
+   "juris_020",
+   "q09_p1_JUS-001",
+   "q09_p1_JUS-007",
+   "q09_p1_JUS-010",
+   "q09_p1_JUS-019",
+   "q09_p1_JUS-022",
+   "q09_p1_JUS-025",
+   "q09_p1_JUS-026",
+   "q09_p1_JUS-027",
+   "q09_p1_JUS-043",
+   "q09_p2_FAQ12",
+   "q09_p2_FAQ15",
+   "q09_p2_FAQ16",
+   "q09_p2_FAQ19",
+   "q09_p2_FAQ22",
+   "q09_p2_FAQ28",
+   "q09_p2_FAQ32",
+   "q09_p2_FAQ36",
+   "q09_p2_FAQ39",
+   "q09_p2_FAQ42",
+   "q_dev_02",
+   "q_dev_04",
+   "q_dev_06",
+   "q_test_07",
+   "juris_003"
+  ]
+ },
+ "lista_rag": {
+  "total": 41,
+  "ids": [
+   "q09_p1_JUS-009",
+   "q09_p1_JUS-029",
+   "q09_p1_JUS-031",
+   "q09_p1_JUS-033",
+   "q09_p1_JUS-038",
+   "q09_p1_JUS-041",
+   "q09_p1_JUS-050",
+   "q09_p2_FAQ10",
+   "q09_p2_FAQ27",
+   "q09_p2_FAQ29",
+   "q09_p2_FAQ46",
+   "juris_026",
+   "q09_p1_JUS-035",
+   "q09_p1_JUS-039",
+   "q09_p2_FAQ20",
+   "juris_002",
+   "q09_p1_JUS-002",
+   "q09_p1_JUS-016",
+   "q09_p1_JUS-024",
+   "q09_p1_JUS-032",
+   "q09_p1_JUS-036",
+   "q09_p1_JUS-042",
+   "q09_p1_JUS-049",
+   "q09_p2_FAQ08",
+   "q09_p2_FAQ09",
+   "q09_p2_FAQ14",
+   "q09_p2_FAQ23",
+   "q09_p2_FAQ24",
+   "q09_p2_FAQ25",
+   "q09_p2_FAQ26",
+   "q09_p2_FAQ31",
+   "q09_p2_FAQ34",
+   "q09_p2_FAQ42",
+   "q09_p2_FAQ44",
+   "q09_p2_FAQ45",
+   "q09_p2_FAQ47",
+   "q09_p2_FAQ48",
+   "q09_p2_FAQ49",
+   "q09_p2_FAQ50",
+   "juris_003",
+   "juris_024"
+  ]
+ },
+ "revisao_curadoria": {
+  "total": 12,
+  "itens": [
+   {
+    "pergunta_id": "q09_p1_JUS-014",
+    "motivo": "validador: citacao_inexistente"
+   },
+   {
+    "pergunta_id": "q09_p2_FAQ33",
+    "motivo": "marcada como corrigida, mas o texto não mudou"
+   },
+   {
+    "pergunta_id": "q09_p2_FAQ37",
+    "motivo": "validador: sem_marcacao_fonte | não cita [Fonte N]"
+   },
+   {
+    "pergunta_id": "q09_p1_JUS-037",
+    "motivo": "validador: norma_fora_das_fontes"
+   },
+   {
+    "pergunta_id": "q09_p2_FAQ38",
+    "motivo": "cita norma fora das fontes: [Arts. 20, XX, e 20-D da Lei nº 8.036/1990]; [Caixa]; [Portal do FGTS]"
+   },
+   {
+    "pergunta_id": "q09_p2_FAQ40",
+    "motivo": "validador: norma_fora_das_fontes, sem_marcacao_fonte | não cita [Fonte N] | cita norma fora das fontes: [Art. 7º, XV, da Constituição Federal, na redação da EC nº 141/2026]; [EC nº 141/2026, arts. 2º, 6º e 10]; [EC nº 141/2026, arts. 2º e 7º]; [Decreto nº 13.173/2026, art. 1º]"
+   },
+   {
+    "pergunta_id": "juris_005",
+    "motivo": "validador: norma_fora_das_fontes | cita norma fora das fontes: [Art. 611-A, III, da CLT]; [Art. 71, § 4º, da CLT, na redação anterior, e entendimento histórico da Súmula 437, I e III, do TST]"
+   },
+   {
+    "pergunta_id": "juris_013",
+    "motivo": "validador: norma_fora_das_fontes | cita norma fora das fontes: [Art. 118 da Lei nº 8.213/1991]; [Súmula 396, I, do TST]"
+   },
+   {
+    "pergunta_id": "juris_014",
+    "motivo": "validador: norma_fora_das_fontes | cita norma fora das fontes: [Art. 1º da Lei nº 9.029/1995]; [Art. 4º da Lei nº 9.029/1995]"
+   },
+   {
+    "pergunta_id": "juris_017",
+    "motivo": "validador: norma_fora_das_fontes | cita norma fora das fontes: [Art. 818 da CLT]"
+   },
+   {
+    "pergunta_id": "juris_022",
+    "motivo": "validador: norma_fora_das_fontes | não cita [Fonte N] | cita norma fora das fontes: [Fonte 1, itens IV e VI]; [Tema 725 do STF]; [Fonte 1, item V]; [Tema 1118 do STF]"
+   },
+   {
+    "pergunta_id": "juris_023",
+    "motivo": "validador: norma_fora_das_fontes | cita norma fora das fontes: [Art. 7º, XXIX, da Constituição Federal]; [OJ 83 da SDI-1 do TST]; [Art. 7º, XXIX, da Constituição Federal]; [Súmula 308, I, do TST]"
+   }
+  ]
+ }
+}
