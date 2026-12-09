@@ -149,3 +149,6 @@ Desktop.ini
 /notebooks/01_legislacao/data/
 # Registro técnico do serviço web (scripts/servir_lexia.py)
 /logs/
+
+# Testes da página (npm)
+node_modules/

@@ -1,0 +1,13 @@
+{
+  "name": "lex-clt-ai-web",
+  "private": true,
+  "description": "Testes da página do LexIA (src/integracao/web/) com Vitest e jsdom. A página não usa npm; isto é só para os testes.",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "jsdom": "^25.0.1",
+    "vitest": "^3.2.4"
+  }
+}

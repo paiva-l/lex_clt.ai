@@ -203,6 +203,25 @@ Estimativas de resultado, cálculos de prazos e recomendações de estratégia j
 
 As instruções de instalação e execução serão adicionadas conforme os componentes forem implementados e validados.
 
+### Testes da página (Vitest)
+
+A página do LexIA (`src/integracao/web/`) não usa npm: o JavaScript fica dentro do HTML. Os testes em `tests/web/`
+abrem a própria página num navegador simulado (jsdom), com o servidor falso, e conferem:
+
+- o aviso fixo de que o app não substitui um advogado, nas duas páginas;
+- a leitura da resposta em streaming: texto em pedaços, evento partido entre dois pedaços da rede, `descartar`,
+  `final` com as fontes, `erro` e recusa do servidor, sem interpretar HTML vindo do modelo;
+- a consulta processual só com o número CNJ completo: com dois números, com número incompleto ou com a consulta
+  indisponível, a página não chama o DataJud.
+
+```bash
+npm install
+npm test
+```
+
+Precisa do Node 18 ou mais novo. No GitHub, os testes rodam sozinhos quando a página ou os testes mudam
+(`.github/workflows/testes-web.yml`).
+
 ## Contribuições
 
 Sugestões de melhoria, relatos de problemas e contribuições técnicas ou de acessibilidade são bem-vindos por meio de issues.

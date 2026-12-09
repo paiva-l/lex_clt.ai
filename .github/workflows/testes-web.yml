@@ -1,0 +1,22 @@
+name: Testes da página
+
+on:
+  push:
+    branches: [main]
+    paths: ['src/integracao/web/**', 'tests/web/**', 'package.json', 'package-lock.json', 'vitest.config.js',
+            '.github/workflows/testes-web.yml']
+  pull_request:
+    paths: ['src/integracao/web/**', 'tests/web/**', 'package.json', 'package-lock.json', 'vitest.config.js',
+            '.github/workflows/testes-web.yml']
+
+jobs:
+  vitest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm test

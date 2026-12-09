@@ -1,0 +1,74 @@
+// Abre uma página de src/integracao/web/ num navegador simulado (jsdom), com o script da própria página rodando,
+// e um servidor falso no lugar do fetch. Assim os testes usam o HTML servido, sem copiar nem alterar o JavaScript.
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { JSDOM } from 'jsdom';
+
+const WEB = fileURLToPath(new URL('../../src/integracao/web/', import.meta.url));
+
+// Corpo de resposta que entrega os pedaços (strings) um por vez, como o streaming do servidor.
+export function corpoEmPedacos(pedacos) {
+  const cod = new TextEncoder();
+  let i = 0;
+  return {
+    getReader: () => ({
+      read: async () => (i < pedacos.length ? { value: cod.encode(pedacos[i++]), done: false } : { done: true }),
+    }),
+  };
+}
+
+// Um evento SSE no formato do servidor (src/integracao/api.py): `data: {json}` seguido de linha em branco.
+export const sse = ev => `data: ${JSON.stringify(ev)}\n\n`;
+
+export function respostaJson(dados, status = 200) {
+  return { ok: status < 400, status, json: async () => dados };
+}
+
+/**
+ * rotas: { '/saude': () => resposta, '/api/perguntar': (opcoes) => resposta, ... }
+ * Devolve { window, document, chamadas }, com `chamadas` = lista das URLs pedidas.
+ */
+export function abrirPagina(arquivo, rotas = {}) {
+  const html = readFileSync(WEB + arquivo, 'utf8');
+  const chamadas = [];
+  const padrao = {
+    '/saude': () => respostaJson({ versao: 'teste', consulta_processual: true }),
+  };
+  const dom = new JSDOM(html, {
+    runScripts: 'dangerously',
+    url: 'http://localhost/',
+    beforeParse(window) {
+      window.fetch = async (url, opcoes) => {
+        chamadas.push(url);
+        const rota = rotas[url] || padrao[url];
+        if (!rota) throw new Error(`rota não simulada: ${url}`);
+        return rota(opcoes);
+      };
+      window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
+      window.Element.prototype.scrollIntoView = () => {};
+      window.TextDecoder = TextDecoder;
+      window.TextEncoder = TextEncoder;
+    },
+  });
+  return { window: dom.window, document: dom.window.document, chamadas };
+}
+
+// Escreve no campo e envia o formulário, como a pessoa faria.
+export function enviar(window, texto) {
+  const doc = window.document;
+  const campo = doc.getElementById('input');
+  campo.value = texto;
+  campo.dispatchEvent(new window.Event('input'));
+  doc.getElementById('composer').dispatchEvent(new window.Event('submit', { cancelable: true }));
+}
+
+// Espera até a condição ser verdadeira (o script da página é assíncrono).
+export async function esperar(condicao, limiteMs = 2000) {
+  const inicio = Date.now();
+  for (;;) {
+    const r = condicao();
+    if (r) return r;
+    if (Date.now() - inicio > limiteMs) throw new Error('tempo esgotado esperando a página');
+    await new Promise(ok => setTimeout(ok, 5));
+  }
+}
