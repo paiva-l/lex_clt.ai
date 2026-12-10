@@ -16,6 +16,7 @@ Consulta processual (campo próprio, decisão da usuária em 2026-12-03) — ver
      incompleto ou digitado errado não passa.
   2. Sem o número completo, pede o número e não chama o DataJud.
   3. Não existe busca por nome, por parte ou por pedaço do número.
+  4. Só processos da Justiça do Trabalho (2026-12-09): número de outro ramo é recusado sem chamar o DataJud.
 
 Saída — confere a resposta contra as fontes entregues:
   citacao_inexistente     [Fonte N] fora das fontes entregues
@@ -185,6 +186,8 @@ REGRAS_CONSULTA_PROCESSUAL = (
     'incompleto ou digitado errado não passa.',
     'Sem o número completo, pede o número e não chama o DataJud.',
     'Não existe busca por nome, por parte ou por pedaço do número.',
+    'Só processos da Justiça do Trabalho (segmento J = 5 do número: TST e TRT1 a TRT24); os de outro ramo não são '
+    'consultados.',
 )
 NUMERO_CNJ = re.compile(r'(?<![\d.-])\d{7}[-.\s]?\d{2}[-.\s]?\d{4}[-.\s]?\d[-.\s]?\d{2}[-.\s]?\d{4}(?!\d)')
 # Parece um número de processo, mas não tem o formato completo: muitos dígitos, ou o começo NNNNNNN-DD.
@@ -205,14 +208,23 @@ MENSAGENS_CONSULTA = {
     'busca_nao_permitida': ('A consulta processual não busca por nome, CPF, parte ou pedaço do número. Para consultar, '
                             'informe o número completo do processo, com os 20 dígitos do padrão CNJ '
                             '(NNNNNNN-DD.AAAA.J.TR.OOOO).'),
+    'fora_da_justica_do_trabalho': ('A consulta processual do LexIA só abrange processos da Justiça do Trabalho. Pelo '
+                                    'número, este processo é de outro ramo da Justiça (por exemplo, a Justiça Estadual '
+                                    'ou a Federal). Consulte o andamento no site do tribunal correspondente.'),
 }
+
+
+def da_justica_do_trabalho(digitos):
+    """Segmento J.TR do número CNJ: J = 5 (Justiça do Trabalho) e TR = 00 (TST) a 24 (TRT24)."""
+    return digitos[13] == '5' and int(digitos[14:16]) <= 24
 
 
 @dataclass
 class ResultadoConsultaProcessual:
     permitida: bool               # True só com exatamente um número completo e válido
     numero: str | None            # os 20 dígitos, quando permitida
-    motivo: str                   # numero_completo, numero_ausente, numero_invalido, varios_numeros, busca_nao_permitida
+    motivo: str                   # numero_completo, numero_ausente, numero_invalido, varios_numeros, busca_nao_permitida,
+                                  # fora_da_justica_do_trabalho
     candidatos: list = field(default_factory=list)
     mensagem: str = ''
 
@@ -243,6 +255,9 @@ def verificar_consulta_processual(texto):
                 invalidos.append(m.group(0))
                 ocupados.append(m.span())
     if len(validos) == 1:
+        if not da_justica_do_trabalho(validos[0]):
+            return ResultadoConsultaProcessual(False, None, 'fora_da_justica_do_trabalho', [],
+                                               MENSAGENS_CONSULTA['fora_da_justica_do_trabalho'])
         return ResultadoConsultaProcessual(True, validos[0], 'numero_completo')
     if len(validos) > 1:
         candidatos = [_formatar_cnj(d) for d in validos]

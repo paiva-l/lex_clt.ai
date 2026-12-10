@@ -62,6 +62,8 @@ MENSAGENS = {
                             'dados como classe, assuntos, vara e data de ajuizamento?'),
     'ramo_nao_coberto': ('O número indica um ramo da Justiça que o DataJud não cobre (por exemplo, o STF). Consulte '
                          'o andamento no site do próprio tribunal.'),
+    'processo_sigiloso': ('Este processo tem restrição de sigilo, então o LexIA não mostra os dados dele. Para '
+                          'acompanhar, fale com o advogado que acompanha a ação ou consulte o tribunal.'),
     'dado_nao_disponivel': ('O DataJud informa classe, assuntos, órgão julgador, datas e movimentações do processo. '
                             'Ele não traz {itens}. Para isso, fale com o advogado do processo, a Defensoria Pública '
                             'ou o sindicato, ou consulte os autos no site do tribunal.'),
@@ -264,8 +266,6 @@ def selecionar(intencao, processos):
     limitacoes = []
     if any((p.get('total_movimentos') or 0) > len(p.get('movimentos') or []) for p in processos):
         limitacoes.append(f'O servidor devolve no máximo {MAX_MOVIMENTOS} movimentações por registro (as mais recentes).')
-    if any(p.get('nivel_sigilo') for p in processos):
-        limitacoes.append('O processo tem nível de sigilo maior que zero; parte dos dados pode não estar no DataJud.')
     registros = [_registro(p) for p in processos]
     tipo = intencao['tipo']
     itens, sem_data = _movimentacoes(processos)
@@ -351,6 +351,8 @@ class AgenteConsultaProcessual:
 
         verificacao = g.verificar_consulta_processual(pergunta)      # 2. regras da consulta processual
         if not verificacao.permitida:
+            if verificacao.motivo == 'fora_da_justica_do_trabalho':     # regra 4: outro ramo, sem chamar o DataJud
+                return encerrar('fora_do_alcance', verificacao.motivo, verificacao.mensagem)
             mensagem = verificacao.mensagem
             if intencao['tipo'] == 'indefinida':
                 mensagem += ' E diga o que quer saber: a última movimentação, a lista de movimentações ou dados do processo.'
@@ -388,6 +390,10 @@ class AgenteConsultaProcessual:
             objeto['limitacoes'] = ['Um processo pode faltar no DataJud por ser recente, por estar em segredo de '
                                     'justiça ou porque o tribunal ainda não enviou os dados ao CNJ.']
             return encerrar('sem_resultados')
+        if any(p.get('nivel_sigilo') for p in processos):
+            # Processo com sigilo (2026-12-09): nenhum dado dele é mostrado nem explicado, só o motivo.
+            registro['selecao'] = 'Processo com nível de sigilo maior que zero: dados não exibidos.'
+            return encerrar('fora_do_alcance', 'processo_sigiloso')
 
         # 4. selecionar a evidência
         status, evidencia, selecao, limitacoes = selecionar(intencao, processos)

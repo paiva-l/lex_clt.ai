@@ -28,6 +28,10 @@ def numero(sequencial='0001234', ano='2024', j='5', tr='02', origem='0001'):
 
 NUM = numero()                                  # TRT-2
 NUM_STF = numero(j='1', tr='00', origem='0000')
+NUM_TJSP = numero(j='8', tr='26', origem='0100')           # Justiça Estadual
+NUM_TRF3 = numero(j='4', tr='03', origem='6100')           # Justiça Federal
+NUM_TST = numero(j='5', tr='00', origem='0000')
+NUM_TRT24 = numero(j='5', tr='24', origem='0001')
 
 
 def mov(data, nome, codigo=1):
@@ -105,10 +109,19 @@ class TestGuardrailConsultaProcessual(unittest.TestCase):
         return g.verificar_consulta_processual(texto)
 
     def test_regras_documentadas(self):
-        self.assertEqual(len(g.REGRAS_CONSULTA_PROCESSUAL), 3)
+        self.assertEqual(len(g.REGRAS_CONSULTA_PROCESSUAL), 4)
         self.assertIn('20 dígitos', g.REGRAS_CONSULTA_PROCESSUAL[0])
         self.assertIn('não chama o DataJud', g.REGRAS_CONSULTA_PROCESSUAL[1])
         self.assertIn('por nome, por parte ou por pedaço do número', g.REGRAS_CONSULTA_PROCESSUAL[2])
+        self.assertIn('Justiça do Trabalho', g.REGRAS_CONSULTA_PROCESSUAL[3])
+
+    def test_regra_4_so_justica_do_trabalho(self):
+        for num in (NUM_TST, NUM, NUM_TRT24):
+            self.assertEqual(self.verificar(f'processo {num}').motivo, 'numero_completo', num)
+        for num in (NUM_TJSP, NUM_TRF3, NUM_STF, numero(j='5', tr='25')):
+            r = self.verificar(f'processo {num}')
+            self.assertEqual((r.permitida, r.numero, r.motivo), (False, None, 'fora_da_justica_do_trabalho'), num)
+            self.assertIn('só abrange processos da Justiça do Trabalho', r.mensagem)
 
     def test_regra_1_so_numero_completo_e_valido(self):
         digitos = NUM.replace('-', '').replace('.', '')
@@ -239,9 +252,29 @@ class TestAgente(unittest.TestCase):
         obj = agente(chamador).consultar(f'Quem é o advogado no processo {NUM}?')
         self.assertEqual((obj['status'], obj['orientacao']['motivo']), ('fora_do_alcance', 'dado_nao_disponivel'))
         self.assertIn('os advogados', obj['orientacao']['mensagem'])
-        obj = agente(chamador).consultar(f'última movimentação do {NUM_STF}')
-        self.assertEqual(obj['orientacao']['motivo'], 'ramo_nao_coberto')
+        for num in (NUM_STF, NUM_TJSP, NUM_TRF3):
+            obj = agente(chamador).consultar(f'última movimentação do {num}')
+            self.assertEqual((obj['status'], obj['orientacao']['motivo']), ('fora_do_alcance', 'fora_da_justica_do_trabalho'))
+            self.assertEqual(rp.texto_fixo(obj), g.MENSAGENS_CONSULTA['fora_da_justica_do_trabalho'])
         self.assertEqual(chamador.chamadas, [])
+
+    def test_processo_com_sigilo_nao_mostra_dados(self):
+        registros = []
+        p = processo(nivel_sigilo=1, movimentos=[mov('2026-11-25T10:00:00Z', 'Juntada de petição')])
+        obj = agente(ChamadorFalso([p])).consultar(f'última movimentação de {NUM}')
+        self.assertEqual((obj['status'], obj['orientacao']['motivo']), ('fora_do_alcance', 'processo_sigiloso'))
+        self.assertIsNone(obj['evidencia'])
+        self.assertEqual(obj['registro']['status_chamada'], 'sucesso')
+        texto = rp.responder('p', obj, cliente=object())['texto']      # texto fixo, sem LLM
+        self.assertEqual(texto, ag.MENSAGENS['processo_sigiloso'])
+        self.assertNotIn('Juntada', texto)
+        s = ServicoConsultaProcessual(agente(ChamadorFalso([p])), registrar=registros.append)
+        r = s.consultar(NUM, 'listar_movimentacoes')
+        self.assertEqual(r['status'], 'fora_do_alcance')
+        self.assertNotIn('Juntada', json.dumps(r, ensure_ascii=False) + json.dumps(registros, ensure_ascii=False))
+        # sigilo em só um dos graus também bloqueia
+        obj = agente(ChamadorFalso([processo('G1'), processo('G2', nivel_sigilo=5)])).consultar(f'Quais os dados do meu processo {NUM}?')
+        self.assertEqual(obj['orientacao']['motivo'], 'processo_sigiloso')
 
     def test_classificador_llm_so_quando_regras_nao_decidem(self):
         pedidos = []
@@ -367,6 +400,10 @@ class TestCampoConsultaProcessual(unittest.TestCase):
             self.assertEqual(chamador.chamadas, [], numero_digitado)
         with self.assertRaises(ValueError):
             self.servico()[0].consultar(NUM, 'partes')
+        s, chamador = self.servico([processo()])
+        r = s.consultar(NUM_TJSP, 'ultima_movimentacao')
+        self.assertEqual((r['status'], chamador.chamadas), ('fora_do_alcance', []))
+        self.assertIn('Justiça do Trabalho', r['texto'])
 
     def test_rota_da_api(self):
         from fastapi.testclient import TestClient

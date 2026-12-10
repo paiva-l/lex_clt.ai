@@ -11,6 +11,9 @@ Decisão da usuária (2026-12-03), em `src/integracao/guardrails.py` (`REGRAS_CO
 1. Só consulta com o número completo: os 20 dígitos do padrão CNJ e o dígito verificador correto. Um número incompleto ou digitado errado não passa.
 2. Sem o número completo, pede o número e não chama o DataJud.
 3. Não existe busca por nome, por parte ou por pedaço do número.
+4. Só processos da Justiça do Trabalho (2026-12-09): o segmento J do número tem de ser 5 (TST e TRT1 a TRT24). Um número de outro ramo (Justiça Estadual, Federal, Eleitoral, Militar, STF, STJ) é recusado sem chamar o DataJud.
+
+Processo com sigilo (2026-12-09): se o DataJud devolve o processo com nível de sigilo maior que zero, em qualquer grau, nenhum dado dele é mostrado nem explicado. A pessoa recebe só a orientação de falar com o advogado ou consultar o tribunal (ora_do_alcance, motivo processo_sigiloso).
 
 Os motivos de recusa são `numero_ausente`, `numero_invalido` (incompleto, pedaço do número ou dígito errado), `varios_numeros` e `busca_nao_permitida` (pedido por nome, CPF, CNPJ, OAB, parte ou empresa).
 
@@ -31,7 +34,7 @@ Os motivos de recusa são `numero_ausente`, `numero_invalido` (incompleto, peda�
 | `sem_resultados` | A ferramenta respondeu, sem registro para o número |
 | `falha_ferramenta` | Servidor MCP ou DataJud falhou. O registro guarda `motivo_falha`: `limite` (HTTP 429 depois das novas tentativas; a tela pede para esperar cerca de 1 minuto), `chave` (HTTP 401/403) ou `indisponivel` (demais falhas). Fora do limite, a tela mostra a mensagem geral de falha |
 | `esclarecimento` | Falta o número, o número não confere, há mais de um número ou o pedido não está claro |
-| `fora_do_alcance` | O DataJud não tem o dado, ou o número é de um ramo que ele não cobre (STF) |
+| `fora_do_alcance` | O DataJud não tem o dado, o número não é da Justiça do Trabalho (`fora_da_justica_do_trabalho`) ou o processo tem sigilo (`processo_sigiloso`) |
 
 ## Objeto entregue ao agente de resposta
 
