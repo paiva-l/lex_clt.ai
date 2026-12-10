@@ -186,7 +186,8 @@ def avaliar(pedido, texto, info):
     if problemas:
         return 'tecnico', problemas, None
     saida = ger.revisar(pedido, texto)
-    bloqueantes = sorted({a['codigo'] for a in saida.alertas if a['codigo'] in g.BLOQUEANTES_V3})
+    codigos = g.BLOQUEANTES_V3 | (g.BLOQUEANTES_NLI if ger.NLI['bloqueia'] else set())
+    bloqueantes = sorted({a['codigo'] for a in saida.alertas if a['codigo'] in codigos})
     return ('guardrail' if bloqueantes else None), bloqueantes, saida
 
 
@@ -277,6 +278,8 @@ class Servico:
         yield dict(tipo='etapa', etapa='busca', mensagem=MENSAGENS['busca'])
         pedido = self.montar(pergunta, hoje)
         reg['acao'] = pedido['acao']
+        if pedido.get('cache_semantico') is not None:       # só com o cache semântico ligado
+            reg['cache_semantico'] = {k: pedido['cache_semantico'].get(k) for k in ('acerto', 'similaridade')}
         if not pedido['precisa_llm']:
             yield final(pedido['resposta_fixa'], 'fixa', [])
             return
@@ -306,6 +309,8 @@ class Servico:
         motivo, codigos, saida = ('tecnico', [erro], None) if erro else avaliar(efetivo, texto, info)
         reg['etapas'].append(dict(etapa='redacao', modelo=self.principal.modelo, motivo=motivo, codigos=codigos,
                                   **uso_prompt(efetivo['mensagens'], info)))
+        if ger.NLI['checagem'] is not None and saida is not None:      # no modo avisar, os alertas NLI só ficam no registro
+            reg['etapas'][-1]['alertas_nli'] = sorted(a['codigo'] for a in saida.alertas if a['codigo'] in g.BLOQUEANTES_NLI)
         if motivo is None:
             yield final(saida.resposta_final, 'aprovada', efetivo['fontes'], self.principal.modelo)
             return

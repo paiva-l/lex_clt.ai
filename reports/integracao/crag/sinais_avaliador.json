@@ -1,0 +1,106 @@
+{
+ "data": "2026-12-09",
+ "perguntas": 111,
+ "por_avaliacao": {
+  "em_parte": 33,
+  "": 2,
+  "sim": 36,
+  "nao": 40
+ },
+ "auc": {
+  "reranker": {
+   "todas": {
+    "nao_x_sim": 0.906,
+    "nao_ou_em_parte_x_sim": 0.89
+   },
+   "metade_0": {
+    "nao_x_sim": 0.867,
+    "nao_ou_em_parte_x_sim": 0.851
+   },
+   "metade_1": {
+    "nao_x_sim": 0.95,
+    "nao_ou_em_parte_x_sim": 0.927
+   }
+  },
+  "concordancia": {
+   "todas": {
+    "nao_x_sim": 0.758,
+    "nao_ou_em_parte_x_sim": 0.699
+   },
+   "metade_0": {
+    "nao_x_sim": 0.823,
+    "nao_ou_em_parte_x_sim": 0.796
+   },
+   "metade_1": {
+    "nao_x_sim": 0.728,
+    "nao_ou_em_parte_x_sim": 0.628
+   }
+  },
+  "consenso": {
+   "todas": {
+    "nao_x_sim": 0.354,
+    "nao_ou_em_parte_x_sim": 0.398
+   },
+   "metade_0": {
+    "nao_x_sim": 0.379,
+    "nao_ou_em_parte_x_sim": 0.418
+   },
+   "metade_1": {
+    "nao_x_sim": 0.352,
+    "nao_ou_em_parte_x_sim": 0.39
+   }
+  },
+  "consenso_2_ou_mais": {
+   "todas": {
+    "nao_x_sim": 0.364,
+    "nao_ou_em_parte_x_sim": 0.419
+   },
+   "metade_0": {
+    "nao_x_sim": 0.386,
+    "nao_ou_em_parte_x_sim": 0.423
+   },
+   "metade_1": {
+    "nao_x_sim": 0.362,
+    "nao_ou_em_parte_x_sim": 0.428
+   }
+  },
+  "reranker_legislacao": {
+   "todas": {
+    "nao_x_sim": 0.873,
+    "nao_ou_em_parte_x_sim": 0.833
+   },
+   "metade_0": {
+    "nao_x_sim": 0.839,
+    "nao_ou_em_parte_x_sim": 0.808
+   },
+   "metade_1": {
+    "nao_x_sim": 0.892,
+    "nao_ou_em_parte_x_sim": 0.847
+   }
+  },
+  "concordancia_legislacao": {
+   "todas": {
+    "nao_x_sim": 0.623,
+    "nao_ou_em_parte_x_sim": 0.61
+   },
+   "metade_0": {
+    "nao_x_sim": 0.708,
+    "nao_ou_em_parte_x_sim": 0.711
+   },
+   "metade_1": {
+    "nao_x_sim": 0.578,
+    "nao_ou_em_parte_x_sim": 0.534
+   }
+  }
+ },
+ "normas_perdidas": 61,
+ "perdidas_citadas": 17,
+ "perdidas_na_ordem_do_consenso": {
+  "ate_1": 5,
+  "ate_3": 9,
+  "ate_6": 11,
+  "ate_10": 13,
+  "ate_20": 15
+ },
+ "normas_citadas_por_pergunta_mediana": 7
+}

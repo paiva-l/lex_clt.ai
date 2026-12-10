@@ -1,0 +1,27 @@
+{
+ "data": "2026-12-09",
+ "perguntas": 63,
+ "normas_perdidas": 61,
+ "perdidas_citadas_explicitamente": 29,
+ "perdidas_citadas_so_por_remissao": 1,
+ "perdidas_por_classe": {
+  "fora_do_reranker": {
+   "total": 30,
+   "citadas": 13
+  },
+  "fora_da_busca": {
+   "total": 23,
+   "citadas": 11
+  },
+  "cortada_na_cota": {
+   "total": 8,
+   "citadas": 6
+  }
+ },
+ "perguntas_com_alguma_perdida_recuperavel": 26,
+ "normas_citadas_por_pergunta": {
+  "mediana": 65,
+  "maximo": 152
+ },
+ "entregues_que_tambem_sao_citadas": 62
+}

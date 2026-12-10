@@ -1,0 +1,73 @@
+{
+ "data": "2026-12-09",
+ "perguntas": 2,
+ "v3_6_reproduzida": "2/2",
+ "todas": {
+  "v3_6": {
+   "gabarito_entregue": "2/3",
+   "aprovadas_mantidas": "4/4",
+   "perguntas_com_alguma_norma_do_gabarito": 1,
+   "fontes_entregues_media": 9.0
+  },
+  "leg5": {
+   "gabarito_entregue": "2/3",
+   "aprovadas_mantidas": "4/4",
+   "perguntas_com_alguma_norma_do_gabarito": 1,
+   "fontes_entregues_media": 9.5
+  },
+  "leg6": {
+   "gabarito_entregue": "2/3",
+   "aprovadas_mantidas": "4/4",
+   "perguntas_com_alguma_norma_do_gabarito": 1,
+   "fontes_entregues_media": 10.5
+  },
+  "perguntas": 2,
+  "perguntas_com_gabarito": 2
+ },
+ "por_tipo": {
+  "direito": {
+   "v3_6": {
+    "gabarito_entregue": "0/1",
+    "aprovadas_mantidas": "2/2",
+    "perguntas_com_alguma_norma_do_gabarito": 0,
+    "fontes_entregues_media": 9.0
+   },
+   "leg5": {
+    "gabarito_entregue": "0/1",
+    "aprovadas_mantidas": "2/2",
+    "perguntas_com_alguma_norma_do_gabarito": 0,
+    "fontes_entregues_media": 9.0
+   },
+   "leg6": {
+    "gabarito_entregue": "0/1",
+    "aprovadas_mantidas": "2/2",
+    "perguntas_com_alguma_norma_do_gabarito": 0,
+    "fontes_entregues_media": 10.0
+   },
+   "perguntas": 1,
+   "perguntas_com_gabarito": 1
+  },
+  "processo": {
+   "v3_6": {
+    "gabarito_entregue": "2/2",
+    "aprovadas_mantidas": "2/2",
+    "perguntas_com_alguma_norma_do_gabarito": 1,
+    "fontes_entregues_media": 9.0
+   },
+   "leg5": {
+    "gabarito_entregue": "2/2",
+    "aprovadas_mantidas": "2/2",
+    "perguntas_com_alguma_norma_do_gabarito": 1,
+    "fontes_entregues_media": 10.0
+   },
+   "leg6": {
+    "gabarito_entregue": "2/2",
+    "aprovadas_mantidas": "2/2",
+    "perguntas_com_alguma_norma_do_gabarito": 1,
+    "fontes_entregues_media": 11.0
+   },
+   "perguntas": 1,
+   "perguntas_com_gabarito": 1
+  }
+ }
+}

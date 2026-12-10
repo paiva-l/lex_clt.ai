@@ -1,0 +1,130 @@
+{
+ "data": "2026-12-10",
+ "perguntas_reais": 231,
+ "fidelidade": {
+  "mesmo_pedido": true,
+  "acerto": true,
+  "segundos_rag": 43.4,
+  "segundos_cache": 0.17
+ },
+ "parafrases": {
+  "pares": 10,
+  "similaridade": [
+   0.8151,
+   0.8795,
+   0.8811,
+   0.8991,
+   0.9352,
+   0.9408,
+   0.9435,
+   0.9845,
+   0.9848,
+   0.987
+  ],
+  "mesma_assinatura": 8,
+  "fontes_iguais_media": 0.553,
+  "acertariam": {
+   "0.85": 8,
+   "0.88": 7,
+   "0.9": 5,
+   "0.92": 5,
+   "0.94": 4,
+   "0.95": 3,
+   "0.96": 3,
+   "0.97": 3,
+   "0.98": 3
+  }
+ },
+ "armadilhas": {
+  "pares": 8,
+  "similaridade": [
+   0.7393,
+   0.8367,
+   0.8367,
+   0.8427,
+   0.8566,
+   0.8826,
+   0.9298,
+   0.9776
+  ],
+  "barradas_pela_assinatura": 7,
+  "fontes_iguais_media": 0.246,
+  "acertariam": {
+   "0.85": 0,
+   "0.88": 0,
+   "0.9": 0,
+   "0.92": 0,
+   "0.94": 0,
+   "0.95": 0,
+   "0.96": 0,
+   "0.97": 0,
+   "0.98": 0
+  }
+ },
+ "acertos_nas_perguntas_reais": {
+  "0.85": {
+   "so_similaridade": 25,
+   "com_assinatura": 20
+  },
+  "0.88": {
+   "so_similaridade": 20,
+   "com_assinatura": 16
+  },
+  "0.9": {
+   "so_similaridade": 13,
+   "com_assinatura": 12
+  },
+  "0.92": {
+   "so_similaridade": 12,
+   "com_assinatura": 10
+  },
+  "0.94": {
+   "so_similaridade": 8,
+   "com_assinatura": 8
+  },
+  "0.95": {
+   "so_similaridade": 4,
+   "com_assinatura": 4
+  },
+  "0.96": {
+   "so_similaridade": 4,
+   "com_assinatura": 4
+  },
+  "0.97": {
+   "so_similaridade": 3,
+   "com_assinatura": 3
+  },
+  "0.98": {
+   "so_similaridade": 3,
+   "com_assinatura": 3
+  }
+ },
+ "pares_reais_acima_de_0_85": {
+  "0.85": {
+   "pares": 23,
+   "fontes_iguais_media": 0.457
+  },
+  "0.9": {
+   "pares": 14,
+   "fontes_iguais_media": 0.496
+  },
+  "0.95": {
+   "pares": 4,
+   "fontes_iguais_media": 0.596
+  }
+ },
+ "pares_reais_acima_de_0_85_sem_assinatura": {
+  "0.85": {
+   "pares": 33,
+   "fontes_iguais_media": 0.406
+  },
+  "0.9": {
+   "pares": 16,
+   "fontes_iguais_media": 0.45
+  },
+  "0.95": {
+   "pares": 4,
+   "fontes_iguais_media": 0.596
+  }
+ }
+}

@@ -1,0 +1,69 @@
+{
+ "data": "2026-12-09",
+ "normas": 128,
+ "classes": {
+  "entregue": 62,
+  "fora_do_reranker": 30,
+  "fora_da_busca": 23,
+  "nao_existe": 5,
+  "cortada_na_cota": 8
+ },
+ "por_base": {
+  "legislacao": {
+   "entregue": 37,
+   "fora_do_reranker": 28,
+   "fora_da_busca": 22,
+   "nao_existe": 3,
+   "cortada_na_cota": 7
+  },
+  "precedentes": {
+   "entregue": 25,
+   "fora_do_reranker": 2,
+   "nao_existe": 2,
+   "fora_da_busca": 1,
+   "cortada_na_cota": 1
+  }
+ },
+ "perdidas_com_nota_maior_que_a_3a_entregue": [
+  6,
+  61
+ ],
+ "posicao_na_busca_das_fora_do_reranker": {
+  "8": 1,
+  "9": 1,
+  "10": 2,
+  "11": 1,
+  "12": 1,
+  "13": 2,
+  "18": 1,
+  "19": 1,
+  "21": 1,
+  "23": 3,
+  "31": 1,
+  "33": 1,
+  "40": 1,
+  "45": 1,
+  "50": 1,
+  "52": 1,
+  "53": 1,
+  "57": 1,
+  "58": 2,
+  "59": 2,
+  "72": 1,
+  "83": 2,
+  "86": 1
+ },
+ "posicao_no_ranking_das_cortadas": {
+  "4": 1,
+  "5": 2,
+  "6": 3,
+  "8": 1,
+  "18": 1
+ },
+ "nota_mediana": {
+  "entregue": 0.02,
+  "fora_do_reranker": 0.006,
+  "fora_da_busca": 0.002,
+  "cortada_na_cota": 0.054
+ }
+}

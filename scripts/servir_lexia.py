@@ -8,6 +8,8 @@ Configuração por variáveis de ambiente (nenhuma chave fica no código nem no 
   LEXIA_MODELO_FALLBACK     modelo de fallback; padrão: llama3.1:8b no Ollama, meta-llama/llama-3.1-8b-instruct na API;
                             'nenhum' desliga o fallback
   LEXIA_CORPO_EXTRA         JSON acrescentado a cada pedido da API (campos próprios do provedor)
+  LEXIA_CORPO_EXTRA_FALLBACK  JSON dos pedidos ao modelo de fallback; padrão: o LEXIA_CORPO_EXTRA sem 'reasoning'
+                            (campo só do Qwen3, que fazia o OpenRouter responder 404 ao Llama)
   LEXIA_PROMPT_CACHE        prompt caching na API (src/integracao/prompt_cache.py): 'implicito' (padrão; cache
                             automático do provedor), 'chave' (manda prompt_cache_key) ou 'marcado' (cache_control
                             nas mensagens de sistema)
@@ -28,6 +30,15 @@ Configuração por variáveis de ambiente (nenhuma chave fica no código nem no 
                             do processo só como hash
   LEXIA_FERRAMENTAS         padrão '1': v3.6 congelada (2026-12-03), a escolha pode chamar a ferramenta
                             buscar_fontes quando há gatilho (src/integracao/ferramentas.py). '0' volta à v3.5
+  LEXIA_NLI                 checagem NLI no validador (src/integracao/nli.py): vazio ou '0' (padrão) desliga e mantém a
+                            v3.6; 'avisar' registra os alertas sem bloquear; 'bloquear' trata frase não sustentada pela
+                            fonte citada como bloqueio (segunda passada, fallback)
+  LEXIA_NLI_LIMIAR          limiar de "sustenta" da checagem NLI (padrão: nli.LIMIAR)
+  LEXIA_CACHE_SEMANTICO     '1' liga o cache semântico da busca (src/integracao/cache_semantico.py): pergunta muito
+                            parecida com uma anterior, com os mesmos termos que mudam a norma, reaproveita as fontes e
+                            pula o RAG; escolha, redação e validador rodam normalmente. Padrão: desligado (v3.6)
+  LEXIA_CACHE_ARQUIVO       SQLite do cache (padrão logs/cache_semantico.sqlite; sem o texto das perguntas)
+  LEXIA_CACHE_LIMIAR        similaridade mínima de cosseno para o acerto (padrão: cache_semantico.LIMIAR)
 As variáveis também podem ficar em .env.servico.local (fora do Git; modelo em .env.servico.example): o arquivo é lido
 na partida e não sobrescreve o que já estiver definido no ambiente.
 Uso:   python scripts/servir_lexia.py [--host 127.0.0.1] [--port 8000]
@@ -68,9 +79,21 @@ def _fabrica():
         if not chave:
             raise SystemExit('defina LEXIA_LLM_CHAVE com a chave da API')
         extra = json.loads(os.environ.get('LEXIA_CORPO_EXTRA', '{}'))
+        extra_fallback = corpo_extra_fallback(extra)
         cache = os.environ.get('LEXIA_PROMPT_CACHE', 'implicito')
-        fazer = lambda m: ClienteOpenAI(m, url, chave, corpo_extra=extra, cache=cache)
+        fazer = lambda m, reserva=False: ClienteOpenAI(m, url, chave, corpo_extra=extra_fallback if reserva else extra,
+                                                       cache=cache)
     return fazer, p
+
+
+def corpo_extra_fallback(extra):
+    """Campos extras do pedido para o modelo de fallback: LEXIA_CORPO_EXTRA_FALLBACK ou, sem ela, os do principal
+    sem 'reasoning'. Esse campo desliga o raciocínio do Qwen3; com "require_parameters" no provedor, o OpenRouter não
+    acha endpoint do Llama que aceite o parâmetro e responde 404 (achado em 2026-12-10: o fallback falhava sempre)."""
+    proprio = os.environ.get('LEXIA_CORPO_EXTRA_FALLBACK')
+    if proprio:
+        return json.loads(proprio)
+    return {k: v for k, v in extra.items() if k != 'reasoning'}
 
 
 def clientes():
@@ -78,7 +101,9 @@ def clientes():
     fazer, p = _fabrica()
     modelo = os.environ.get('LEXIA_MODELO', p['modelo'])
     fallback = os.environ.get('LEXIA_MODELO_FALLBACK', p['fallback'])
-    return fazer(modelo), (None if fallback == 'nenhum' else fazer(fallback))
+    if fallback == 'nenhum':
+        return fazer(modelo), None
+    return fazer(modelo), (fazer(fallback, reserva=True) if os.environ.get('LEXIA_LLM') == 'openai' else fazer(fallback))
 
 
 def cliente_consulta():
@@ -131,12 +156,31 @@ def main():
     rec = Recuperador(url_banco, device='cpu', carregar_reranker=True)
     config, trava_busca = Configuracao(), threading.Lock()     # uma busca por vez: a conexão e os modelos são únicos
 
+    modo_nli = os.environ.get('LEXIA_NLI') or '0'
+    if modo_nli not in ('0', 'avisar', 'bloquear'):
+        raise SystemExit(f'LEXIA_NLI deve ser 0, avisar ou bloquear (veio {modo_nli!r})')
+    if modo_nli != '0':
+        from src.integracao import nli
+        limiar = float(os.environ.get('LEXIA_NLI_LIMIAR') or nli.LIMIAR)
+        ger.NLI.update(checagem=nli.ChecagemNLI(limiar=limiar), bloqueia=modo_nli == 'bloquear')
+
     ferramentas = os.environ.get('LEXIA_FERRAMENTAS', '1') != '0'
     montar_pedido = montar_pedido_ferramentas if ferramentas else montar_pedido_servico
 
+    rec_pedido = rec
+    if os.environ.get('LEXIA_CACHE_SEMANTICO') == '1':
+        from src.integracao import cache_semantico as cs
+        caminho_cache = Path(os.environ.get('LEXIA_CACHE_ARQUIVO') or ROOT / 'logs/cache_semantico.sqlite')
+        caminho_cache.parent.mkdir(parents=True, exist_ok=True)
+        rec_pedido = cs.RecuperadorComCache(rec, cs.CacheSemantico(
+            caminho_cache, limiar=float(os.environ.get('LEXIA_CACHE_LIMIAR') or cs.LIMIAR)))
+
     def montar(pergunta, hoje):
         with trava_busca:
-            return montar_pedido(pergunta, rec, config, hoje)
+            pedido = montar_pedido(pergunta, rec_pedido, config, hoje)
+            if rec_pedido is not rec and pedido.get('precisa_llm'):
+                pedido['cache_semantico'] = rec_pedido.ultimo
+            return pedido
 
     class ExecutorComTrava(ExecutorFerramentas):
         def __call__(self, *a, **k):
@@ -151,6 +195,10 @@ def main():
     servico = Servico(principal, montar, fallback=fallback, busca_complementar=BuscaComTrava(rec),
                       registrar=registrador(os.environ.get('LEXIA_REGISTRO', ROOT / 'logs/lexia_registro.jsonl')),
                       executor=ExecutorComTrava(rec, config) if ferramentas else None)
+    if modo_nli != '0':
+        servico.versao += f'+nli_{modo_nli}'      # o registro técnico distingue as respostas com a checagem NLI
+    if rec_pedido is not rec:
+        servico.versao += '+cache'
     consulta = None
     if os.environ.get('DATAJUD_API_KEY'):
         from src.consulta_processual.agente import AgenteConsultaProcessual

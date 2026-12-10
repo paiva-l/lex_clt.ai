@@ -373,6 +373,8 @@ METADADO_INTERNO = re.compile(r'in_force|status declarado|status_declarado|camin
 CONTRAPESO = _rx(r'\bno entanto\b', r'\bcontudo\b', r'\bporem\b', r'\bentretanto\b', r'\bdepende\b', r'\bsalvo\b',
                  r'\bexceto\b', r'\bnao e automatic', r'\bnao se aplica\b')
 BLOQUEANTES_V3 = BLOQUEANTES | {'norma_fora_das_fontes', 'sem_marcacao_fonte'}
+# Checagem NLI (src/integracao/nli.py): informativa, a menos que o serviço peça para bloquear (LEXIA_NLI=bloquear).
+BLOQUEANTES_NLI = {'nli_nao_sustentada', 'nli_contradiz'}
 VERSOES_SAIDA = ('v1', 'v3')
 
 
@@ -612,12 +614,15 @@ class ResultadoSaida:
     resposta_final: str
 
 
-def verificar_saida(resposta, fontes, entrada=None, versao='v1'):
+def verificar_saida(resposta, fontes, entrada=None, versao='v1', nli=None, nli_bloqueia=False):
     """fontes: lista na ordem das [Fonte N], cada uma com 'texto' e, na legislação, 'artigo_ref'.
 
     `versao='v3'` acrescenta os alertas de `alertas_v3` e usa BLOQUEANTES_V3; para isso as fontes devem trazer
     também 'tipo' ('legislacao' ou 'jurisprudencia') e, na legislação, 'caminho'. `versao='v1'` mantém o
     comportamento original.
+    `nli` (só na v3): chamável `(frases, fontes) -> alertas`, como `nli.ChecagemNLI`; confere se as fontes citadas
+    sustentam cada frase. Os alertas dele (nli_nao_sustentada, nli_contradiz) só bloqueiam com `nli_bloqueia=True`.
+    Sem `nli`, o validador é o da v3.6.
     """
     if versao not in VERSOES_SAIDA:
         raise ValueError(f'Versão do guardrail de saída desconhecida: {versao}')
@@ -694,6 +699,8 @@ def verificar_saida(resposta, fontes, entrada=None, versao='v1'):
                 break
     if versao == 'v3' and not acao_sem_busca:
         alertas.extend(alertas_v3(texto, fontes, lista_frases, juridicas))
+        if nli is not None and fontes:
+            alertas.extend(nli(lista_frases, fontes))
     if 'nao substitui' not in _sem_acento(texto):
         alertas.append(dict(codigo='aviso_legal_ausente', detalhe='Aviso acrescentado.'))
         final = final.rstrip() + '\n\n' + AVISO_LEGAL
@@ -704,5 +711,7 @@ def verificar_saida(resposta, fontes, entrada=None, versao='v1'):
             vistos.add(chave)
             unicos.append(a)
     bloqueantes = BLOQUEANTES_V3 if versao == 'v3' else BLOQUEANTES
+    if nli_bloqueia:
+        bloqueantes = bloqueantes | BLOQUEANTES_NLI
     aprovada = not any(a['codigo'] in bloqueantes for a in unicos)
     return ResultadoSaida(aprovada, unicos, final)

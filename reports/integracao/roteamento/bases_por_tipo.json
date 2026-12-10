@@ -1,0 +1,94 @@
+{
+ "data": "2026-12-09",
+ "perguntas": 111,
+ "por_tipo": {
+  "definicao": {
+   "perguntas": 10,
+   "com_alguma_base_util": 10,
+   "perguntas_que_usam": {
+    "legislacao": 10,
+    "jurisprudencia": 1,
+    "precedentes": 4
+   },
+   "so_uma_base": {
+    "legislacao": 5,
+    "jurisprudencia": 0,
+    "precedentes": 0
+   },
+   "mais_de_uma_base": 5,
+   "normas_do_gabarito_por_base": {
+    "legislacao": 12,
+    "precedentes": 6
+   },
+   "fontes_aprovadas_por_base": {
+    "legislacao": 11,
+    "jurisprudencia": 1,
+    "precedentes": 4
+   },
+   "avaliacao": {
+    "em_parte": 2,
+    "sim": 6,
+    "nao": 2
+   }
+  },
+  "direito": {
+   "perguntas": 87,
+   "com_alguma_base_util": 77,
+   "perguntas_que_usam": {
+    "legislacao": 72,
+    "jurisprudencia": 11,
+    "precedentes": 42
+   },
+   "so_uma_base": {
+    "legislacao": 28,
+    "jurisprudencia": 0,
+    "precedentes": 2
+   },
+   "mais_de_uma_base": 47,
+   "normas_do_gabarito_por_base": {
+    "legislacao": 100,
+    "precedentes": 41
+   },
+   "fontes_aprovadas_por_base": {
+    "legislacao": 62,
+    "jurisprudencia": 12,
+    "precedentes": 32
+   },
+   "avaliacao": {
+    "em_parte": 24,
+    "sem_avaliacao": 2,
+    "nao": 32,
+    "sim": 29
+   }
+  },
+  "processo": {
+   "perguntas": 14,
+   "com_alguma_base_util": 13,
+   "perguntas_que_usam": {
+    "legislacao": 12,
+    "jurisprudencia": 2,
+    "precedentes": 10
+   },
+   "so_uma_base": {
+    "legislacao": 3,
+    "jurisprudencia": 0,
+    "precedentes": 0
+   },
+   "mais_de_uma_base": 10,
+   "normas_do_gabarito_por_base": {
+    "legislacao": 19,
+    "precedentes": 10
+   },
+   "fontes_aprovadas_por_base": {
+    "legislacao": 10,
+    "precedentes": 4,
+    "jurisprudencia": 2
+   },
+   "avaliacao": {
+    "em_parte": 7,
+    "sim": 1,
+    "nao": 6
+   }
+  }
+ }
+}

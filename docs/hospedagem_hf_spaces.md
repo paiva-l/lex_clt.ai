@@ -83,6 +83,7 @@ Confira no site que o dataset aparece como **Private**.
    | `LEXIA_MAX_SIMULTANEAS` | 2 | perguntas respondidas ao mesmo tempo |
    | `LEXIA_MODELO` | `qwen/qwen3-14b` | o modelo da API |
 | `LEXIA_CORPO_EXTRA` | raciocínio desligado e provedor (ver "Como fica") | campos próprios do provedor |
+   | `LEXIA_CORPO_EXTRA_FALLBACK` | o `LEXIA_CORPO_EXTRA` sem `reasoning` | campos do modelo de fallback (Llama 3.1 8B). O `reasoning` é só do Qwen3: com ele, o OpenRouter respondia 404 ao Llama e o fallback nunca funcionava (corrigido em 10/12/2026) |
 
    O `Dockerfile` já define `LEXIA_LLM=openai`. Também define `LEXIA_CONFIAR_PROXY=1`, porque o Space fica atrás de um proxy e sem isso todas as pessoas contariam como um IP só no limite por hora.
 

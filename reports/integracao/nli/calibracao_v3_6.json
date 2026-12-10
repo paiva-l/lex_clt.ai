@@ -1,0 +1,128 @@
+{
+ "data": "2026-12-09",
+ "modelo": "MoritzLaurer/mDeBERTa-v3-base-mnli-xnli",
+ "revisao_modelo": "8adb042d524ecd5c26d3e3ba0e3fbcf7e2d0864c",
+ "respostas": 111,
+ "frases_conferidas": 354,
+ "frases_mantidas": 32,
+ "frases_alteradas": 322,
+ "criterio_mantida": "similaridade >= 0.6 com uma frase da resposta corrigida",
+ "auc_frase_alterada_x_mantida": 0.608,
+ "spearman_sustenta_x_similaridade": 0.139,
+ "nota_sustenta_mediana": {
+  "mantidas": 0.795,
+  "alteradas": 0.011
+ },
+ "auc_resposta_menor_nota": {
+  "sem_base_x_demais": 0.513,
+  "fonte_nao_x_sim": 0.537
+ },
+ "frases_que_contradizem_acima_de_0_8": 22,
+ "respostas_aprovadas_pelo_validador_v3": 96,
+ "por_limiar": [
+  {
+   "limiar": 0.1,
+   "frases_sinalizadas": 205,
+   "das_sinalizadas_alteradas_pelo_advogado": 192,
+   "alteradas_pegas": "192/322",
+   "mantidas_sinalizadas": "13/32",
+   "respostas_sinalizadas": 91,
+   "respostas_aprovadas_pelo_v3_que_seriam_bloqueadas": 81,
+   "sem_base_sinalizadas": "6/9"
+  },
+  {
+   "limiar": 0.2,
+   "frases_sinalizadas": 211,
+   "das_sinalizadas_alteradas_pelo_advogado": 198,
+   "alteradas_pegas": "198/322",
+   "mantidas_sinalizadas": "13/32",
+   "respostas_sinalizadas": 91,
+   "respostas_aprovadas_pelo_v3_que_seriam_bloqueadas": 81,
+   "sem_base_sinalizadas": "6/9"
+  },
+  {
+   "limiar": 0.3,
+   "frases_sinalizadas": 215,
+   "das_sinalizadas_alteradas_pelo_advogado": 202,
+   "alteradas_pegas": "202/322",
+   "mantidas_sinalizadas": "13/32",
+   "respostas_sinalizadas": 92,
+   "respostas_aprovadas_pelo_v3_que_seriam_bloqueadas": 82,
+   "sem_base_sinalizadas": "6/9"
+  },
+  {
+   "limiar": 0.4,
+   "frases_sinalizadas": 220,
+   "das_sinalizadas_alteradas_pelo_advogado": 207,
+   "alteradas_pegas": "207/322",
+   "mantidas_sinalizadas": "13/32",
+   "respostas_sinalizadas": 94,
+   "respostas_aprovadas_pelo_v3_que_seriam_bloqueadas": 84,
+   "sem_base_sinalizadas": "6/9"
+  },
+  {
+   "limiar": 0.5,
+   "frases_sinalizadas": 229,
+   "das_sinalizadas_alteradas_pelo_advogado": 214,
+   "alteradas_pegas": "214/322",
+   "mantidas_sinalizadas": "15/32",
+   "respostas_sinalizadas": 95,
+   "respostas_aprovadas_pelo_v3_que_seriam_bloqueadas": 85,
+   "sem_base_sinalizadas": "6/9"
+  },
+  {
+   "limiar": 0.55,
+   "frases_sinalizadas": 230,
+   "das_sinalizadas_alteradas_pelo_advogado": 215,
+   "alteradas_pegas": "215/322",
+   "mantidas_sinalizadas": "15/32",
+   "respostas_sinalizadas": 95,
+   "respostas_aprovadas_pelo_v3_que_seriam_bloqueadas": 85,
+   "sem_base_sinalizadas": "6/9"
+  },
+  {
+   "limiar": 0.6,
+   "frases_sinalizadas": 230,
+   "das_sinalizadas_alteradas_pelo_advogado": 215,
+   "alteradas_pegas": "215/322",
+   "mantidas_sinalizadas": "15/32",
+   "respostas_sinalizadas": 95,
+   "respostas_aprovadas_pelo_v3_que_seriam_bloqueadas": 85,
+   "sem_base_sinalizadas": "6/9"
+  },
+  {
+   "limiar": 0.7,
+   "frases_sinalizadas": 232,
+   "das_sinalizadas_alteradas_pelo_advogado": 217,
+   "alteradas_pegas": "217/322",
+   "mantidas_sinalizadas": "15/32",
+   "respostas_sinalizadas": 95,
+   "respostas_aprovadas_pelo_v3_que_seriam_bloqueadas": 85,
+   "sem_base_sinalizadas": "6/9"
+  },
+  {
+   "limiar": 0.8,
+   "frases_sinalizadas": 236,
+   "das_sinalizadas_alteradas_pelo_advogado": 220,
+   "alteradas_pegas": "220/322",
+   "mantidas_sinalizadas": "16/32",
+   "respostas_sinalizadas": 95,
+   "respostas_aprovadas_pelo_v3_que_seriam_bloqueadas": 85,
+   "sem_base_sinalizadas": "6/9"
+  },
+  {
+   "limiar": 0.9,
+   "frases_sinalizadas": 246,
+   "das_sinalizadas_alteradas_pelo_advogado": 227,
+   "alteradas_pegas": "227/322",
+   "mantidas_sinalizadas": "19/32",
+   "respostas_sinalizadas": 96,
+   "respostas_aprovadas_pelo_v3_que_seriam_bloqueadas": 86,
+   "sem_base_sinalizadas": "6/9"
+  }
+ ],
+ "segundos_por_resposta": {
+  "mediana": 31.89,
+  "maximo": 169.1
+ }
+}

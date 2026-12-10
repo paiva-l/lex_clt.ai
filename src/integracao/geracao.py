@@ -218,7 +218,13 @@ def revisar(pedido, texto):
                    alerta_lei_posterior=f.get('alerta_lei_posterior'))
               for f in pedido['fontes']]
     entrada = g.ResultadoEntrada(pedido['acao'], pedido['pergunta_sanitizada'], pedido['sinais'], pedido['motivo'])
-    return g.verificar_saida(texto, fontes, entrada, versao=versao_guardrail(pedido))
+    return g.verificar_saida(texto, fontes, entrada, versao=versao_guardrail(pedido), nli=NLI['checagem'],
+                             nli_bloqueia=NLI['bloqueia'])
+
+
+# Checagem NLI no validador (src/integracao/nli.py). Desligada por padrão: a v3.6 congelada não muda. O serviço liga
+# com LEXIA_NLI=avisar (só alertas) ou LEXIA_NLI=bloquear (scripts/servir_lexia.py).
+NLI = dict(checagem=None, bloqueia=False)
 
 
 def versao_guardrail(pedido):
