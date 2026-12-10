@@ -93,6 +93,18 @@ class TestCache(unittest.TestCase):
         self.proxy.buscar('Doméstica tem direito a hora extra?', self.config)
         self.assertEqual(self.rec.buscas, 2)
 
+    def test_nova_busca_na_mesma_pergunta_nao_sobrescreve_a_anterior(self):
+        """Duas buscas seguidas (como uma busca reformulada na mesma pergunta) viram duas entradas: a 2ª não pode
+        tomar o lugar da 1ª, senão a pergunta geral receberia as fontes da doméstica."""
+        self.proxy.buscar('Tenho direito a hora extra?', self.config)          # art-1, assinatura vazia
+        self.proxy.buscar('Doméstica tem direito a hora extra?', self.config)  # art-2, assinatura 'domestico'
+        self.assertEqual(self.cache.tamanho(), 2)
+        geral, _ = self.proxy.buscar('Eu tenho direito a horas extras?', self.config)
+        domestica, _ = self.proxy.buscar('Doméstica tem direito a hora extra?', self.config)
+        self.assertEqual(self.rec.buscas, 2)
+        self.assertEqual([u['unidade'] for u in geral], ['art-1'])
+        self.assertEqual([u['unidade'] for u in domestica], ['art-2'])
+
     def test_justa_causa_faz_a_busca(self):
         self.proxy.buscar('Fui demitido sem justa causa, recebo multa do FGTS?', self.config)
         self.proxy.buscar('Fui demitido por justa causa, recebo multa do FGTS?', self.config)
