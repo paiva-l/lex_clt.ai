@@ -1,0 +1,163 @@
+"""Serviço do motor de agentes, com a mesma interface do `Servico` da v3.6 (`src/integracao/servico.py`).
+
+`responder(pergunta)` gera os mesmos eventos que a página já entende: `etapa` enquanto os agentes trabalham e um
+`final` com o texto (frases com [Fonte N]), o status, as fontes para o público, o modelo e a versão. O texto final
+passa ainda uma vez pelo validador v3 inteiro, como na v3.6; se não passar, vai a resposta segura.
+
+O registro técnico não guarda a pergunta nem as frases: só o hash da pergunta, a ação da Triagem, as fontes, o
+caminho entre os agentes (quem chamou quem, quanto tempo levou) e os motivos das reprovações.
+"""
+from __future__ import annotations
+
+import hashlib
+import queue
+import threading
+import time
+from collections.abc import Callable
+from datetime import date
+
+from src.agentes.analise import AgenteAnalise
+from src.agentes.comunicacao import AgenteComunicacao
+from src.agentes.contratos import EstadoTarefa
+from src.agentes.llm import LLMEstruturada
+from src.agentes.orquestrador import Orquestrador
+from src.agentes.pesquisa import AgentePesquisa, BuscadorRecuperador
+from src.agentes.triagem import AgenteTriagem
+from src.agentes.validacao import AgenteValidacao, com_fonte
+from src.integracao import guardrails as g
+from src.integracao.complementar import fontes_validador
+from src.integracao.geracao import RESPOSTA_SEGURA, fonte_para_prompt
+from src.integracao.servico import MENSAGENS, fontes_publicas
+
+VERSAO = 'agentes-v1'
+ETAPAS = dict(
+    pesquisa=('busca', MENSAGENS['busca']),
+    analise=('redacao', 'Escrevendo a explicação, cada frase com a sua fonte…'),
+    comunicacao=('comunicacao', 'Deixando a linguagem mais simples…'),
+    validacao=('validacao', 'Conferindo cada frase nas fontes…'),
+)
+REESCRITA = ('revisao', 'Reescrevendo as frases que não passaram na conferência…')
+NOVA_BUSCA = ('busca_extra', 'Buscando de novo, com outras palavras…')
+
+
+def montar_texto(estado: EstadoTarefa, unidade_de: Callable[[str], dict]) -> tuple[str, list[dict]]:
+    """(texto com [Fonte N] por frase e os avisos, fontes citadas na ordem dos números)."""
+    numeros: dict[str, int] = {}
+    partes = []
+    for f in sorted(estado.resposta.frases, key=lambda f: f.ordem):
+        numeros.setdefault(f.trecho_id, len(numeros) + 1)
+        partes.append(com_fonte(f.texto, numeros[f.trecho_id]))
+    avisos = [a for a in estado.resposta.avisos if a != g.AVISO_LEGAL]
+    texto = ' '.join(partes) + ''.join(f'\n\n{a}' for a in avisos)
+    return texto, [fonte_para_prompt(unidade_de(t)) for t in numeros]
+
+
+def resumo_rastro(estado: EstadoTarefa) -> list[dict]:
+    """Caminho entre os agentes, sem texto da pergunta nem das frases."""
+    saida = []
+    for m in estado.rastro.mensagens:
+        if m.tipo == 'pedido':
+            continue
+        item = dict(de=m.de, para=m.para, tipo=m.tipo, ms=m.ms)
+        if m.de == 'validacao':
+            item['reprovadas'] = {j['ordem']: (j['motivo'] or '')[:160] for j in m.dados.get('julgamento', [])
+                                  if not j['aprovada']}
+        if m.de in ('analise', 'comunicacao', 'pesquisa') and m.dados.get('llm'):
+            item['llm'] = {k: m.dados['llm'].get(k) for k in ('modelo', 'tentativas', 'falhas_esquema', 'segundos',
+                                                              'erro_principal') if m.dados['llm'].get(k) is not None}
+        saida.append(item)
+    return saida
+
+
+class ServicoAgentes:
+    """`principal` e `fallback`: clientes de `clientes_llm`. `recuperador`: o `Recuperador` (ou com o cache
+    semântico) e a `config` da busca. `trava`: a mesma trava da busca do serviço (uma busca por vez)."""
+
+    def __init__(self, principal, recuperador, config, fallback=None, trava: threading.Lock | None = None,
+                 registrar: Callable[[dict], None] | None = None, persona: str = 'leigo', expandir: bool = True,
+                 nli=None, nli_bloqueia: bool = False, hoje: Callable[[], str] | None = None):
+        self.principal, self.fallback = principal, fallback
+        self.recuperador, self.config, self.trava = recuperador, config, trava
+        self.registrar, self.persona, self.expandir = registrar, persona, expandir
+        self.nli, self.nli_bloqueia = nli, nli_bloqueia
+        self.hoje = hoje or (lambda: date.today().isoformat())
+        self.versao = VERSAO
+        self.modelo = principal.modelo
+
+    def montar(self, ao_chamar=None) -> tuple[Orquestrador, BuscadorRecuperador]:
+        """Agentes novos a cada pergunta (o estado da LLM e das buscas é de uma pergunta só); o Recuperador e os
+        modelos de busca são compartilhados."""
+        llm = LLMEstruturada(self.principal, self.fallback)
+        busca = BuscadorRecuperador(self.recuperador, self.config, self.trava)
+        validacao = AgenteValidacao(busca.unidades.__getitem__, nli=self.nli, nli_bloqueia=self.nli_bloqueia,
+                                    versoes_extra=dict(busca=busca.versao))
+        orq = Orquestrador(AgenteTriagem(), AgentePesquisa(busca, llm=llm, expandir=self.expandir),
+                           AgenteAnalise(llm), AgenteComunicacao(llm), validacao, ao_chamar=ao_chamar)
+        return orq, busca
+
+    def responder(self, pergunta: str):
+        inicio = time.monotonic()
+        reg = dict(versao=self.versao, data=self.hoje(), motor='agentes',
+                   pergunta_sha256=hashlib.sha256(pergunta.encode('utf-8')).hexdigest())
+        eventos: queue.Queue = queue.Queue()
+        vistos: set[str] = set()
+
+        def ao_chamar(nome, estado):
+            if nome not in ETAPAS:
+                return
+            etapa, mensagem = ETAPAS[nome]
+            if nome in vistos and nome == 'analise':
+                etapa, mensagem = REESCRITA
+            elif nome in vistos and nome == 'pesquisa':
+                etapa, mensagem = NOVA_BUSCA
+            vistos.add(nome)
+            eventos.put(dict(tipo='etapa', etapa=etapa, mensagem=mensagem))
+
+        orq, busca = self.montar(ao_chamar)
+        resultado: dict = {}
+
+        def rodar():
+            try:
+                resultado['estado'] = orq.responder(pergunta, persona=self.persona)
+            except Exception as ex:  # rede, crédito da API, saída fora do contrato nos dois modelos
+                resultado['erro'] = f'{type(ex).__name__}: {str(ex)[:300]}'
+            finally:
+                eventos.put(None)
+
+        threading.Thread(target=rodar, daemon=True).start()
+        while (ev := eventos.get()) is not None:
+            yield ev
+        yield self._final(reg, resultado, busca, inicio)
+
+    def _final(self, reg: dict, resultado: dict, busca: BuscadorRecuperador, inicio: float) -> dict:
+        estado: EstadoTarefa | None = resultado.get('estado')
+        modelo = None
+        if estado is None:
+            reg['erro'] = resultado.get('erro')
+            texto, status, fontes = RESPOSTA_SEGURA, 'resposta_segura', []
+        else:
+            reg.update(acao=estado.triagem.acao, rastro=resumo_rastro(estado), novas_buscas=estado.novas_buscas,
+                       reescritas=estado.reescritas)
+            todas = [fonte_para_prompt(busca.unidades[t.id]) for t in estado.evidencias.trechos] if estado.evidencias else []
+            if not estado.triagem.segue_para_busca:
+                texto, status, fontes = estado.triagem.resposta_fixa, 'fixa', []
+            elif not estado.resposta.frases:
+                texto, status, fontes = RESPOSTA_SEGURA, 'resposta_segura', todas
+            else:
+                modelo = estado.explicacao.modelo_llm
+                texto, fontes = montar_texto(estado, busca.unidades.__getitem__)
+                saida = g.verificar_saida(texto, fontes_validador(fontes), versao='v3')
+                if saida.aprovada:
+                    texto, status = saida.resposta_final, 'aprovada'
+                else:  # as frases passaram uma a uma, mas o conjunto não (não deveria acontecer)
+                    reg['bloqueio_final'] = sorted({a['codigo'] for a in saida.alertas if a['codigo'] in g.BLOQUEANTES_V3})
+                    texto, status, fontes = RESPOSTA_SEGURA, 'resposta_segura', todas
+        reg.update(status=status, modelo=modelo, fontes=[f['unidade'] for f in fontes],
+                   segundos=round(time.monotonic() - inicio, 1))
+        if self.registrar:
+            try:
+                self.registrar(reg)
+            except Exception:
+                pass
+        return dict(tipo='final', texto=texto, status=status, fontes=fontes_publicas(fontes), modelo=modelo,
+                    versao=self.versao, segundos=reg['segundos'])

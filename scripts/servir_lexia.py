@@ -39,6 +39,11 @@ Configuração por variáveis de ambiente (nenhuma chave fica no código nem no 
                             pula o RAG; escolha, redação e validador rodam normalmente. Padrão: desligado (v3.6)
   LEXIA_CACHE_ARQUIVO       SQLite do cache (padrão logs/cache_semantico.sqlite; sem o texto das perguntas)
   LEXIA_CACHE_LIMIAR        similaridade mínima de cosseno para o acerto (padrão: cache_semantico.LIMIAR)
+  LEXIA_MOTOR               'v36' (padrão, motor congelado) ou 'agentes': Triagem, Pesquisa, Análise, Comunicação e
+                            Validação (src/agentes, adaptados do repositório da equipe), com a mesma busca, os mesmos
+                            modelos e o validador v3; LEXIA_NLI e LEXIA_CACHE_SEMANTICO valem também para ele
+  LEXIA_PUBLICO             público do motor de agentes: 'leigo' (padrão) ou 'advogado' (Agente de Comunicação)
+  LEXIA_AGENTES_EXPANDIR    '0' desliga a expansão da consulta (vocabulário leigo -> termos da lei) do Agente de Pesquisa
 As variáveis também podem ficar em .env.servico.local (fora do Git; modelo em .env.servico.example): o arquivo é lido
 na partida e não sobrescreve o que já estiver definido no ambiente.
 Uso:   python scripts/servir_lexia.py [--host 127.0.0.1] [--port 8000]
@@ -192,9 +197,22 @@ def main():
             with trava_busca:
                 return super().buscar(*a, **k)
 
-    servico = Servico(principal, montar, fallback=fallback, busca_complementar=BuscaComTrava(rec),
-                      registrar=registrador(os.environ.get('LEXIA_REGISTRO', ROOT / 'logs/lexia_registro.jsonl')),
-                      executor=ExecutorComTrava(rec, config) if ferramentas else None)
+    registrar = registrador(os.environ.get('LEXIA_REGISTRO', ROOT / 'logs/lexia_registro.jsonl'))
+    motor = os.environ.get('LEXIA_MOTOR') or 'v36'
+    if motor not in ('v36', 'agentes'):
+        raise SystemExit(f'LEXIA_MOTOR deve ser v36 ou agentes (veio {motor!r})')
+    if motor == 'agentes':
+        from src.agentes.servico import ServicoAgentes
+        publico = os.environ.get('LEXIA_PUBLICO') or 'leigo'
+        if publico not in ('leigo', 'advogado'):
+            raise SystemExit(f'LEXIA_PUBLICO deve ser leigo ou advogado (veio {publico!r})')
+        servico = ServicoAgentes(principal, rec_pedido, config, fallback=fallback, trava=trava_busca,
+                                 registrar=registrar, persona=publico,
+                                 expandir=os.environ.get('LEXIA_AGENTES_EXPANDIR', '1') != '0',
+                                 nli=ger.NLI['checagem'], nli_bloqueia=ger.NLI['bloqueia'])
+    else:
+        servico = Servico(principal, montar, fallback=fallback, busca_complementar=BuscaComTrava(rec),
+                          registrar=registrar, executor=ExecutorComTrava(rec, config) if ferramentas else None)
     if modo_nli != '0':
         servico.versao += f'+nli_{modo_nli}'      # o registro técnico distingue as respostas com a checagem NLI
     if rec_pedido is not rec:
