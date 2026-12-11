@@ -7,7 +7,9 @@ import unittest
 from src.agentes import llm as L
 from src.agentes.analise import ExplicacaoLLM
 from src.agentes.servico import ServicoAgentes
-from src.agentes.validacao import com_fonte, motivo_por_regra, numeros_ausentes
+from src.agentes.comunicacao import GLOSSARIO, explicar_uma_vez
+from src.agentes.validacao import (com_fonte, motivo_alternativa, motivo_atribuicao, motivo_por_regra, motivo_prazo_de_decisao,
+                                   numeros_ausentes, precedentes, tribunais)
 from src.integracao.recuperacao import Configuracao
 
 ART_477 = ('Art. 477. Na extinção do contrato de trabalho, o empregador deverá proceder à anotação na Carteira de '
@@ -15,7 +17,11 @@ ART_477 = ('Art. 477. Na extinção do contrato de trabalho, o empregador dever�
            'verbas rescisórias no prazo e na forma estabelecidos neste artigo.\n'
            '§ 6º A entrega ao empregado de documentos que comprovem a comunicação da extinção contratual aos órgãos '
            'competentes bem como o pagamento dos valores constantes do instrumento de rescisão ou recibo de quitação '
-           'deverão ser efetuados até dez dias contados a partir do término do contrato.')
+           'deverão ser efetuados até dez dias contados a partir do término do contrato.\n'
+           '§ 8º - A inobservância do disposto no § 6º deste artigo sujeitará o infrator à multa de 160 BTN, por '
+           'trabalhador, bem assim ao pagamento da multa a favor do empregado, em valor equivalente ao seu salário, '
+           'devidamente corrigido pelo índice de variação do BTN, salvo quando, comprovadamente, o trabalhador der '
+           'causa à mora.')
 ART_487 = ('Art. 487. Não havendo prazo estipulado, a parte que, sem justo motivo, quiser rescindir o contrato deverá '
            'avisar a outra da sua resolução com a antecedência mínima de trinta dias aos que perceberem por quinzena '
            'ou mês, ou que tenham mais de 12 (doze) meses de serviço na empresa.')
@@ -183,6 +189,75 @@ class TestValidacao(unittest.TestCase):
     def test_com_fonte(self):
         self.assertEqual(com_fonte('O prazo é de 10 dias.', 2), 'O prazo é de 10 dias [Fonte 2].')
         self.assertEqual(com_fonte('O prazo é de 10 dias', 1), 'O prazo é de 10 dias [Fonte 1].')
+
+
+class TestQualidade(unittest.TestCase):
+    """Os três problemas vistos no teste ponta a ponta com o Ollama (10/12/2026)."""
+    DECISAO = 'A multa do art. 477 da CLT é devida quando as verbas rescisórias são pagas fora do prazo legal.'
+
+    def _devolucao(self, analises):
+        servico, registros = _servico(ClienteFalso(analises))
+        _, final = _rodar(servico)
+        return final, next(m for m in registros[0]['rastro'] if m['tipo'] == 'devolucao')
+
+    def test_decisao_do_trt_atribuida_ao_tst_volta_para_a_analise(self):
+        final, devolucao = self._devolucao([[(PRAZO, 'T1'), ('O TST entende que ' + self.DECISAO[0].lower() + self.DECISAO[1:], 'T3')],
+                                            [(PRAZO, 'T1'), ('O TRT-10 decidiu que ' + self.DECISAO[0].lower() + self.DECISAO[1:], 'T3')]])
+        self.assertIn('atribui a TST', devolucao['reprovadas'][1])
+        self.assertEqual(final['status'], 'aprovada')
+        self.assertIn('O TRT-10 decidiu', final['texto'])
+        self.assertNotIn('TST', final['texto'].split('Esta resposta')[0])
+
+    def test_sumula_mencionada_fora_da_propria_fonte(self):
+        final, devolucao = self._devolucao([[(PRAZO + ' Isso segue a Súmula nº 462.', 'T1')], [(PRAZO, 'T1')]])
+        self.assertIn('súmula 462', devolucao['reprovadas'][0])
+        self.assertNotIn('462', final['texto'])
+
+    def test_prazo_tirado_de_decisao_volta_para_a_analise(self):
+        antiga = ('O TRT-10 decidiu que as verbas rescisórias são pagas até o décimo dia contado da notificação, '
+                  'fora do prazo legal gera multa do art. 477.')
+        final, devolucao = self._devolucao([[(PRAZO, 'T1'), (antiga, 'T3')], [(PRAZO, 'T1')]])
+        self.assertIn(1, devolucao['reprovadas'])
+        self.assertNotIn('décimo dia', final['texto'])
+        # mesmo que o número estivesse no texto da decisão, prazo não pode vir dela quando a lei está nas evidências
+        self.assertIn('tirado de decisão', motivo_prazo_de_decisao(antiga, 'ementa', True))
+
+    def test_explicacao_do_glossario_so_na_primeira_vez(self):
+        termo = 'verbas rescisórias (valores pagos ao trabalhador quando o contrato termina)'
+        a = PRAZO.replace('verbas rescisórias', termo)
+        b = ('A multa do art. 477 incide quando as ' + termo + ' são pagas depois do prazo de dez dias contados a '
+             'partir do término do contrato.')
+        servico, _ = _servico(ClienteFalso([[(a, 'T1'), (b, 'T1')]]))
+        _, final = _rodar(servico)
+        self.assertEqual(final['texto'].count('(valores pagos'), 1)
+        self.assertEqual(final['status'], 'aprovada')
+
+    def test_ou_no_lugar_de_bem_como_volta_para_a_analise(self):
+        ou = ('Se o prazo não for cumprido, o empregador paga multa de 160 BTN por trabalhador, ou um valor igual ao '
+              'salário do empregado, salvo quando o trabalhador der causa à mora.')
+        certa = ou.replace(', ou um valor', ' e também multa ao empregado no valor')
+        final, devolucao = self._devolucao([[(PRAZO, 'T1'), (ou, 'T1')], [(PRAZO, 'T1'), (certa, 'T1')]])
+        self.assertIn('"ou"', devolucao['reprovadas'][1])
+        self.assertEqual(final['status'], 'aprovada')
+        self.assertIn('e também multa', final['texto'])
+
+    def test_ou_que_esta_no_trecho_passa(self):
+        self.assertIsNone(motivo_alternativa('O aviso prévio é de trinta dias para quem recebe por quinzena ou mês.', ART_487))
+        self.assertIsNone(motivo_alternativa('O valor é pago ou seja, quitado, em dez dias do término.', ART_477))
+
+    def test_regras_de_atribuicao(self):
+        self.assertEqual(tribunais('o TRT da 17ª Região e o Tribunal Superior do Trabalho'), {'TRT-17', 'TST'})
+        self.assertEqual(precedentes('Súmula nº 60 e OJ 394 da SDI-1'), {('sumula', 60), ('oj', 394)})
+        self.assertIsNone(motivo_atribuicao('O TST entende que a multa é devida.', 'sumula', 'Súmula nº 462 do TST'))
+        self.assertIsNone(motivo_atribuicao('O TRT-17 decidiu que vale após as 5h.', 'ementa', 'Decisão do TRT-17', 'TRT-17'))
+        self.assertIn('TST', motivo_atribuicao('Conforme decisão do TST e a Súmula nº 60 do TST, vale após as 5h.',
+                                               'ementa', 'Decisão do TRT-17', 'TRT-17'))
+        self.assertIn('súmula 60', motivo_atribuicao('Conforme a Súmula nº 60, vale após as 5h.', 'ementa',
+                                                     'Decisão do TRT-17', 'TRT-17'))
+        self.assertIsNone(motivo_prazo_de_decisao('O TRT-10 decidiu que a multa é devida.', 'ementa', True))
+        self.assertIsNone(motivo_prazo_de_decisao('O prazo é de dez dias.', 'ementa', False))  # só decisões nas evidências
+        self.assertEqual(explicar_uma_vez(['O aviso prévio (x) vale.', 'Sem aviso prévio (x) não.'], GLOSSARIO),
+                         (['O aviso prévio (x) vale.', 'Sem aviso prévio não.'], ['aviso prévio']))
 
 
 class TestLLM(unittest.TestCase):

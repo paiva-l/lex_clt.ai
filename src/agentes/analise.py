@@ -1,7 +1,8 @@
 """Agente de Análise: explicação frase a frase, cada frase ligada ao trecho que a sustenta.
 
-Adaptado de `worker/evidencia/agentes/analise.py` da equipe. O prompt é o `analise/v2` da equipe com a regra 14
-(no máximo 2 trechos diferentes, decisão de 23/11/2026 para as respostas deste repositório).
+Adaptado de `worker/evidencia/agentes/analise.py` da equipe. O prompt `analise_v3` é o `analise/v2` da equipe com
+as regras 14 (no máximo 2 trechos diferentes), 15 (prazo vem da lei, não de decisão) e a regra 8 refeita (tribunal
+da própria fonte). O v2 fica em prompts/agentes para reproduzir as respostas antigas.
 """
 from __future__ import annotations
 
@@ -15,11 +16,12 @@ from src.agentes.base import Agente, Saida
 from src.agentes.contratos import EstadoTarefa, Explicacao, FraseGerada
 from src.integracao.geracao import NOTA_CASO_CONCRETO
 
-PROMPT_ID = 'agentes/analise_v2'
+PROMPT_ID = 'agentes/analise_v3'
 PROMPT = (Path(__file__).resolve().parents[2] / 'prompts' / f'{PROMPT_ID}.md').read_text(encoding='utf-8')
 PROMPT_SHA256 = sha256(PROMPT.encode()).hexdigest()
 TIPOS = dict(lei='lei', sumula='súmula do TST', oj='orientação jurisprudencial do TST',
-             tema='tema de recurso repetitivo do TST', ementa='decisão judicial')
+             tema='tema de recurso repetitivo do TST',
+             ementa='decisão judicial: aplica a lei da época do caso, que pode ter mudado')
 # Rótulos internos ("conforme T1", "[T2]") não podem vazar para o texto mostrado ao usuário.
 ROTULO = re.compile(
     r'\s*,?\s*(?:\((?:conforme|segundo|cf\.?)?\s*\[?T\d+\]?\)'

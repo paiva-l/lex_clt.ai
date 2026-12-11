@@ -2,6 +2,10 @@
 
 Adaptado de `worker/evidencia/agentes/comunicacao.py` da equipe (prompt `comunicacao/v2` e glossário revisado pela
 Curadoria em 04/12/2026). Se a LLM perder ou esvaziar uma frase, ela volta à versão da Análise.
+
+Prompt `comunicacao_v3`: explica o termo só na primeira frase em que aparece e não troca "adicional" por "bônus".
+Como as frases são reescritas uma a uma, a LLM ainda pode repetir a explicação; `explicar_uma_vez` tira os
+parênteses repetidos depois da primeira vez.
 """
 from __future__ import annotations
 
@@ -14,7 +18,7 @@ from pydantic import BaseModel
 from src.agentes.base import Agente, Saida
 from src.agentes.contratos import EstadoTarefa, Explicacao, FraseGerada
 
-PROMPT_ID = 'agentes/comunicacao_v2'
+PROMPT_ID = 'agentes/comunicacao_v3'
 PROMPT = (Path(__file__).resolve().parents[2] / 'prompts' / f'{PROMPT_ID}.md').read_text(encoding='utf-8')
 PROMPT_SHA256 = sha256(PROMPT.encode()).hexdigest()
 
@@ -66,6 +70,25 @@ def flesch_pt(texto: str) -> float:
     return round(248.835 - 1.015 * len(palavras) / frases - 84.6 * sum(map(_silabas, palavras)) / len(palavras), 1)
 
 
+def explicar_uma_vez(textos: list[str], termos) -> tuple[list[str], list[str]]:
+    """Deixa a explicação entre parênteses só na primeira ocorrência de cada termo do glossário, na ordem das
+    frases. Devolve os textos e os termos cuja explicação repetida foi tirada."""
+    textos, repetidos = list(textos), []
+    for termo in sorted(termos, key=len, reverse=True):
+        rx = re.compile(rf'\b({re.escape(termo)})\s*\([^()]*\)', re.IGNORECASE)
+        visto = False
+        for i, texto in enumerate(textos):
+            def trocar(m):
+                nonlocal visto
+                if visto:
+                    repetidos.append(termo)
+                    return m.group(1)
+                visto = True
+                return m.group(0)
+            textos[i] = rx.sub(trocar, texto)
+    return textos, sorted(set(repetidos))
+
+
 class AgenteComunicacao(Agente):
     nome = "comunicacao"
     responsabilidade = ("Communication Agent: adapta cada frase ao público (leigo ou advogado), explica termos com o "
@@ -84,12 +107,13 @@ class AgenteComunicacao(Agente):
         novas = {f.ordem: f.texto.strip() for f in r.frases if f.texto.strip()}
         # Contrato com a Validação: mesmas frases, mesma ordem, mesmo trecho. Frase perdida volta à versão original.
         mantidas = [o.ordem for o in originais if o.ordem not in novas]
-        frases = [FraseGerada(ordem=o.ordem, texto=novas.get(o.ordem, o.texto), trecho_id=o.trecho_id) for o in originais]
+        textos, repetidos = explicar_uma_vez([novas.get(o.ordem, o.texto) for o in originais], GLOSSARIO)
+        frases = [FraseGerada(ordem=o.ordem, texto=tx, trecho_id=o.trecho_id) for o, tx in zip(originais, textos)]
         antes, depois = flesch_pt(texto), flesch_pt(" ".join(f.texto for f in frases))
         estado.explicacao = Explicacao(tarefa_id=estado.tarefa_id, prompt_id=estado.explicacao.prompt_id,
                                        modelo_llm=estado.explicacao.modelo_llm, frases=frases)
         return Saida(f"adaptou {len(frases) - len(mantidas)} frases para '{estado.persona}' "
                      f"(legibilidade {antes} → {depois})" + (f"; manteve originais {mantidas}" if mantidas else ""),
                      dict(prompt=PROMPT_ID, legibilidade_antes=antes, legibilidade_depois=depois,
-                          termos_glossario=list(termos),
+                          termos_glossario=list(termos), explicacao_repetida_tirada=repetidos,
                           llm=dict(getattr(self.llm, "uso", {}))))

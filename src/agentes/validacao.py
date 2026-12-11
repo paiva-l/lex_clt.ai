@@ -3,7 +3,15 @@
 Três camadas, nesta ordem:
 1. Regras dos agentes da equipe (`worker/evidencia/agentes/validacao.py`): frase sem trecho, ordem à pessoa
    ("você deve", "recorra"), promessa de resultado, número com unidade que não está no trecho e pouca sobreposição
-   de palavras com o trecho (limiar 0,2, calibrado pela equipe).
+   de palavras com o trecho (limiar 0,2, calibrado pela equipe). Mais duas regras deste repositório:
+   - atribuição: a frase só pode nomear o tribunal e o precedente da própria fonte citada (súmula, OJ e tema são
+     do TST; uma decisão do TRT-17 não vira "o TST"; súmula mencionada dentro de uma decisão não é citada como fonte);
+   - prazo de decisão: frase apoiada numa decisão não pode trazer prazo, valor ou percentual quando há lei ou
+     súmula entre as evidências, porque a decisão aplica a lei da época do caso (ex.: regra do art. 477 de antes
+     da Reforma de 2017).
+   - alternativa inventada: a frase liga duas partes com "ou" onde a passagem do trecho que fala delas não tem
+     "ou" (ex.: o § 8º do art. 477 manda pagar a multa de 160 BTN "bem como" a multa de um salário, e não uma ou
+     outra).
 2. O validador v3 deste repositório (`guardrails.verificar_saida`, o mesmo da v3.6), frase a frase, com a frase
    marcada com a sua [Fonte N]: norma ou artigo fora das fontes, dispositivo inexistente, precedente cancelado
    sem aviso etc. Bloqueiam os códigos de BLOQUEANTES_V3.
@@ -54,9 +62,12 @@ _EXTENSO = {'um': 1, 'uma': 1, 'dois': 2, 'duas': 2, 'tres': 3, 'quatro': 4, 'ci
             'oito': 8, 'nove': 9, 'dez': 10, 'onze': 11, 'doze': 12, 'treze': 13, 'quatorze': 14, 'catorze': 14,
             'quinze': 15, 'dezesseis': 16, 'dezessete': 17, 'dezoito': 18, 'dezenove': 19, 'vinte': 20, 'trinta': 30,
             'quarenta': 40, 'cinquenta': 50, 'sessenta': 60, 'setenta': 70, 'oitenta': 80, 'noventa': 90, 'cem': 100,
-            'cento': 100, 'duzentos': 200, 'trezentos': 300}
+            'cento': 100, 'duzentos': 200, 'trezentos': 300,
+            # ordinais ("até o décimo dia", "décimo quinto dia")
+            'primeiro': 1, 'terceiro': 3, 'quarto': 4, 'quinto': 5, 'sexto': 6, 'setimo': 7, 'oitavo': 8, 'nono': 9,
+            'decimo': 10, 'vigesimo': 20, 'trigesimo': 30}
 _PALAVRA_NUM = '(?:' + '|'.join(sorted(_EXTENSO, key=len, reverse=True)) + ')'
-_EXTENSO_RX = re.compile(rf'\b{_PALAVRA_NUM}(?:\s+e\s+{_PALAVRA_NUM})*\b')
+_EXTENSO_RX = re.compile(rf'\b{_PALAVRA_NUM}(?:\s+(?:e\s+)?{_PALAVRA_NUM})*\b')
 _NUM_FRASE = re.compile(rf'(\d+(?:[.,]\d+)?|{_EXTENSO_RX.pattern})\s*(?:\(\w+\)\s*)?{_UNIDADES}', re.IGNORECASE)
 
 
@@ -65,7 +76,7 @@ def _valor(token: str) -> float:
     if token[0].isdigit():
         return float(token.replace('.', '').replace(',', '.') if token.count('.') and ',' in token
                      else token.replace(',', '.'))
-    return float(sum(_EXTENSO[p] for p in re.split(r'\s+e\s+', token)))
+    return float(sum(_EXTENSO[p] for p in re.split(r'\s+(?:e\s+)?', token)))
 
 
 def _numeros_do_trecho(texto: str) -> set[float]:
@@ -92,6 +103,94 @@ def motivo_por_regra(texto: str, trecho_texto: str | None, limiar_lexical: float
         return f"número ou prazo que não está no trecho: {', '.join(ausentes)}"
     if limiar_lexical and (lex := sobreposicao(texto, trecho_texto)) < limiar_lexical:
         return f'a frase usa pouco do texto do trecho (sobreposição {lex:.2f} < {limiar_lexical:.2f})'
+    return None
+
+
+# --- atribuição e prazo tirado de decisão (regras deste repositório) ----------------------------------------------
+_TRIBUNAL = re.compile(r'\b(tst|stf|stj)\b|\btrt\s*-?\s*(?:da\s+)?(\d{1,2})(?!\d)'
+                       r'|tribunal regional do trabalho da (\d{1,2})(?!\d)|(tribunal superior do trabalho)'
+                       r'|(supremo tribunal federal)|(superior tribunal de justica)')
+_PRECEDENTE = re.compile(r'\b(sumula|orientacao jurisprudencial|oj|tema)s?\s*(?:n[o\u00ba\u00b0.]*\s*)?(\d+)')
+_SIGLA = {'tribunal superior do trabalho': 'TST', 'supremo tribunal federal': 'STF',
+          'superior tribunal de justica': 'STJ'}
+_TIPO_PREC = {'sumula': 'sumula', 'orientacao jurisprudencial': 'oj', 'oj': 'oj', 'tema': 'tema'}
+NORMAS = {'lei', 'sumula', 'oj', 'tema'}
+
+
+def tribunais(texto: str) -> set[str]:
+    """Tribunais nomeados no texto, normalizados: 'TST', 'STF', 'STJ', 'TRT-17'."""
+    achados = set()
+    for m in _TRIBUNAL.finditer(g._sem_acento(texto or '')):
+        sigla, trt1, trt2, *extenso = m.groups()
+        if sigla:
+            achados.add(sigla.upper())
+        elif trt1 or trt2:
+            achados.add(f'TRT-{int(trt1 or trt2)}')
+        else:
+            achados.add(_SIGLA[next(e for e in extenso if e)])
+    return achados
+
+
+def precedentes(texto: str) -> set[tuple[str, int]]:
+    """Súmulas, OJs e temas nomeados no texto: {('sumula', 60), ('oj', 394)}."""
+    return {(_TIPO_PREC[m.group(1)], int(m.group(2))) for m in _PRECEDENTE.finditer(g._sem_acento(texto or ''))}
+
+
+def motivo_atribuicao(texto: str, tipo_fonte: str, rotulo: str, tribunal: str | None = None) -> str | None:
+    """A frase só pode nomear o tribunal e o precedente da fonte que ela cita."""
+    if tipo_fonte == 'ementa':
+        permitidos = tribunais(tribunal or rotulo)
+    elif tipo_fonte in ('sumula', 'oj', 'tema'):
+        permitidos = {'TST'}
+    else:
+        permitidos = set()
+    alheios = sorted(tribunais(texto) - permitidos)
+    if alheios and (permitidos or tipo_fonte != 'ementa'):  # decisão sem tribunal conhecido: não dá para conferir
+        return f"atribui a {', '.join(alheios)}, mas a fonte citada é {rotulo}: nomeie só o tribunal da fonte"
+    proprios = precedentes(rotulo) if tipo_fonte in ('sumula', 'oj', 'tema') else set()
+    if alheios_p := sorted(precedentes(texto) - proprios):
+        nomes = ', '.join(f'{"súmula" if t == "sumula" else t.upper() if t == "oj" else t} {n}' for t, n in alheios_p)
+        return (f'cita {nomes}, mas a fonte citada é {rotulo}: não cite precedente que não é a própria fonte '
+                f'(se ele só aparece dentro de uma decisão, atribua a frase à decisão)')
+    return None
+
+
+def motivo_prazo_de_decisao(texto: str, tipo_fonte: str, tem_norma: bool) -> str | None:
+    """Prazo, valor ou percentual apoiado numa decisão, quando a lei ou a súmula está nas evidências."""
+    if tipo_fonte != 'ementa' or not tem_norma:
+        return None
+    numeros = [m.group(0) for m in _NUM_FRASE.finditer(g._sem_acento(texto))]
+    if numeros:
+        return (f"prazo, valor ou percentual tirado de decisão ({', '.join(numeros)}): a decisão aplica a lei da "
+                f'época do caso, que pode ter mudado; tire o número do trecho da lei ou da súmula, ou omita-o')
+    return None
+
+
+_OU = re.compile(r'\bou\b(?!\s+seja\b)')
+_PASSAGENS = re.compile(r'(?<!\bart)(?<!\bn)\.\s|;|:|\n')
+JANELA_OU = 3  # palavras de conteúdo de cada lado do "ou"
+
+
+def motivo_alternativa(texto: str, trecho_texto: str) -> str | None:
+    """Reprova "A ou B" quando a passagem do trecho que fala de A e de B não traz "ou".
+
+    Para cada "ou" da frase, pega as 3 palavras de conteúdo antes e as 3 depois e procura as passagens do trecho
+    (separadas por ponto, ponto e vírgula, dois-pontos ou quebra de linha) que têm pelo menos uma de cada lado; fica
+    a que tem mais dessas palavras. Se ela não tem "ou", a frase transformou em alternativa o que o trecho soma. Sem passagem com
+    os dois lados, não dá para conferir e a frase passa."""
+    frase = g._sem_acento(texto)
+    passagens = [p for p in _PASSAGENS.split(g._sem_acento(trecho_texto)) if p.strip()]
+    for m in _OU.finditer(frase):
+        antes = [w for w in re.findall(r'[a-z0-9]+', frase[:m.start()]) if len(w) > 3][-JANELA_OU:]
+        depois = [w for w in re.findall(r'[a-z0-9]+', frase[m.end():]) if len(w) > 3][:JANELA_OU]
+        if not antes or not depois:
+            continue
+        pontos = {i: len(set(antes) & _tokens(p)) + len(set(depois) & _tokens(p))
+                  for i, p in enumerate(passagens) if (set(antes) & _tokens(p)) and (set(depois) & _tokens(p))}
+        juntas = [passagens[i] for i, n in pontos.items() if n == max(pontos.values())] if pontos else []
+        if juntas and not any(_OU.search(p) for p in juntas):
+            return ('a frase usa "ou" (uma coisa ou outra), mas o trecho não traz essa alternativa: mantenha a '
+                    'ligação do trecho (ex.: "e", "bem como", "além de")')
     return None
 
 
@@ -137,11 +236,17 @@ class AgenteValidacao(Agente):
         trechos = estado.evidencias.trechos
         por_id = {t.id: t for t in trechos}
         numero = {t.id: i for i, t in enumerate(trechos, 1)}
-        fontes_val = fontes_validador([fonte_para_prompt(self.unidade_de(t.id)) for t in trechos])
+        prompts = {t.id: fonte_para_prompt(self.unidade_de(t.id)) for t in trechos}
+        fontes_val = fontes_validador(list(prompts.values()))
+        tem_norma = any(t.tipo_fonte in NORMAS for t in trechos)
         aprovadas, reprovadas, julgamento = [], {}, []
         for f in estado.explicacao.frases:
             trecho = por_id.get(f.trecho_id) if f.trecho_id else None
             motivo = motivo_por_regra(f.texto, trecho.texto if trecho else None, self.limiar_lexical)
+            if motivo is None:
+                motivo = (motivo_atribuicao(f.texto, trecho.tipo_fonte, trecho.fonte, prompts[trecho.id].get('tribunal'))
+                          or motivo_prazo_de_decisao(f.texto, trecho.tipo_fonte, tem_norma)
+                          or motivo_alternativa(f.texto, trecho.texto))
             if motivo is None:
                 motivo = self._validador_v3(f.texto, numero[trecho.id], fontes_val)
             julgamento.append(dict(ordem=f.ordem, aprovada=motivo is None, motivo=motivo, trecho=f.trecho_id))

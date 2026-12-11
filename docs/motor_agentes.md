@@ -19,8 +19,8 @@ pergunta → Triagem → Pesquisa → Análise → Comunicação → Validação
 | Orquestrador | `src/agentes/orquestrador.py` | Estado explícito, roteamento, limites (1 reescrita, 1 nova busca) e rastro |
 | Triagem | `src/agentes/triagem.py` | `guardrails.verificar_entrada` (o mesmo da v3.6): intenção, máscara de dados pessoais, injeção; recusa com encaminhamento sem chamar a LLM |
 | Pesquisa | `src/agentes/pesquisa.py`, `expansao.py` | Expansão leigo → termos da lei (regras da equipe, só na 1ª busca); busca do `Recuperador` daqui (legislação EC 141, decisões, precedentes do TST; cotas 3/3/3; reranker); reformulação por LLM na nova busca |
-| Análise | `src/agentes/analise.py`, `prompts/agentes/analise_v2.md` | De 3 a 7 frases em JSON, cada uma ligada ao trecho que a sustenta. Prompt `analise/v2` da equipe com a regra 14: no máximo 2 trechos diferentes |
-| Comunicação | `src/agentes/comunicacao.py`, `prompts/agentes/comunicacao_v2.md` | Adapta as frases a leigo ou advogado (`LEXIA_PUBLICO`), com o glossário da Curadoria; frase perdida volta à versão da Análise |
+| Análise | `src/agentes/analise.py`, `prompts/agentes/analise_v3.md` | De 3 a 7 frases em JSON, cada uma ligada ao trecho que a sustenta. Prompt `analise/v2` da equipe com a regra 14 (no máximo 2 trechos diferentes), a regra 15 (prazo, valor e percentual vêm da lei ou da súmula, não de decisão) e a regra 8 refeita (nomear o tribunal da própria fonte). Cada decisão chega marcada como "aplica a lei da época do caso" |
+| Comunicação | `src/agentes/comunicacao.py`, `prompts/agentes/comunicacao_v3.md` | Adapta as frases a leigo ou advogado (`LEXIA_PUBLICO`), com o glossário da Curadoria; frase perdida volta à versão da Análise. A explicação de um termo fica só na primeira frase em que ele aparece (`explicar_uma_vez` tira as repetidas) |
 | Validação | `src/agentes/validacao.py` | Ver abaixo |
 
 ## Validação
@@ -30,9 +30,17 @@ Cada frase passa, nesta ordem:
 1. **Regras dos agentes da equipe:** frase sem trecho, ordem à pessoa ("você deve", "recorra"), promessa de
    resultado, número com unidade que não está no trecho (em algarismo ou por extenso) e sobreposição de palavras
    com o trecho abaixo de 0,2.
-2. **Validador v3** (`guardrails.verificar_saida`, o da v3.6), com a frase marcada com a sua `[Fonte N]`: bloqueiam
+2. **Atribuição e prazo de decisão** (regras deste repositório):
+   - a frase só nomeia o tribunal e o precedente da própria fonte: súmula, OJ e tema são do TST; decisão do TRT-17
+     não vira "o TST"; súmula citada dentro de uma decisão não vira fonte da frase;
+   - frase apoiada numa decisão não traz prazo, valor ou percentual quando a lei ou a súmula está nas evidências,
+     porque a decisão aplica a lei da época do caso (ex.: o art. 477 antes da Reforma de 2017 dava "até o décimo
+     dia" sem aviso prévio).
+   - frase que liga duas partes com "ou" é reprovada quando a passagem do trecho que fala delas não tem "ou" (o § 8º
+     do art. 477 manda pagar a multa de 160 BTN "bem assim" a de um salário, e não uma ou outra).
+3. **Validador v3** (`guardrails.verificar_saida`, o da v3.6), com a frase marcada com a sua `[Fonte N]`: bloqueiam
    os códigos de `BLOQUEANTES_V3` (norma ou artigo fora das fontes, dispositivo inexistente etc.).
-3. **No máximo 2 fontes** na resposta: ficam as mais usadas; as frases das outras voltam à Análise e, na segunda
+4. **No máximo 2 fontes** na resposta: ficam as mais usadas; as frases das outras voltam à Análise e, na segunda
    vez, saem.
 
 Frases reprovadas voltam à Análise uma vez, com o motivo. Se nenhuma frase tiver fonte, a Pesquisa faz uma nova
@@ -72,5 +80,7 @@ motivos das reprovações.
 | Fontes por resposta | Sem limite | No máximo 2 (decisão de 23/11/2026) |
 | Documento do usuário | Agente de Leitura e trechos do documento | Não há (o serviço só responde perguntas sobre a lei) |
 | Contratos | `contratos/` com Pydantic | `src/agentes/contratos.py`, com as bases daqui |
+
+Os prompts `analise_v2.md` e `comunicacao_v2.md` ficam em `prompts/agentes/` para reproduzir as primeiras respostas.
 
 Testes: `tests/test_agentes.py` (busca e LLM falsas).
