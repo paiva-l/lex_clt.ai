@@ -161,10 +161,18 @@ def uso_prompt(mensagens, info):
                 tokens_cache=info.get('tokens_cache'))
 
 
+# Códigos de nome masculino: "Art. 319 do CPC", "Art. 186 do Código Civil"; os demais (CLT, Constituição, Lei, LC) são
+# femininos.
+NOMES_MASCULINOS = {'CPC', 'Código Civil'}
+
+
 def rotulo_fonte(f):
     """Nome da fonte para o público."""
     if f['fonte'] == 'legislacao':
-        return ' da '.join(x for x in (f.get('artigo_ref'), de._nome_lei(f.get('caminho_relativo'))) if x) or 'Legislação'
+        artigo, lei = f.get('artigo_ref'), de._nome_lei(f.get('caminho_relativo'))
+        if artigo and lei:
+            return f"{artigo} {'do' if lei in NOMES_MASCULINOS else 'da'} {lei}"
+        return artigo or lei or 'Legislação'
     if f['fonte'] == 'precedentes':
         return f.get('nome_citacao') or 'Precedente do TST'
     partes = ['Decisão' + (f" do {f['tribunal']}" if f.get('tribunal') else '')]

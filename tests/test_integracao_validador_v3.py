@@ -91,7 +91,7 @@ class TestValidadorV3(unittest.TestCase):
 
     def test_artigo_de_codigo_ausente(self):
         detalhes = [a['detalhe'] for a in g.verificar_saida('O art. 299 do CPC fixa o prazo [Fonte 2].', FONTES, versao='v3').alertas]
-        self.assertIn('art. 299 da CPC não aparece em nenhuma fonte entregue', detalhes)
+        self.assertIn('art. 299 do CPC não aparece em nenhuma fonte entregue', detalhes)
 
     def test_artigo_de_codigo_presente_na_legislacao_ou_na_decisao(self):
         self.assertNotIn('norma_fora_das_fontes', codigos('O art. 3º da CLT define empregado [Fonte 2].'))

@@ -456,7 +456,7 @@ def alertas_v3(texto, fontes, lista_frases, juridicas):
             alertas.append(dict(codigo='norma_fora_das_fontes', detalhe=f'{tipo} {numero} não aparece em nenhuma fonte entregue'))
     for codigo, artigo in sorted(artigos_de_codigo(texto)):
         if not _artigo_de_codigo_nas_fontes(codigo, artigo, fontes):
-            alertas.append(dict(codigo='norma_fora_das_fontes', detalhe=f'art. {artigo} da {codigo} não aparece em nenhuma fonte entregue'))
+            alertas.append(dict(codigo='norma_fora_das_fontes', detalhe=f"art. {artigo} {'do' if codigo in ('CPC', 'CC') else 'da'} {codigo} não aparece em nenhuma fonte entregue"))
     if juridicas and not CITACAO.search(texto):
         alertas.append(dict(codigo='sem_marcacao_fonte', detalhe='Resposta jurídica sem nenhuma marcação [Fonte N].'))
     for frase in lista_frases:

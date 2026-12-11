@@ -39,7 +39,7 @@ def normas_faltantes(texto, fontes):
     for codigo, artigo in sorted(g.artigos_de_codigo(texto)):
         if not g._artigo_de_codigo_nas_fontes(codigo, artigo, fontes):
             faltam.append(dict(tipo='codigo', codigo=codigo, artigo=artigo,
-                               rotulo=f'art. {artigo} da {NOMES_CODIGO.get(codigo, codigo)}'))
+                               rotulo=f"art. {artigo} {'do' if codigo in ('CPC', 'CC') else 'da'} {NOMES_CODIGO.get(codigo, codigo)}"))
     return faltam
 
 

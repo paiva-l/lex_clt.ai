@@ -245,6 +245,16 @@ class TestQualidade(unittest.TestCase):
         self.assertIsNone(motivo_alternativa('O aviso prévio é de trinta dias para quem recebe por quinzena ou mês.', ART_487))
         self.assertIsNone(motivo_alternativa('O valor é pago ou seja, quitado, em dez dias do término.', ART_477))
 
+    def test_rotulo_da_lei_com_o_genero_certo(self):
+        from src.integracao.servico import rotulo_fonte
+        def rot(caminho, artigo='Art. 319'):
+            return rotulo_fonte(dict(fonte='legislacao', artigo_ref=artigo, caminho_relativo=caminho))
+        self.assertEqual(rot('codigos/codigo-de-processo-civil-lei-13105-2015.md'), 'Art. 319 do CPC')
+        self.assertEqual(rot('codigos/codigo-civil-lei-10406-2002.md'), 'Art. 319 do Código Civil')
+        self.assertEqual(rot('codigos/consolidacao-das-leis-do-trabalho-clt-del-5452-1943.md'), 'Art. 319 da CLT')
+        self.assertEqual(rot('constituicao/constituicao-1988.md'), 'Art. 319 da Constituição Federal')
+        self.assertEqual(rot('leis/1990/lei-8036-1990.md'), 'Art. 319 da Lei 8.036/1990')
+
     def test_regras_de_atribuicao(self):
         self.assertEqual(tribunais('o TRT da 17ª Região e o Tribunal Superior do Trabalho'), {'TRT-17', 'TST'})
         self.assertEqual(precedentes('Súmula nº 60 e OJ 394 da SDI-1'), {('sumula', 60), ('oj', 394)})
