@@ -24,7 +24,9 @@ carregados entre perguntas; o cliente da API aceita `cache` (implicito, chave ou
 from __future__ import annotations
 
 import json
+import re
 import time
+import urllib.error
 import urllib.request
 
 from . import ferramentas as fe
@@ -71,9 +73,52 @@ class FiltroThink:
         return resto
 
 
-def _post(url, corpo, cabecalhos, timeout):
-    req = urllib.request.Request(url, json.dumps(corpo).encode('utf-8'), {'Content-Type': 'application/json', **cabecalhos})
-    return urllib.request.urlopen(req, timeout=timeout)
+# Alguns provedores (o Groq, atrás do Cloudflare) recusam o User-Agent padrão do urllib com 403 (erro 1010).
+USER_AGENT = 'lexia/1.0'
+
+
+# Limite por minuto (HTTP 429), como os 8.000 tokens por minuto do plano gratuito do Groq: espera o tempo que o
+# provedor indica e tenta de novo, até 2 vezes. Espera acima de MAX_ESPERA_429 (o limite do dia acabou) não vale a
+# pena: o erro sobe na hora e o serviço vai ao fallback ou à resposta segura.
+MAX_ESPERA_429 = 60.0
+TENTATIVAS_429 = 2
+
+
+def _segundos(valor):
+    """'7', '5.72s', '1m26.4s', '120ms' → segundos; None se não der para ler."""
+    if not valor:
+        return None
+    valor = valor.strip()
+    try:
+        return float(valor)
+    except ValueError:
+        pass
+    total, achou = 0.0, False
+    for numero, unidade in re.findall(r'(\d+(?:\.\d+)?)(ms|h|m|s)', valor):
+        total += float(numero) * {'ms': 0.001, 's': 1, 'm': 60, 'h': 3600}[unidade]
+        achou = True
+    return total if achou else None
+
+
+def espera_429(cabecalhos):
+    """Segundos a esperar segundo os cabeçalhos do 429 (retry-after ou x-ratelimit-reset-tokens/-requests)."""
+    for nome in ('retry-after', 'x-ratelimit-reset-tokens', 'x-ratelimit-reset-requests'):
+        if (s := _segundos(cabecalhos.get(nome))) is not None:
+            return s
+    return None
+
+
+def _post(url, corpo, cabecalhos, timeout, dormir=time.sleep):
+    dados = json.dumps(corpo).encode('utf-8')
+    cab = {'Content-Type': 'application/json', 'User-Agent': USER_AGENT, **cabecalhos}
+    for tentativa in range(TENTATIVAS_429 + 1):
+        try:
+            return urllib.request.urlopen(urllib.request.Request(url, dados, cab), timeout=timeout)
+        except urllib.error.HTTPError as e:
+            espera = espera_429(e.headers or {}) if e.code == 429 else None
+            if espera is None or espera > MAX_ESPERA_429 or tentativa == TENTATIVAS_429:
+                raise
+            dormir(espera + 0.5)
 
 
 class ClienteOllama:
