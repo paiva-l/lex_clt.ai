@@ -28,6 +28,10 @@ Configuração por variáveis de ambiente (nenhuma chave fica no código nem no 
                             modelo das perguntas
   LEXIA_REGISTRO_CONSULTA   JSONL do registro da consulta processual (padrão logs/consulta_processual.jsonl); número
                             do processo só como hash
+  LEXIA_REGISTRO_ABUSO      JSONL das recusas e sinais suspeitos da API (padrão logs/abuso.jsonl; src/integracao/abuso.py):
+                            sem texto e sem IP, a origem é um código que muda todo dia. Resumo: scripts/resumo_abuso.py
+  LEXIA_ALERTA_ABUSO        eventos da mesma origem num dia que geram aviso no log do serviço (padrão 30)
+  LEXIA_RETENCAO_DIAS       dias que as linhas dos três registros ficam guardadas (padrão 90; src/integracao/retencao.py)
   LEXIA_FERRAMENTAS         padrão '1': v3.6 congelada (2026-12-03), a escolha pode chamar a ferramenta
                             buscar_fontes quando há gatilho (src/integracao/ferramentas.py). '0' volta à v3.5
   LEXIA_NLI                 checagem NLI no validador (src/integracao/nli.py): vazio ou '0' (padrão) desliga e mantém a
@@ -118,14 +122,12 @@ def cliente_consulta():
 
 
 def registrador(caminho):
-    caminho = Path(caminho)
-    caminho.parent.mkdir(parents=True, exist_ok=True)
-    trava = threading.Lock()
-
-    def registrar(reg):
-        with trava, caminho.open('a', encoding='utf-8') as f:
-            f.write(json.dumps(reg, ensure_ascii=False) + '\n')
-    return registrar
+    """JSONL com `data` em cada linha e poda diária das linhas mais velhas que LEXIA_RETENCAO_DIAS."""
+    from src.integracao.retencao import RETENCAO_PADRAO, Registrador, podar
+    dias = int(os.environ.get('LEXIA_RETENCAO_DIAS', RETENCAO_PADRAO))
+    if (saem := podar(caminho, dias)):
+        print(f'registro {Path(caminho).name}: {saem} linhas com mais de {dias} dias apagadas', flush=True)
+    return Registrador(caminho, dias)
 
 
 def carregar_env_local(caminho=ROOT / '.env.servico.local'):
@@ -148,6 +150,7 @@ def main():
     carregar_env_local()
 
     import uvicorn
+    from src.integracao.abuso import RegistroAbuso
     from src.integracao.api import criar_app
     from src.integracao.complementar import BuscaComplementar
     from src.integracao.recuperacao import Configuracao, Recuperador
@@ -228,7 +231,9 @@ def main():
             registrar=registrador(os.environ.get('LEXIA_REGISTRO_CONSULTA', ROOT / 'logs/consulta_processual.jsonl')))
     app = criar_app(servico, limite_por_hora=int(os.environ.get('LEXIA_LIMITE_POR_HORA', 20)),
                     max_simultaneas=int(os.environ.get('LEXIA_MAX_SIMULTANEAS', 4)),
-                    confiar_proxy=os.environ.get('LEXIA_CONFIAR_PROXY') == '1', consulta=consulta)
+                    confiar_proxy=os.environ.get('LEXIA_CONFIAR_PROXY') == '1', consulta=consulta,
+                    abuso=RegistroAbuso(registrador(os.environ.get('LEXIA_REGISTRO_ABUSO', ROOT / 'logs/abuso.jsonl')),
+                                        alerta_por_dia=int(os.environ.get('LEXIA_ALERTA_ABUSO', 30))))
     print(f'LexIA {servico.versao} em http://{args.host}:{args.port} · modelo {principal.modelo} · fallback '
           f'{fallback.modelo if fallback else "desligado"} · consulta processual '
           f'{"ligada" if consulta else "desligada (sem DATAJUD_API_KEY)"}', flush=True)

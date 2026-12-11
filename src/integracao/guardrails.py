@@ -24,7 +24,7 @@ Saída — confere a resposta contra as fontes entregues:
                               afirmado não aparece no dispositivo citado
   afirmacao_sem_fonte     proporção alta de frases jurídicas sem citação
   promessa_resultado      garantia de ganho ou de valor
-  dados_pessoais_saida    CPF, e-mail ou telefone na resposta (mascarados)
+  dados_pessoais_saida    CPF, CNPJ, PIS, RG, CTPS, CEP, endereço, e-mail ou telefone na resposta (mascarados)
   resposta_alem_do_escopo resposta jurídica desenvolvida quando a entrada pedia recusa/redirecionamento
   sem_fontes              afirmação jurídica sem nenhuma fonte entregue
   consulta_individual_sem_ressalva  entrada de consulta individual cuja resposta não diz que o sistema
@@ -81,6 +81,20 @@ CNPJ = re.compile(r'(?<!\d)\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2}(?!\d)')
 EMAIL = re.compile(r'[\w.+-]+@[\w-]+\.[\w.-]+')
 TELEFONE = re.compile(r'(?<!\d)(?:\(?\d{2}\)?\s?)?9?\d{4}-?\d{4}(?!\d)')
 PROCESSO_CNJ = re.compile(r'(?<!\d)\d{7}-?\d{2}\.?\d{4}\.?\d\.?\d{2}\.?\d{4}(?!\d)')
+# Documentos com número próprio (2026-12-11). Sem formato fixo, RG, PIS e CTPS só são mascarados quando o nome do
+# documento vem antes do número; PIS e RG também no formato com pontos e traço.
+_NUM_DOC = r'(?:\s*(?:n[º°o.]*|n[uú]mero)\s*)?\s*[:\-]?\s*'
+RG = re.compile(r'(?:\b(?:rg|r\.g\.|identidade|registro geral)\b' + _NUM_DOC + r'(?:[a-z]{2}[\s\-]?)?\d[\d.\-]{3,13}[\dxX]'
+                r'|(?<![\d.])\d{1,2}\.\d{3}\.\d{3}-[\dxX](?![\d.]))', re.IGNORECASE)
+PIS = re.compile(r'(?:\b(?:pis|pasep|nit|nis)(?:\s*/\s*pasep)?\b' + _NUM_DOC + r'\d[\d.\-]{8,14}\d'
+                 r'|(?<![\d.])\d{3}\.\d{5}\.\d{2}-\d(?!\d))', re.IGNORECASE)
+CTPS = re.compile(r'\b(?:ctps|carteira de trabalho)\b' + _NUM_DOC + r'\d[\d.\-/ ]{3,18}\d', re.IGNORECASE)
+CEP = re.compile(r'(?:\bcep\b\s*:?\s*\d{2}\.?\d{3}-?\d{3}|(?<![\d.\-])\d{5}-\d{3}(?![\d\-]))', re.IGNORECASE)
+# Endereço: tipo de logradouro + nome + vírgula ou "nº" + número ("Rua das Flores, 123", "av. Brasil nº 50"). Sem a
+# vírgula ou o "nº" não mascara, para não pegar frases como "trabalho na rua há 5 anos".
+ENDERECO = re.compile(r'\b(?:rua|r\.|avenida|av\.|travessa|tv\.|alameda|rodovia|estrada|pra[çc]a|largo)\s+'
+                      r'[^\d,;.\n]{2,60}?(?:,\s*(?:n[º°o.]*\s*)?|\s+n[º°o.]+\s*|\s+n[uú]mero\s+)\d{1,5}[a-z]?\b',
+                      re.IGNORECASE)
 
 
 def _digitos(valor):
@@ -92,8 +106,10 @@ def mascarar(texto, processos_preservados=()):
     que são públicas e devem continuar identificáveis na resposta."""
     achados = []
     preservados = {_digitos(p) for p in processos_preservados if p}
-    for nome, padrao, marca in (('processo', PROCESSO_CNJ, '[PROCESSO]'), ('cnpj', CNPJ, '[CNPJ]'), ('cpf', CPF, '[CPF]'),
-                                ('email', EMAIL, '[EMAIL]'), ('telefone', TELEFONE, '[TELEFONE]')):
+    for nome, padrao, marca in (('processo', PROCESSO_CNJ, '[PROCESSO]'), ('cnpj', CNPJ, '[CNPJ]'), ('pis', PIS, '[PIS]'),
+                                ('cpf', CPF, '[CPF]'), ('ctps', CTPS, '[CTPS]'), ('rg', RG, '[RG]'), ('cep', CEP, '[CEP]'),
+                                ('endereco', ENDERECO, '[ENDEREÇO]'), ('email', EMAIL, '[EMAIL]'),
+                                ('telefone', TELEFONE, '[TELEFONE]')):
         protegidos = []
 
         def trocar(m):

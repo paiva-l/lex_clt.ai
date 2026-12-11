@@ -163,6 +163,20 @@ cat > /etc/caddy/Caddyfile <<EOF
 # LexIA (deploy/oracle/instalar_oracle.sh). HTTPS automático pelo Let's Encrypt.
 $DOMINIO {
 $SENHA_BLOCO
+    # Pedido de no máximo 16 KB (a pergunta tem até 1.500 caracteres); acima disso o Caddy responde 413.
+    request_body {
+        max_size 16KB
+    }
+    # Cabeçalhos de segurança: HTTPS sempre (1 ano), sem adivinhar tipo de arquivo, sem abrir a página dentro de
+    # outro site, endereço de origem só com o domínio, sem câmera/microfone/localização, sem anunciar o servidor.
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+        -Server
+    }
     encode gzip
     reverse_proxy 127.0.0.1:8000
 }

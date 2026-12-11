@@ -103,6 +103,18 @@ Criado em 2026-12-01 para o caso do art. 73 da CLT (ver `docs/estado_integracao.
 - **Registro técnico:** cada pergunta grava uma linha em `logs/lexia_registro.jsonl`, fora do Git. A linha tem versão, data, hash da pergunta, ação, status, modelos, códigos dos bloqueios, unidades das fontes e tempo. **O texto da pergunta e o da resposta não são gravados.**
 - **Endereço IP:** fica só na memória, para o limite por hora, e não é gravado.
 - **Aviso na página:** pede para não escrever dados pessoais.
+- **Página de privacidade:** `GET /privacidade` (`src/integracao/web/privacidade.html`), ligada ao "Ajuda e privacidade" da página. O responsável aparece como "a pessoa que mantém a Lexo.AI", com o e-mail de contato para pedidos de privacidade.
+- **Máscara de dados pessoais** (entrada e saída, `guardrails.mascarar`): CPF, CNPJ, PIS, RG, CTPS, CEP, endereço com número, e-mail, telefone e número de processo. RG, PIS e CTPS sem formato fixo só são mascarados com o nome do documento antes do número; endereço, só com vírgula ou "nº" antes do número. **Nomes de pessoas não são mascarados.**
+- **Prazo de guarda:** as linhas dos três registros (técnico, consulta processual e abuso) com mais de `LEXIA_RETENCAO_DIAS` dias (padrão 90) são apagadas quando o serviço sobe e na primeira gravação de cada dia (`src/integracao/retencao.py`).
+
+## Abuso e tamanho dos pedidos
+
+- **Tamanho:** a pergunta tem de 3 a 1.500 caracteres (400 fora disso). O corpo do pedido tem no máximo 16 KB: o Caddy corta acima disso (`request_body`, em `deploy/oracle/instalar_oracle.sh`) e a própria API também (413; sem `Content-Length`, 411), para valer sem o Caddy.
+- **Cabeçalhos de segurança no Caddy:** HSTS de 1 ano, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` sem câmera, microfone e localização, e sem o cabeçalho `Server`. Não há `Content-Security-Policy`, porque a página tem script e estilo dentro do HTML e usa o Google Fonts.
+- **Registro de abuso:** `logs/abuso.jsonl` (`LEXIA_REGISTRO_ABUSO`) recebe as recusas (429 limite por hora, 503 ocupado, 413, 411, 400) e os sinais `instrucao_suspeita` e `dados_pessoais`. Sem texto e sem IP: a origem é um HMAC do IP com um segredo sorteado a cada dia, que só fica na memória.
+- **Alerta:** quando a mesma origem chega a `LEXIA_ALERTA_ABUSO` eventos no dia (padrão 30), sai uma linha `[abuso]` no log do serviço.
+- **Resumo:** `python scripts/resumo_abuso.py --dias 7` mostra, por dia, os eventos por tipo, o número de origens e as mais ativas.
+- **Limites que continuam:** o limite por hora é por IP e fica na memória (zera ao reiniciar, um processo só); não há contas de usuário nem bloqueio automático. A detecção de injeção é por expressões (`guardrails.INJECAO`).
 
 ## Como atualizar (versões)
 
