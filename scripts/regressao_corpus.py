@@ -23,11 +23,13 @@ CONJUNTOS = ('dev', 'test')
 
 
 def perguntas() -> list[dict]:
+    """As perguntas com norma esperada. As de controle negativo (`rotulo_resposta` sem_resposta: fora do escopo,
+    dado individual, documento do caso) não têm lei a recuperar e ficam fora do Recall@3."""
     saida = []
     for split in CONJUNTOS:
         arq = ROOT / f'data/evaluation/legislacao/eval_dataset_{split}_aprovado.json'
         for p in json.loads(arq.read_text(encoding='utf-8')):
-            if p.get('elegivel_metricas'):
+            if p.get('elegivel_metricas') and p.get('norma_esperada'):
                 saida.append(dict(id=p['query_id'], split=split, pergunta=p['pergunta'],
                                   norma=p['norma_esperada'], artigo=p['artigo_esperado']))
     return saida
@@ -46,11 +48,16 @@ def acertos(rec, itens, config) -> dict:
     return saida
 
 
+def recall(acertos: dict) -> float:
+    """Média só das perguntas com referência (recall_em_3 devolve None sem referência)."""
+    validos = [v for v in acertos.values() if v is not None]
+    return sum(validos) / len(validos) if validos else 0.0
+
+
 def decidir(atual: dict, candidata: dict) -> tuple[bool, str]:
     """Segue se não perde pergunta e não baixa o Recall@3."""
     perdidas = sorted(i for i, v in atual.items() if v == 1 and candidata.get(i) != 1)
-    r_atual = sum(v or 0 for v in atual.values()) / max(len(atual), 1)
-    r_cand = sum(v or 0 for v in candidata.values()) / max(len(candidata), 1)
+    r_atual, r_cand = recall(atual), recall(candidata)
     if perdidas:
         return False, f'a candidata perde {len(perdidas)} pergunta(s) que a versão em uso acertava: {", ".join(perdidas)}'
     if r_cand < r_atual:
@@ -82,8 +89,7 @@ def main():
     atual, cand = resultados[rc.VERSAO_LEGISLACAO], resultados[args.candidata]
     ok, motivo = decidir(atual, cand)
     rel = dict(atual=rc.VERSAO_LEGISLACAO, candidata=args.candidata, perguntas=len(itens),
-               recall_atual=round(sum(v or 0 for v in atual.values()) / len(itens), 4),
-               recall_candidata=round(sum(v or 0 for v in cand.values()) / len(itens), 4),
+               recall_atual=round(recall(atual), 4), recall_candidata=round(recall(cand), 4),
                pode_seguir=ok, motivo=motivo, segundos=round(time.monotonic() - inicio, 1),
                por_pergunta={i: dict(atual=atual[i], candidata=cand[i]) for i in atual})
     saida = Path(args.saida)

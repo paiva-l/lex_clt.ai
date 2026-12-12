@@ -226,6 +226,14 @@ class TestRegressaoCorpus(unittest.TestCase):
         self.assertFalse(decidir({'a': 1, 'b': 0}, {'a': 0, 'b': 1})[0])
         self.assertTrue(decidir({'a': 1, 'b': 0}, {'a': 1, 'b': 1})[0])
 
+    def test_perguntas_negativas_ficam_fora(self):
+        from scripts.regressao_corpus import perguntas, recall
+        itens = perguntas()
+        self.assertTrue(itens)
+        self.assertTrue(all(p['norma'] for p in itens))
+        self.assertNotIn('q_dev_neg_01', {p['id'] for p in itens})
+        self.assertEqual(recall({'a': 1, 'b': None, 'c': 0}), 0.5)
+
 
 if __name__ == '__main__':
     unittest.main()
