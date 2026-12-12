@@ -65,7 +65,7 @@ API dos escritórios (2026-12-11, piloto fechado; docs/api_advogados.md; só com
                        Cotas por chave (perguntas e tokens por hora, janela deslizante), em vez das do IP; 401 sem
                        chave válida; o uso vai para `registrar_api` (id da chave, status, tokens; sem texto).
 Observabilidade (2026-12-12; docs/observabilidade.md): GET /metrics para o Prometheus, só com `metricas_token`
-(cabeçalho `Authorization: Bearer <token>`; sem token configurado, 404), e um span `gateway` por pedido (rastreio.py).
+(cabeçalho `Authorization: Bearer <token>`; sem token configurado ou com token errado, 404), e um span `gateway` por pedido (rastreio.py).
 O endereço IP só fica na memória, para o limite; não é gravado. O registro de cada pergunta (servico.py) não tem o
 texto da pergunta nem da resposta.
 """
@@ -301,7 +301,8 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
               aprovacoes=None, convites: ct.Convites | None = None, planos=ct.PLANOS, aprovacoes_por_hora=30,
               contas=None, exigir_https=False, url_publica: str | None = None, chave_isca: str | None = None):
     versao = getattr(servico, 'versao', VERSAO)
-    app = FastAPI(title='LexIA', version=versao, docs_url=None, redoc_url=None)
+    # sem /docs, /redoc nem /openapi.json: o mapa das rotas não fica à mostra para quem varre o site
+    app = FastAPI(title='LexIA', version=versao, docs_url=None, redoc_url=None, openapi_url=None)
     limite = LimitePorHora(limite_por_hora)
     orcamento = OrcamentoTokens(tokens_por_hora)
     avaliacoes = avaliacoes or Avaliacoes()
@@ -417,7 +418,7 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
         enviado = (request.headers.get('authorization') or '')[7:].strip()
         if not request.headers.get('authorization', '').lower().startswith('bearer ') or \
                 not hmac.compare_digest(enviado.encode(), metricas_token.encode()):
-            raise HTTPException(401, 'Não autorizado.', headers={'WWW-Authenticate': 'Bearer'})
+            raise HTTPException(404, 'Not Found')    # sem o token certo, igual a uma página que não existe
         corpo, tipo = mt.exportar()
         return Response(corpo, media_type=tipo)
 

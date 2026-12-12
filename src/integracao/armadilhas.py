@@ -20,12 +20,16 @@ import hmac
 import threading
 import time
 
-# Caminhos que as varreduras mais pedem. Comparados em minúsculas e sem a barra final.
+# Caminhos que as varreduras mais pedem ("navegação forçada": digitar /admin e parecidos atrás de uma página
+# escondida). Comparados em minúsculas e sem a barra final. O serviço não tem nenhuma página de administração.
 CAMINHOS_ISCA = frozenset({
-    '/.env', '/.env.local', '/.env.production', '/.git/config', '/.git/head', '/.aws/credentials',
-    '/wp-login.php', '/wp-admin', '/xmlrpc.php', '/phpmyadmin', '/admin', '/administrator',
-    '/config.json', '/backup.sql', '/dump.sql', '/server-status', '/.ds_store', '/id_rsa',
+    '/.env', '/.env.local', '/.env.production', '/.aws/credentials', '/xmlrpc.php', '/config.json', '/config.php',
+    '/backup.sql', '/dump.sql', '/server-status', '/server-info', '/.ds_store', '/id_rsa', '/admin.php',
+    '/login.php', '/console', '/debug', '/actuator', '/swagger', '/swagger-ui', '/graphql', '/phpinfo.php', '/adminer', '/adminer.php',
 })
+# e tudo o que começa com estes (por exemplo /admin/login, /wp-admin/setup.php, /.git/HEAD)
+PREFIXOS_ISCA = ('/admin', '/administrator', '/administrador', '/painel', '/dashboard', '/gerenciar', '/cpanel',
+                 '/wp-', '/wordpress', '/phpmyadmin', '/pma', '/.git', '/.svn', '/.env', '/actuator/', '/swagger-ui/')
 
 
 def env_falso(chave_isca: str) -> str:
@@ -52,7 +56,9 @@ class Armadilhas:
 
     @staticmethod
     def caminho_isca(caminho: str) -> bool:
-        return (caminho or '').rstrip('/').lower() in CAMINHOS_ISCA
+        c = (caminho or '').rstrip('/').lower()
+        return c in CAMINHOS_ISCA or any(c == p.rstrip('/') or c.startswith(p if p.endswith(('/', '-')) else p + '/')
+                                         or (not p.endswith(('/', '-')) and c.startswith(p + '.')) for p in PREFIXOS_ISCA)
 
     def chave_usada(self, cabecalho: str | None) -> bool:
         if not self.chave_isca or not cabecalho or not cabecalho.lower().startswith('bearer '):

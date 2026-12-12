@@ -44,8 +44,8 @@ class TestMetricasHTTP(unittest.TestCase):
     def test_metrics_so_com_token(self):
         self.assertEqual(TestClient(criar_app(ServicoAgentesFalso())).get('/metrics').status_code, 404)
         c = TestClient(criar_app(ServicoAgentesFalso(), metricas_token='segredo-de-teste'))
-        self.assertEqual(c.get('/metrics').status_code, 401)
-        self.assertEqual(c.get('/metrics', headers={'Authorization': 'Bearer errado'}).status_code, 401)
+        self.assertEqual(c.get('/metrics').status_code, 404)          # quem não tem o token nem sabe que existe
+        self.assertEqual(c.get('/metrics', headers={'Authorization': 'Bearer errado'}).status_code, 404)
         r = c.get('/metrics', headers={'Authorization': 'Bearer segredo-de-teste'})
         self.assertEqual(r.status_code, 200)
         self.assertIn('lexia_requisicoes_total', r.text)

@@ -52,6 +52,26 @@ class TestCaminhosIsca(unittest.TestCase):
         self.assertEqual(c.get('/.env').status_code, 404)
 
 
+class TestNavegacaoForcada(unittest.TestCase):
+    def test_admin_e_variacoes_dao_404_igual_a_pagina_inexistente_e_ficam_anotados(self):
+        c, eventos = _app()
+        inexistente = c.get('/pagina-que-nao-existe')
+        for caminho in ('/admin', '/admin/', '/Admin', '/admin/login', '/admin/../admin', '/admin.php', '/administrador',
+                        '/painel', '/dashboard', '/wp-admin/install.php', '/.git/HEAD', '/adminer'):
+            r = c.get(caminho)
+            self.assertEqual((r.status_code, r.json()), (inexistente.status_code, inexistente.json()), caminho)
+        self.assertEqual(sum(e['evento'] == 'armadilha_caminho' for e in eventos), 12)
+
+    def test_paginas_de_verdade_nao_viram_isca(self):
+        for caminho in ('/', '/advogados', '/calculadora', '/direitos', '/api/conta', '/api/perguntar', '/privacidade'):
+            self.assertFalse(Armadilhas.caminho_isca(caminho), caminho)
+
+    def test_mapa_das_rotas_e_documentacao_nao_ficam_a_mostra(self):
+        c, _ = _app()
+        for caminho in ('/openapi.json', '/docs', '/redoc', '/docs/oauth2-redirect'):
+            self.assertEqual(c.get(caminho).status_code, 404, caminho)
+
+
 class TestChaveIsca(unittest.TestCase):
     def test_quem_usa_a_isca_recebe_401_comum_e_o_contato_e_avisado(self):
         enviador = Enviador()
