@@ -25,6 +25,8 @@ A aplicação terá caráter informativo e de apoio à compreensão. Seu uso nã
 
 ## Funcionalidades planejadas
 
+As três primeiras linhas já funcionam no serviço: a página aceita PDF ou foto e devolve o tipo do documento, o resultado e os pedidos, cada um com o trecho de onde saiu ([leitura de documentos](docs/leitura_documentos.md)).
+
 | Funcionalidade | Descrição |
 |---|---|
 | Envio de documentos | Receber documentos em PDF ou imagem. |

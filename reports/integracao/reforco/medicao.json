@@ -1,0 +1,2304 @@
+{
+ "curadoria": {
+  "perguntas": 111,
+  "disparou": 59,
+  "trouxe_norma": 58,
+  "por_sinal": {
+   "artigo_citado": 71,
+   "sem_regra_geral": 3
+  },
+  "achou_por_sinal": {
+   "artigo_citado": 69,
+   "sem_regra_geral": 3
+  },
+  "normas": {
+   "Art. 7º da Constituição Federal": 7,
+   "Art. 818 da CLT": 5,
+   "Art. 487 da CLT": 3,
+   "Art. 373 do CPC": 3,
+   "Art. 71 da CLT": 2,
+   "Art. 4º da CLT": 2,
+   "Art. 137 da CLT": 2,
+   "Art. 790 da CLT": 2,
+   "Art. 62 da CLT": 2,
+   "Art. 2º da CLT": 2,
+   "Art. 224 da CLT": 2,
+   "Art. 58 da CLT": 2,
+   "Art. 765 da CLT": 1,
+   "Art. 878 da CLT": 1,
+   "Art. 91 do Código Civil": 1,
+   "Art. 471 da CLT": 1,
+   "Art. 59 da CLT": 1,
+   "Art. 113 do CPC": 1,
+   "Art. 74 da CLT": 1,
+   "Art. 131 do CPC": 1,
+   "Art. 897 da CLT": 1,
+   "Art. 903 do CPC": 1,
+   "Art. 384 da CLT": 1,
+   "Art. 187 do Código Civil": 1,
+   "Art. 186 do Código Civil": 1,
+   "Art. 201 da Constituição Federal": 1,
+   "Art. 37 da Constituição Federal": 1,
+   "Art. 896 da CLT": 1,
+   "Art. 482 da CLT": 1,
+   "Art. 483 da CLT": 1,
+   "Art. 187 do CPC": 1,
+   "Art. 67 da CLT": 1,
+   "Art. 473 do CPC": 1,
+   "Art. 966 do CPC": 1,
+   "Art. 950 do Código Civil": 1,
+   "Art. 145 da CLT": 1,
+   "Art. 146 da CLT": 1,
+   "Art. 142 da CLT": 1,
+   "Art. 500 da CLT": 1,
+   "Art. 467 da CLT": 1,
+   "Art. 319 do CPC": 1,
+   "Art. 485 do CPC": 1,
+   "Art. 59-A da CLT": 1,
+   "Art. 1º da Lei 12.506/2011": 1,
+   "Art. 5º da Constituição Federal": 1,
+   "Art. 10 da Constituição Federal": 1,
+   "Art. 133 da CLT": 1,
+   "Art. 895 da CLT": 1,
+   "Art. 479 do CPC": 1,
+   "Art. 151 do Código Civil": 1
+  },
+  "itens": {
+   "q09_p1_JUS-001": {
+    "leis": [
+     "Art. 73 da CLT",
+     "Art. 14 da LC 150/2015",
+     "Art. 381 da CLT"
+    ],
+    "citados": [
+     "art. 7 da Constituição Federal",
+     "art. 71 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 7 da Constituição Federal",
+      "achou": true
+     },
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 71 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 7º da Constituição Federal",
+     "Art. 71 da CLT"
+    ]
+   },
+   "q09_p1_JUS-002": {
+    "leis": [
+     "Art. 226 da CLT",
+     "Art. 389 da CLT",
+     "Art. 462 da CLT"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p1_JUS-004": {
+    "leis": [
+     "Art. 646 da CLT",
+     "Art. 114 da Constituição Federal",
+     "Art. 746 da CLT"
+    ],
+    "citados": [
+     "art. 765 da CLT",
+     "art. 878 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 765 da CLT",
+      "achou": true
+     },
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 878 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 765 da CLT",
+     "Art. 878 da CLT"
+    ]
+   },
+   "q09_p1_JUS-007": {
+    "leis": [
+     "Art. 20 da Lei 8.036/1990",
+     "Art. 18 da Lei 8.036/1990",
+     "Art. 484-A da CLT"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p1_JUS-008": {
+    "leis": [
+     "Art. 9º da Lei 7.998/1990",
+     "Art. 66 da Lei 8.213/1991",
+     "Art. 3º da Lei 7.998/1990"
+    ],
+    "citados": [
+     "art. 91 do Código Civil"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 91 do Código Civil",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 91 do Código Civil"
+    ]
+   },
+   "q09_p1_JUS-009": {
+    "leis": [
+     "Art. 391-A da CLT",
+     "Art. 25 da LC 150/2015",
+     "Art. 392 da CLT"
+    ],
+    "citados": [],
+    "sem_regra_geral": true,
+    "tentativas": [
+     {
+      "motivo": "sem_regra_geral",
+      "norma": "Art. 471 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 471 da CLT"
+    ]
+   },
+   "q09_p1_JUS-010": {
+    "leis": [
+     "Art. 130 da CLT",
+     "Art. 134 da CLT",
+     "Art. 7º da Lei 605/1949"
+    ],
+    "citados": [
+     "art. 487 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 487 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 487 da CLT"
+    ]
+   },
+   "q09_p1_JUS-013": {
+    "leis": [
+     "Art. 60 da Lei 8.213/1991",
+     "Art. 21-A da Lei 8.213/1991",
+     "Art. 110 da Lei 8.213/1991"
+    ],
+    "citados": [
+     "art. 4 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 4 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 4º da CLT"
+    ]
+   },
+   "q09_p1_JUS-014": {
+    "leis": [
+     "Art. 473 da CLT",
+     "Art. 320 da CLT",
+     "Art. 1.639 do Código Civil"
+    ],
+    "citados": [
+     "art. 59 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 59 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 59 da CLT"
+    ]
+   },
+   "q09_p1_JUS-016": {
+    "leis": [
+     "Art. 477 da CLT",
+     "Art. 3º da Lei 7.998/1990",
+     "Art. 7º da Constituição Federal"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p1_JUS-017": {
+    "leis": [
+     "Art. 843 da CLT",
+     "Art. 861 da CLT",
+     "Art. 842 da CLT"
+    ],
+    "citados": [
+     "art. 113 do CPC"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 113 do CPC",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 113 do CPC"
+    ]
+   },
+   "q09_p1_JUS-018": {
+    "leis": [
+     "Art. 477 da CLT",
+     "Art. 36 da CLT",
+     "Art. 611-B da CLT"
+    ],
+    "citados": [
+     "art. 74 da CLT",
+     "art. 131 do CPC"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 74 da CLT",
+      "achou": true
+     },
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 131 do CPC",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 74 da CLT",
+     "Art. 131 do CPC"
+    ]
+   },
+   "q09_p1_JUS-019": {
+    "leis": [
+     "Art. 895 da CLT",
+     "Art. 897-A da CLT",
+     "Art. 523 do CPC"
+    ],
+    "citados": [
+     "art. 897 da CLT",
+     "art. 903 do CPC"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 897 da CLT",
+      "achou": true
+     },
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 903 do CPC",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 897 da CLT",
+     "Art. 903 do CPC"
+    ]
+   },
+   "q09_p1_JUS-021": {
+    "leis": [
+     "Art. 71 da CLT",
+     "Art. 230 da CLT",
+     "Art. 13 da LC 150/2015"
+    ],
+    "citados": [
+     "art. 384 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 384 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 384 da CLT"
+    ]
+   },
+   "q09_p1_JUS-022": {
+    "leis": [
+     "Art. 477 da CLT",
+     "Art. 467 da CLT",
+     "Art 10 da Lei 5.584/1970"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p1_JUS-024": {
+    "leis": [
+     "Art. 407 da CLT",
+     "Art. 469 da CLT",
+     "Art. 37 da CLT"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p1_JUS-025": {
+    "leis": [
+     "Art. 60 da Lei 8.213/1991",
+     "Art. 43 da Lei 8.213/1991",
+     "Art. 59 da Lei 8.213/1991"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p1_JUS-026": {
+    "leis": [
+     "Art. 142 da CLT",
+     "Art. 452-A da CLT",
+     "Art. 145 da CLT"
+    ],
+    "citados": [
+     "art. 487 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 487 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 487 da CLT"
+    ]
+   },
+   "q09_p1_JUS-027": {
+    "leis": [
+     "Art. 482 da CLT",
+     "Art. 477 da CLT",
+     "Art. 502 da CLT"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p1_JUS-028": {
+    "leis": [
+     "Art. 134 da CLT",
+     "Art. 145 da CLT",
+     "Art. 12 da Lei 14.457/2022"
+    ],
+    "citados": [
+     "art. 137 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 137 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 137 da CLT"
+    ]
+   },
+   "q09_p1_JUS-029": {
+    "leis": [
+     "Art. 452-A da CLT",
+     "Art. 140 da CLT",
+     "Art. 150 da CLT"
+    ],
+    "citados": [
+     "art. 487 da CLT",
+     "art. 137 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 487 da CLT",
+      "achou": true
+     },
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 137 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 487 da CLT",
+     "Art. 137 da CLT"
+    ]
+   },
+   "q09_p1_JUS-031": {
+    "leis": [
+     "Art. 407 da CLT",
+     "Art. 394 da CLT",
+     "Art. 750 do CPC"
+    ],
+    "citados": [
+     "art. 187 do Código Civil"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 187 do Código Civil",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 187 do Código Civil"
+    ]
+   },
+   "q09_p1_JUS-032": {
+    "leis": [
+     "Art. 307 da CLT",
+     "Art. 216 do CPC",
+     "Art. 472 da CLT"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p1_JUS-033": {
+    "leis": [
+     "Art. 28 da LC 150/2015",
+     "Art. 29-A da Lei 8.213/1991",
+     "Art. 125-A da Lei 8.213/1991"
+    ],
+    "citados": [
+     "art. 818 da CLT",
+     "art. 373 do CPC"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 818 da CLT",
+      "achou": true
+     },
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 373 do CPC",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 818 da CLT",
+     "Art. 373 do CPC"
+    ]
+   },
+   "q09_p1_JUS-034": {
+    "leis": [
+     "Art. 58-A da CLT",
+     "Art. 59 da CLT",
+     "Art. 235-C da CLT"
+    ],
+    "citados": [
+     "art. 4 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 4 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 4º da CLT"
+    ]
+   },
+   "q09_p1_JUS-035": {
+    "leis": [
+     "Art. 832 da CLT",
+     "Art. 397 do CPC",
+     "Art. 40 da CLT"
+    ],
+    "citados": [
+     "art. 790 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 790 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 790 da CLT"
+    ]
+   },
+   "q09_p1_JUS-036": {
+    "leis": [
+     "Art. 467 da CLT",
+     "Art. 477 da CLT",
+     "Art 10 da Lei 5.584/1970"
+    ],
+    "citados": [
+     "art. 186 do Código Civil"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 186 do Código Civil",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 186 do Código Civil"
+    ]
+   },
+   "q09_p1_JUS-037": {
+    "leis": [
+     "Art. 844 da CLT",
+     "Art. 843 da CLT",
+     "Art. 852-H da CLT"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p1_JUS-038": {
+    "leis": [
+     "Art. 29-C da Lei 8.213/1991",
+     "Art. 40 da Constituição Federal",
+     "Art. 18 da Lei 8.213/1991"
+    ],
+    "citados": [
+     "art. 201 da Constituição Federal",
+     "art. 37 da Constituição Federal"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 201 da Constituição Federal",
+      "achou": true
+     },
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 37 da Constituição Federal",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 201 da Constituição Federal",
+     "Art. 37 da Constituição Federal"
+    ]
+   },
+   "q09_p1_JUS-039": {
+    "leis": [
+     "Art. 477 da CLT",
+     "Art 10 da Lei 5.584/1970",
+     "Art. 502 da CLT"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p1_JUS-040": {
+    "leis": [
+     "Art. 791-A da CLT",
+     "Art. 98 do CPC",
+     "Art. 819 da CLT"
+    ],
+    "citados": [
+     "art. 790 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 790 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 790 da CLT"
+    ]
+   },
+   "q09_p1_JUS-041": {
+    "leis": [
+     "Art. 779 da CLT",
+     "Art. 855-A da CLT",
+     "Art. 12 do CPC"
+    ],
+    "citados": [
+     "art. 896 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 896 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 896 da CLT"
+    ]
+   },
+   "q09_p1_JUS-042": {
+    "leis": [
+     "Art. 166 da CLT",
+     "Art. 389 da CLT",
+     "Art. 19 da Lei 8.213/1991"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p1_JUS-043": {
+    "leis": [
+     "Art. 3º da Lei 7.998/1990",
+     "Art. 6º da Lei 7.998/1990",
+     "Art. 484-A da CLT"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p1_JUS-045": {
+    "leis": [
+     "Art. 13 da LC 150/2015",
+     "Art. 71 da CLT",
+     "Art. 224 da CLT"
+    ],
+    "citados": [
+     "art. 62 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 62 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 62 da CLT"
+    ]
+   },
+   "q09_p1_JUS-046": {
+    "leis": [
+     "Art. 502 da CLT",
+     "Art. 705 do Código Civil",
+     "Art. 717 do Código Civil"
+    ],
+    "citados": [
+     "art. 482 da CLT",
+     "art. 483 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 482 da CLT",
+      "achou": true
+     },
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 483 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 482 da CLT",
+     "Art. 483 da CLT"
+    ]
+   },
+   "q09_p1_JUS-047": {
+    "leis": [
+     "Art. 17 da LC 150/2015",
+     "Art. 146 da CLT",
+     "Art. 28 da Lei 8.212/1991"
+    ],
+    "citados": [
+     "art. 187 do CPC"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 187 do CPC",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 187 do CPC"
+    ]
+   },
+   "q09_p1_JUS-048": {
+    "leis": [
+     "Art. 477 da CLT",
+     "Art. 484-A da CLT",
+     "Art. 467 da CLT"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p1_JUS-049": {
+    "leis": [
+     "Art. 779 da CLT",
+     "Art. 12 do CPC",
+     "Art. 198 do CPC"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p1_JUS-050": {
+    "leis": [
+     "Art. 395 da CLT",
+     "Art. 307 da CLT",
+     "Art. 392 da CLT"
+    ],
+    "citados": [],
+    "sem_regra_geral": true,
+    "tentativas": [
+     {
+      "motivo": "sem_regra_geral",
+      "norma": "Art. 67 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 67 da CLT"
+    ]
+   },
+   "q09_p2_FAQ08": {
+    "leis": [
+     "Art. 25 da Lei 7.998/1990",
+     "Art. 19-A da Lei 6.019/1974",
+     "Art. 19 da Lei 11.788/2008"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p2_FAQ09": {
+    "leis": [
+     "Art. 461 da CLT",
+     "Art. 5º da CLT",
+     "Art. 15 da Lei 8.036/1990"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p2_FAQ10": {
+    "leis": [
+     "Art. 167 do Código Civil",
+     "Art. 975 do CPC",
+     "Art. 19 da Lei 8.213/1991"
+    ],
+    "citados": [
+     "art. 473 do CPC",
+     "art. 966 do CPC"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 473 do CPC",
+      "achou": true
+     },
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 966 do CPC",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 473 do CPC",
+     "Art. 966 do CPC"
+    ]
+   },
+   "q09_p2_FAQ11": {
+    "leis": [
+     "Art. 4º da Lei 7.998/1990",
+     "Art. 130 da Constituição Federal",
+     "Art. 409 do CPC"
+    ],
+    "citados": [
+     "art. 950 do Código Civil"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 950 do Código Civil",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 950 do Código Civil"
+    ]
+   },
+   "q09_p2_FAQ12": {
+    "leis": [
+     "Art. 611-B da CLT",
+     "Art. 624 da CLT",
+     "Art. 1.092 do Código Civil"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p2_FAQ13": {
+    "leis": [
+     "Art. 28 da LC 150/2015",
+     "Art. 125-A da Lei 8.213/1991",
+     "Art. 456 da CLT"
+    ],
+    "citados": [
+     "art. 2 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 2 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 2º da CLT"
+    ]
+   },
+   "q09_p2_FAQ14": {
+    "leis": [
+     "Art. 43 da Lei 8.213/1991",
+     "Art. 143 do Código Civil",
+     "Art. 214 do Código Civil"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p2_FAQ15": {
+    "leis": [
+     "Art. 140 da CLT",
+     "Art. 134 da CLT",
+     "Art. 142 da CLT"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p2_FAQ16": {
+    "leis": [
+     "Art. 101 da Constituição Federal",
+     "Art. 11 da Lei 14.457/2022",
+     "Art. 82 da Constituição Federal"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p2_FAQ17": {
+    "leis": [
+     "Art. 142 da CLT",
+     "Art. 140 da CLT",
+     "Art. 152 da CLT"
+    ],
+    "citados": [
+     "art. 7 da Constituição Federal"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 7 da Constituição Federal",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 7º da Constituição Federal"
+    ]
+   },
+   "q09_p2_FAQ18": {
+    "leis": [
+     "Art. 134 da CLT",
+     "Art. 139 da CLT",
+     "Art. 17 da LC 150/2015"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p2_FAQ19": {
+    "leis": [
+     "Art. 143 da CLT",
+     "Art. 17 da LC 150/2015",
+     "Art. 58-A da CLT"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p2_FAQ20": {
+    "leis": [
+     "Art. 140 da CLT",
+     "Art. 137 da CLT",
+     "Art. 142 da CLT"
+    ],
+    "citados": [
+     "art. 145 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 145 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 145 da CLT"
+    ]
+   },
+   "q09_p2_FAQ21": {
+    "leis": [
+     "Art. 140 da CLT",
+     "Art. 452-A da CLT",
+     "Art. 12 da Lei 6.019/1974"
+    ],
+    "citados": [
+     "art. 146 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 146 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 146 da CLT"
+    ]
+   },
+   "q09_p2_FAQ22": {
+    "leis": [
+     "Art. 28 da Lei 8.212/1991",
+     "Art. 29 da Lei 8.213/1991",
+     "Art. 201 da Constituição Federal"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p2_FAQ23": {
+    "leis": [
+     "Art. 28 da Lei 8.212/1991",
+     "Art. 29 da Lei 8.213/1991",
+     "Art. 201 da Constituição Federal"
+    ],
+    "citados": [
+     "art. 7 da Constituição Federal"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 7 da Constituição Federal",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 7º da Constituição Federal"
+    ]
+   },
+   "q09_p2_FAQ24": {
+    "leis": [
+     "Art. 201 da Constituição Federal",
+     "Art. 28 da Lei 8.212/1991",
+     "Art. 1º da Lei 4.090/1962"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p2_FAQ25": {
+    "leis": [
+     "Art. 28 da Lei 8.212/1991",
+     "Art. 29 da Lei 8.213/1991",
+     "Art. 201 da Constituição Federal"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p2_FAQ26": {
+    "leis": [
+     "Art. 28 da Lei 8.212/1991",
+     "Art. 58-A da CLT",
+     "Art. 11 da Lei 14.457/2022"
+    ],
+    "citados": [
+     "art. 142 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 142 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 142 da CLT"
+    ]
+   },
+   "q09_p2_FAQ27": {
+    "leis": [
+     "Art. 28 da Lei 8.212/1991",
+     "Art. 29 da Lei 8.213/1991",
+     "Art. 201 da Constituição Federal"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p2_FAQ28": {
+    "leis": [
+     "Art. 482 da CLT",
+     "Art. 477 da CLT",
+     "Art. 483 da CLT"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p2_FAQ29": {
+    "leis": [
+     "Art 10 da Lei 5.584/1970",
+     "Art. 477 da CLT",
+     "Art. 467 da CLT"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p2_FAQ30": {
+    "leis": [
+     "Art. 602 do Código Civil",
+     "Art. 3º da Lei 7.998/1990",
+     "Art. 705 do Código Civil"
+    ],
+    "citados": [
+     "art. 500 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 500 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 500 da CLT"
+    ]
+   },
+   "q09_p2_FAQ31": {
+    "leis": [
+     "Art. 82 da CLT",
+     "Art. 19-A da Lei 8.036/1990",
+     "Art. 28 da Lei 8.212/1991"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p2_FAQ32": {
+    "leis": [
+     "Art. 23 da LC 150/2015",
+     "Art. 1º da Lei 12.506/2011",
+     "Art. 487 da CLT"
+    ],
+    "citados": [
+     "art. 7 da Constituição Federal"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 7 da Constituição Federal",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 7º da Constituição Federal"
+    ]
+   },
+   "q09_p2_FAQ33": {
+    "leis": [
+     "Art. 484-A da CLT",
+     "Art. 18 da Lei 8.036/1990",
+     "Art. 32-C da Lei 8.212/1991"
+    ],
+    "citados": [
+     "art. 7 da Constituição Federal",
+     "art. 467 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 7 da Constituição Federal",
+      "achou": true
+     },
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 467 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 7º da Constituição Federal",
+     "Art. 467 da CLT"
+    ]
+   },
+   "q09_p2_FAQ34": {
+    "leis": [
+     "Art. 4º da Lei 7.998/1990",
+     "Art. 2º da Lei 7.998/1990",
+     "Art. 124 da Lei 8.213/1991"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p2_FAQ36": {
+    "leis": [
+     "Art. 18 da Lei 8.036/1990",
+     "Art. 19-A da Lei 8.036/1990",
+     "Art. 32-C da Lei 8.212/1991"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p2_FAQ37": {
+    "leis": [
+     "Art. 18 da Lei 8.036/1990",
+     "Art. 484-A da CLT",
+     "Art. 32-C da Lei 8.212/1991"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p2_FAQ38": {
+    "leis": [
+     "Art. 20-A da Lei 8.036/1990",
+     "Art. 20-D da Lei 8.036/1990",
+     "Art. 20-C da Lei 8.036/1990"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p2_FAQ39": {
+    "leis": [
+     "Art. 477 da CLT",
+     "Art. 20 da Lei 8.036/1990",
+     "Art. 502 da CLT"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p2_FAQ40": {
+    "leis": [
+     "Art. 58 da CLT",
+     "Art. 58-A da CLT",
+     "Art. 2º da LC 150/2015"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p2_FAQ42": {
+    "leis": [
+     "Art. 4º da Lei 8.213/1991",
+     "Art. 113 da Constituição Federal",
+     "Art. 74 do Código Civil"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p2_FAQ44": {
+    "leis": [
+     "Art. 29-A da Constituição Federal",
+     "Art. 80 da Lei 8.212/1991",
+     "Art. 748 do Código Civil"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p2_FAQ45": {
+    "leis": [
+     "Art. 478 do CPC",
+     "Art. 428 do CPC",
+     "Art. 426 do CPC"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p2_FAQ46": {
+    "leis": [
+     "Art. 68 da Lei 8.212/1991",
+     "Art. 201 da CLT",
+     "Art. 16 da CLT"
+    ],
+    "citados": [
+     "art. 319 do CPC"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 319 do CPC",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 319 do CPC"
+    ]
+   },
+   "q09_p2_FAQ47": {
+    "leis": [
+     "Art. 12 da Lei 11.419/2006",
+     "Art. 235-C da CLT",
+     "Art. 2º da Lei 11.419/2006"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p2_FAQ48": {
+    "leis": [
+     "Art. 975 do CPC",
+     "Art. 69 da Lei 8.212/1991",
+     "Art. 124-B da Lei 8.213/1991"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p2_FAQ49": {
+    "leis": [
+     "Art. 493 do Código Civil",
+     "Art. 235 da Constituição Federal",
+     "Art. 294 do Código Civil"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q09_p2_FAQ50": {
+    "leis": [
+     "Art. 897 da CLT",
+     "Art. 864 do Código Civil",
+     "Art. 459 do CPC"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q_dev_01": {
+    "leis": [
+     "Art. 58 da CLT",
+     "Art. 303 da CLT",
+     "Art. 229 da CLT"
+    ],
+    "citados": [
+     "art. 224 da CLT",
+     "art. 62 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 224 da CLT",
+      "achou": true
+     },
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 62 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 224 da CLT",
+     "Art. 62 da CLT"
+    ]
+   },
+   "q_dev_02": {
+    "leis": [
+     "Art. 130 da CLT",
+     "Art. 146 da CLT",
+     "Art. 131 da CLT"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q_dev_03": {
+    "leis": [
+     "Art. 482 da CLT",
+     "Art. 483 da CLT",
+     "Art. 480 da CLT"
+    ],
+    "citados": [
+     "art. 71 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 71 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 71 da CLT"
+    ]
+   },
+   "q_dev_04": {
+    "leis": [
+     "Art. 477 da CLT",
+     "Art. 467 da CLT",
+     "Art 10 da Lei 5.584/1970"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q_dev_05": {
+    "leis": [
+     "Art. 11 da CLT",
+     "Art. 43 da LC 150/2015",
+     "Art. 149 da CLT"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q_dev_06": {
+    "leis": [
+     "Art. 59 da CLT",
+     "Art. 235-C da CLT",
+     "Art. 59-B da CLT"
+    ],
+    "citados": [
+     "art. 58-B da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 58-B da CLT",
+      "achou": false
+     }
+    ],
+    "novas": []
+   },
+   "q_dev_07": {
+    "leis": [
+     "Art. 71 da CLT",
+     "Art. 383 da CLT",
+     "Art. 5º da Lei 5.889/1973"
+    ],
+    "citados": [
+     "art. 58 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 58 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 58 da CLT"
+    ]
+   },
+   "q_dev_08": {
+    "leis": [
+     "Art. 129 da CLT",
+     "Art. 130 da CLT",
+     "Art. 146 da CLT"
+    ],
+    "citados": [
+     "art. 485 do CPC"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 485 do CPC",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 485 do CPC"
+    ]
+   },
+   "q_test_01": {
+    "leis": [
+     "Art. 60 da CLT",
+     "Art. 61 da CLT",
+     "Art.194 da CLT"
+    ],
+    "citados": [
+     "art. 59-A da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 59-A da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 59-A da CLT"
+    ]
+   },
+   "q_test_02": {
+    "leis": [
+     "Art. 462 da CLT",
+     "Art. 461 da CLT",
+     "Art. 503 da CLT"
+    ],
+    "citados": [
+     "art. 2 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 2 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 2º da CLT"
+    ]
+   },
+   "q_test_03": {
+    "leis": [
+     "Art. 73 da CLT",
+     "Art. 14 da LC 150/2015",
+     "Art. 381 da CLT"
+    ],
+    "citados": [
+     "art. 818 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 818 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 818 da CLT"
+    ]
+   },
+   "q_test_04": {
+    "leis": [
+     "Art. 391-A da CLT",
+     "Art. 25 da LC 150/2015",
+     "Art. 392 da CLT"
+    ],
+    "citados": [],
+    "sem_regra_geral": true,
+    "tentativas": [
+     {
+      "motivo": "sem_regra_geral",
+      "norma": "Art. 1º da Lei 12.506/2011",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 1º da Lei 12.506/2011"
+    ]
+   },
+   "q_test_06": {
+    "leis": [
+     "Art. 4º da CLT",
+     "Art. 452-A da CLT",
+     "Art. 75-B da CLT"
+    ],
+    "citados": [
+     "art. 58 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 58 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 58 da CLT"
+    ]
+   },
+   "q_test_07": {
+    "leis": [
+     "Art. 15 da Lei 8.036/1990",
+     "Art. 458 da CLT",
+     "Art. 457 da CLT"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "q_test_08": {
+    "leis": [
+     "Art. 473 da CLT",
+     "Art. 169-A da CLT",
+     "Art. 6º da Lei 605/1949"
+    ],
+    "citados": [
+     "art. 5 da Constituição Federal"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 5 da Constituição Federal",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 5º da Constituição Federal"
+    ]
+   },
+   "juris_002": {
+    "leis": [
+     "Art. 62 da CLT",
+     "Art. 154 do CPC",
+     "Art. 652 da CLT"
+    ],
+    "citados": [
+     "art. 224 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 224 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 224 da CLT"
+    ]
+   },
+   "juris_003": {
+    "leis": [
+     "Art. 49 da CLT",
+     "Art. 28 da LC 150/2015",
+     "Art. 423 da CLT"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "juris_004": {
+    "leis": [
+     "Art. 58-A da CLT",
+     "Art. 235-C da CLT",
+     "Art. 59 da CLT"
+    ],
+    "citados": [
+     "art. 818 da CLT",
+     "art. 7 da Constituição Federal"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 818 da CLT",
+      "achou": true
+     },
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 7 da Constituição Federal",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 818 da CLT",
+     "Art. 7º da Constituição Federal"
+    ]
+   },
+   "juris_005": {
+    "leis": [
+     "Art. 13 da LC 150/2015",
+     "Art. 383 da CLT",
+     "Art. 71 da CLT"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "juris_010": {
+    "leis": [
+     "Art 10 da Lei 5.584/1970",
+     "Art. 810 do Código Civil",
+     "Art. 487 da CLT"
+    ],
+    "citados": [
+     "art. 818 da CLT",
+     "art. 373 do CPC"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 818 da CLT",
+      "achou": true
+     },
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 373 do CPC",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 818 da CLT",
+     "Art. 373 do CPC"
+    ]
+   },
+   "juris_011": {
+    "leis": [
+     "Art. 32-C da Lei 8.212/1991",
+     "Art. 484-A da CLT",
+     "Art. 20 da Lei 8.036/1990"
+    ],
+    "citados": [
+     "art. 7 da Constituição Federal"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 7 da Constituição Federal",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 7º da Constituição Federal"
+    ]
+   },
+   "juris_012": {
+    "leis": [
+     "Art. 391-A da CLT",
+     "Art. 25 da LC 150/2015",
+     "Art. 502 da CLT"
+    ],
+    "citados": [
+     "art. 10 da Constituição Federal"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 10 da Constituição Federal",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 10 da Constituição Federal"
+    ]
+   },
+   "juris_013": {
+    "leis": [
+     "Art. 477 da CLT",
+     "Art 10 da Lei 5.584/1970",
+     "Art. 71 da Lei 8.212/1991"
+    ],
+    "citados": [
+     "art. 133 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 133 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 133 da CLT"
+    ]
+   },
+   "juris_014": {
+    "leis": [
+     "Art. 477 da CLT",
+     "Art. 502 da CLT",
+     "Art. 18 da Lei 8.036/1990"
+    ],
+    "citados": [
+     "art. 895 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 895 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 895 da CLT"
+    ]
+   },
+   "juris_017": {
+    "leis": [
+     "Art. 952 do Código Civil",
+     "Art. 478 da CLT",
+     "Art. 223-G da CLT"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "juris_019": {
+    "leis": [
+     "Art. 460 da CLT",
+     "Art. 461 da CLT",
+     "Art. 4º da Lei 14.611/2023"
+    ],
+    "citados": [
+     "art. 818 da CLT",
+     "art. 373 do CPC"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 818 da CLT",
+      "achou": true
+     },
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 373 do CPC",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 818 da CLT",
+     "Art. 373 do CPC"
+    ]
+   },
+   "juris_020": {
+    "leis": [
+     "Art.194 da CLT",
+     "Art. 192 da CLT",
+     "Art. 193 da CLT"
+    ],
+    "citados": [
+     "art. 195 da CLT",
+     "art. 479 do CPC"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 195 da CLT",
+      "achou": false
+     },
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 479 do CPC",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 479 do CPC"
+    ]
+   },
+   "juris_022": {
+    "leis": [
+     "Art. 439 do Código Civil",
+     "Art. 1.017 do Código Civil",
+     "Art. 316 da CLT"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "juris_023": {
+    "leis": [
+     "Art. 43 da LC 150/2015",
+     "Art. 477 da CLT",
+     "Art. 11 da CLT"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "juris_024": {
+    "leis": [
+     "Art. 85 do CPC",
+     "Art. 404 do Código Civil",
+     "Art. 485 do CPC"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "juris_026": {
+    "leis": [
+     "Art. 477 da CLT",
+     "Art 10 da Lei 5.584/1970",
+     "Art. 502 da CLT"
+    ],
+    "citados": [
+     "art. 151 do Código Civil"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 151 do Código Civil",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 151 do Código Civil"
+    ]
+   }
+  }
+ },
+ "externo_01": {
+  "perguntas": 20,
+  "disparou": 7,
+  "trouxe_norma": 7,
+  "por_sinal": {
+   "artigo_citado": 9
+  },
+  "achou_por_sinal": {
+   "artigo_citado": 9
+  },
+  "normas": {
+   "Art. 62 da CLT": 2,
+   "Art. 467 da CLT": 1,
+   "Art. 477 da CLT": 1,
+   "Art. 483 da CLT": 1,
+   "Art. 482 da CLT": 1,
+   "Art. 71 da CLT": 1,
+   "Art. 4º da CLT": 1,
+   "Art. 17 do CPC": 1
+  },
+  "itens": {
+   "ext_01": {
+    "leis": [
+     "Art. 477 da CLT",
+     "Art 10 da Lei 5.584/1970",
+     "Art. 502 da CLT"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "ext_02": {
+    "leis": [
+     "Art. 467 da CLT",
+     "Art. 477 da CLT",
+     "Art. 895 do CPC"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "ext_03": {
+    "leis": [
+     "Art. 423 da CLT",
+     "Art. 37 da CLT",
+     "Art. 3º da Lei 7.998/1990"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "ext_04": {
+    "leis": [
+     "Art. 58-A da CLT",
+     "Art. 59-B da CLT",
+     "Art. 241 da CLT"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "ext_05": {
+    "leis": [
+     "Art. 18 da Lei 8.036/1990",
+     "Art. 20 da Lei 8.036/1990",
+     "Art. 484-A da CLT"
+    ],
+    "citados": [
+     "art. 467 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 467 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 467 da CLT"
+    ]
+   },
+   "ext_06": {
+    "leis": [
+     "Art. 9º da Lei 605/1949",
+     "Art. 2º da LC 150/2015",
+     "Art. 137 da CLT"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "ext_07": {
+    "leis": [
+     "Art. 130 da CLT",
+     "Art. 320 da CLT",
+     "Art. 6º da Lei 605/1949"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "ext_08": {
+    "leis": [
+     "Art. 487 da CLT",
+     "Art. 484-A da CLT",
+     "Art. 24 da LC 150/2015"
+    ],
+    "citados": [
+     "art. 477 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 477 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 477 da CLT"
+    ]
+   },
+   "ext_09": {
+    "leis": [
+     "Art. 502 da CLT",
+     "Art. 499 da CLT",
+     "Art. 4º da CLT"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "ext_10": {
+    "leis": [
+     "Art. 863 do Código Civil",
+     "Art. 118 da CLT",
+     "Art. 460 da CLT"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "ext_11": {
+    "leis": [
+     "Art. 602 do Código Civil",
+     "Art 10 da Lei 5.584/1970",
+     "Art. 479 da CLT"
+    ],
+    "citados": [
+     "art. 483 da CLT",
+     "art. 482 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 483 da CLT",
+      "achou": true
+     },
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 482 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 483 da CLT",
+     "Art. 482 da CLT"
+    ]
+   },
+   "ext_12": {
+    "leis": [
+     "Art. 18 da Lei 8.036/1990",
+     "Art. 484-A da CLT",
+     "Art. 20 da Lei 8.036/1990"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "ext_13": {
+    "leis": [
+     "Art. 488 da CLT",
+     "Art. 24 da LC 150/2015",
+     "Art. 487 da CLT"
+    ],
+    "citados": [
+     "art. 62 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 62 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 62 da CLT"
+    ]
+   },
+   "ext_14": {
+    "leis": [
+     "Art. 477 da CLT",
+     "Art. 467 da CLT",
+     "Art 10 da Lei 5.584/1970"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "ext_15": {
+    "leis": [
+     "Art. 482 da CLT",
+     "Art. 13 da Lei 6.019/1974",
+     "Art. 27 da LC 150/2015"
+    ],
+    "citados": [
+     "art. 71 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 71 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 71 da CLT"
+    ]
+   },
+   "ext_16": {
+    "leis": [
+     "Art. 241 da CLT",
+     "Art. 58-A da CLT",
+     "Art. 59 da CLT"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "ext_17": {
+    "leis": [
+     "Art. 59 da CLT",
+     "Art. 9º da Lei 14.457/2022",
+     "Art. 2º da LC 150/2015"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "ext_18": {
+    "leis": [
+     "Art. 5º da Lei 5.889/1973",
+     "Art. 13 da LC 150/2015",
+     "Art. 71 da CLT"
+    ],
+    "citados": [],
+    "sem_regra_geral": false,
+    "tentativas": [],
+    "novas": []
+   },
+   "ext_19": {
+    "leis": [
+     "Art. 238 da CLT",
+     "Art. 235-C da CLT",
+     "Art. 58-A da CLT"
+    ],
+    "citados": [
+     "art. 4 da CLT"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 4 da CLT",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 4º da CLT"
+    ]
+   },
+   "ext_20": {
+    "leis": [
+     "Art. 58-A da CLT",
+     "Art. 75-B da CLT",
+     "Art. 59 da CLT"
+    ],
+    "citados": [
+     "art. 62 da CLT",
+     "art. 17 do CPC"
+    ],
+    "sem_regra_geral": false,
+    "tentativas": [
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 62 da CLT",
+      "achou": true
+     },
+     {
+      "motivo": "artigo_citado",
+      "norma": "art. 17 do CPC",
+      "achou": true
+     }
+    ],
+    "novas": [
+     "Art. 62 da CLT",
+     "Art. 17 do CPC"
+    ]
+   }
+  }
+ },
+ "segundos": 4214
+}

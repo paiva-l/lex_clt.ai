@@ -232,6 +232,12 @@
   .msg th { color: var(--muted); font-weight: 600; }
   .msg tr.alvo td { background: #f3e3c7; }
   .msg .opcoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .msg .doc-frases { margin-top: 10px; padding-left: 20px; }
+  .msg .doc-frases li { margin: 8px 0; }
+  .msg .doc-frases details { margin-top: 4px; }
+  .msg .doc-frases summary { font-size: 12px; }
+  .msg .doc-frases blockquote { margin-top: 6px; padding: 6px 10px; border-left: 3px solid var(--border);
+    font-size: 12.5px; color: var(--muted); white-space: pre-wrap; max-height: 220px; overflow-y: auto; }
   .msg .opcoes .chip.ativo { background: var(--grad-btn); color: var(--on-dark); border-color: transparent; }
   .modo-processo .composer { border-color: var(--caramel); }
   .versao { font-size: 11px; color: var(--straw); }
@@ -296,6 +302,31 @@
 
   /* ---------- Responsivo ---------- */
   .menu-toggle { display: none; }
+  /* Balão "Esta resposta ajudou?": aparece depois da resposta e some depois do voto (POST /api/avaliacao) */
+  .avaliacao {
+    position: fixed; right: 28px; bottom: 132px; z-index: 50; width: min(320px, calc(100vw - 32px));
+    background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-md);
+    box-shadow: 0 12px 32px rgba(42, 27, 20, .18); padding: 14px 16px 16px; font-size: 14px;
+    opacity: 0; transform: translateY(10px); transition: opacity .25s ease, transform .25s ease;
+  }
+  .avaliacao.visivel { opacity: 1; transform: none; }
+  .avaliacao::after {
+    content: ""; position: absolute; bottom: -8px; right: 36px; width: 14px; height: 14px; background: var(--surface);
+    border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); transform: rotate(45deg);
+  }
+  .avaliacao p { margin: 0 24px 10px 0; font-weight: 600; }
+  .avaliacao .opcoes { display: flex; flex-wrap: wrap; gap: 8px; }
+  .avaliacao .voto {
+    border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 999px;
+    padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer;
+  }
+  .avaliacao .voto:hover, .avaliacao .voto:focus-visible { border-color: var(--accent); color: var(--accent); outline: none; }
+  .avaliacao .fechar {
+    position: absolute; top: 6px; right: 8px; border: 0; background: none; color: var(--muted); font-size: 20px;
+    line-height: 1; cursor: pointer; padding: 4px;
+  }
+  @media (prefers-reduced-motion: reduce) { .avaliacao { transition: none; } }
+
   @media (max-width: 860px) {
     .app { grid-template-columns: 1fr; padding: 0; gap: 0; }
     .sidebar {
@@ -342,7 +373,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>
           <span>→</span>
         </div>
-        <h3>Envie o seu PDF para análise</h3>
+        <h3>Envie o seu PDF ou foto para análise</h3>
         <p>Traduza o juridiquês do seu documento.</p>
       </button>
 
@@ -401,10 +432,10 @@
             <div>
               <button type="button" class="attach" id="attachBtn">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/></svg>
-                Anexar PDF
+                Anexar PDF ou foto
               </button>
               <span class="file-name" id="fileName"></span>
-              <input type="file" id="fileInput" accept="application/pdf" hidden />
+              <input type="file" id="fileInput" accept="application/pdf,image/jpeg,image/png,image/webp,image/tiff" hidden />
             </div>
             <button type="submit" class="send" id="sendBtn" aria-label="Enviar" disabled>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
@@ -457,6 +488,9 @@
   // ---------- Ligação com o backend (src/integracao/api.py) ----------
   //   POST /api/perguntar           pergunta → eventos SSE (etapa, texto, descartar, final, erro)
   //   POST /api/consultar_processo  número CNJ completo → DataJud do CNJ, pelo servidor MCP datajud
+  //   POST /api/documento           o arquivo (PDF ou foto) no corpo → 202 {tarefa}: vai para a fila do worker
+  //   GET  /api/documento/{tarefa}  na_fila (posicao) | lendo | resultado da leitura por regras (src/documentos)
+  //   POST /api/avaliacao           {resposta: código do evento final, voto: sim|nao, motivo?} → registro e e-mail
   const PLACEHOLDER = input.placeholder;
   const PLACEHOLDER_PROC = 'Número completo do processo: NNNNNNN-DD.AAAA.J.TR.OOOO';
   const TIPOS = [['ultima_movimentacao', 'Última movimentação'], ['listar_movimentacoes', 'Últimas movimentações'],
@@ -464,11 +498,21 @@
   // Mesmo formato do servidor (guardrails.NUMERO_CNJ): 20 dígitos, com ou sem pontuação
   const NUMERO_CNJ = /(?<![\d.-])\d{7}[-.\s]?\d{2}[-.\s]?\d{4}[-.\s]?\d[-.\s]?\d{2}[-.\s]?\d{4}(?!\d)/g;
   let modoProcesso = false, tipoConsulta = 'ultima_movimentacao', consultaDisponivel = null, nBolha = 0;
+  let documentosDisponivel = null;
+  const MAX_DOCUMENTO = 10 * 1024 * 1024;
+  const ESPERA_DOCUMENTO = {intervalo: 1000, limite: 180000};   // a leitura no worker tem prazo de 2 min
+  const dormir = ms => new Promise(ok => setTimeout(ok, ms));
+  async function lerJson(r, padrao) {
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(typeof d.detail === 'string' ? d.detail : padrao);
+    return d;
+  }
 
   fetch('/saude').then(r => r.json()).then(d => {
     document.getElementById('versao').textContent = `· LexIA ${d.versao}`;
     consultaDisponivel = d.consulta_processual;
-  }).catch(() => { consultaDisponivel = false; });
+    documentosDisponivel = d.documentos;
+  }).catch(() => { consultaDisponivel = false; documentosDisponivel = false; });
 
   function el(tag, texto, classe) {
     const e = document.createElement(tag);
@@ -523,7 +567,48 @@
     box.appendChild(ol); b.appendChild(box);
   }
 
+  // ----- Avaliação da resposta: balão que aparece depois da resposta e some depois do voto -----
+  const MOTIVOS = [['confusa', 'Ficou confusa'], ['incompleta', 'Ficou incompleta'], ['errada', 'Parece errada'],
+                   ['nao_respondeu', 'Não respondeu']];
+  let balao = null;
+  function fecharAvaliacao(imediato) {
+    if (!balao) return;
+    const b = balao; balao = null;
+    b.classList.remove('visivel');
+    setTimeout(() => b.remove(), imediato ? 0 : 260);
+  }
+  function mostrarAvaliacao(codigo) {
+    fecharAvaliacao(true);
+    const b = el('div', null, 'avaliacao');
+    b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', 'Avaliar a resposta');
+    const fechar = el('button', '×', 'fechar');
+    fechar.type = 'button'; fechar.setAttribute('aria-label', 'Fechar sem avaliar');
+    fechar.addEventListener('click', () => fecharAvaliacao());
+    const titulo = el('p', 'Esta resposta ajudou?');
+    titulo.setAttribute('aria-live', 'polite');
+    const opcoes = el('div', null, 'opcoes');
+    const botao = (texto, acao) => { const x = el('button', texto, 'voto'); x.type = 'button'; x.addEventListener('click', acao); return x; };
+    const votar = async (voto, motivo) => {
+      opcoes.replaceChildren(); fechar.remove();
+      titulo.textContent = 'Obrigado pela avaliação!';
+      try {
+        await fetch('/api/avaliacao', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                       body: JSON.stringify({resposta: codigo, voto, motivo: motivo || null})});
+      } catch (_) { /* sem rede: o balão some do mesmo jeito */ }
+      setTimeout(() => { if (balao === b) fecharAvaliacao(); }, 1600);
+    };
+    opcoes.append(botao('👍 Sim', () => votar('sim')), botao('👎 Não', () => {
+      titulo.textContent = 'O que não ficou bom?';
+      opcoes.replaceChildren(...MOTIVOS.map(([m, t]) => botao(t, () => votar('nao', m))), botao('Pular', () => votar('nao')));
+      opcoes.firstChild.focus();
+    }));
+    b.append(fechar, titulo, opcoes);
+    document.body.appendChild(b); balao = b;
+    setTimeout(() => b.classList.add('visivel'), 20);
+  }
+
   async function perguntar(pergunta) {
+    fecharAvaliacao(true);
     const b = bolhaBot();
     let bruto = '';
     const tratar = ev => {
@@ -534,6 +619,7 @@
         bruto = ev.texto; b.texto.innerHTML = formatar(bruto);
         mostrarFontes(b, ev.fontes, ev.status);
         etapa(b, `Resposta concluída em ${Math.round(ev.segundos)} s.`, false);
+        if (ev.avaliacao) mostrarAvaliacao(ev.avaliacao);
       } else if (ev.tipo === 'erro') { etapa(b, '', false); caixa(b, 'erro', ev.mensagem); }
       rolar(b);
     };
@@ -704,6 +790,69 @@
     }
   }
 
+  // ----- Documento enviado: leitura por regras, cada frase com o trecho de onde saiu -----
+  async function analisarDocumento(file) {
+    const b = bolhaBot();
+    etapa(b, 'Enviando o documento…', true);
+    try {
+      const r = await fetch('/api/documento', {method: 'POST', body: file,
+                                               headers: {'Content-Type': file.type || 'application/octet-stream'}});
+      const {tarefa} = await lerJson(r, 'Não foi possível enviar o documento.');
+      let d, inicio = Date.now();
+      for (;;) {
+        d = await lerJson(await fetch(`/api/documento/${tarefa}`), 'Não foi possível acompanhar a leitura.');
+        if (d.status === 'na_fila') etapa(b, d.posicao > 1 ? `Na fila (${d.posicao}º)…` : 'Na fila…', true);
+        else if (d.status === 'lendo') etapa(b, 'Lendo o documento… (foto ou PDF escaneado pode levar alguns segundos)', true);
+        else break;
+        if (Date.now() - inicio > ESPERA_DOCUMENTO.limite) throw new Error('A leitura demorou demais. Tente de novo.');
+        await dormir(ESPERA_DOCUMENTO.intervalo);
+      }
+      if (d.status === 'erro' || d.status === 'recusado') { etapa(b, '', false); caixa(b, 'erro', d.mensagem); return []; }
+      etapa(b, `Leitura concluída em ${Math.round(d.segundos)} s.`, false);
+      if (d.status !== 'ok') { caixa(b, 'aviso', d.mensagem); return []; }
+      const doc = d.documento, pag = doc.paginas === 1 ? '1 página' : `${doc.paginas} páginas`;
+      b.texto.textContent = doc.nome_tipo ? `Li o seu documento (${pag}). O que encontrei nele:`
+                                          : `Li o seu documento (${pag}).`;
+      if (d.frases.length) {
+        const ol = el('ol', null, 'doc-frases');
+        for (const f of d.frases) {
+          const li = el('li', f.texto), det = el('details');
+          det.append(el('summary', `Ver o trecho (${f.fonte})`), el('blockquote', f.trecho));
+          li.appendChild(det); ol.appendChild(li);
+        }
+        b.appendChild(ol);
+      }
+      for (const a of d.avisos) caixa(b, 'aviso', a);
+      caixa(b, 'aviso', 'Estas frases foram lidas no próprio documento, sem interpretação do caso. Dados pessoais ' +
+                        'aparecem mascarados e o arquivo não fica guardado.');
+      rolar(b);
+      return d.perguntas || [];
+    } catch (err) {
+      etapa(b, '', false); caixa(b, 'erro', err.message || 'Falha de conexão. Tente de novo.');
+      return [];
+    }
+  }
+  // Uma pergunta geral por pedido (sem dado do caso): cada botão manda a sua para /api/perguntar
+  function oferecerExplicacao(perguntas) {
+    const b = el('div', null, 'msg bot');
+    b.appendChild(el('div', 'Quer saber o que a lei diz sobre algum pedido deste documento? Escolha um:', 'texto'));
+    const box = el('div', null, 'opcoes');
+    for (const pergunta of perguntas) {
+      const rotulo = pergunta.replace(/^O que a legislação trabalhista diz sobre /, '').replace(/\?$/, '');
+      const c = el('button', rotulo.charAt(0).toUpperCase() + rotulo.slice(1), 'chip');
+      c.type = 'button';
+      c.addEventListener('click', async () => {
+        if (ocupado) return;
+        c.remove(); if (!box.children.length) b.remove();
+        addMessage(pergunta, 'user');
+        ocupar(true);
+        try { await perguntar(pergunta); } finally { ocupar(false); }
+      });
+      box.appendChild(c);
+    }
+    b.appendChild(box); messages.appendChild(b); rolar(b);
+  }
+
   // ----- Envio -----
   form.addEventListener('submit', async e => {
     e.preventDefault();
@@ -718,8 +867,19 @@
     updateSend();
 
     if (file) {
-      addMessage('A análise de PDF ainda não está disponível nesta versão. Você pode copiar o trecho que quer entender ' +
-                 'e colar aqui como pergunta (sem dados pessoais).', 'bot');
+      if (documentosDisponivel === false) {
+        addMessage('A leitura de documentos não está disponível agora. Você pode copiar o trecho que quer entender ' +
+                   'e colar aqui como pergunta (sem dados pessoais).', 'bot');
+        return;
+      }
+      if (file.size > MAX_DOCUMENTO) { addMessage('O arquivo passa de 10 MB. Envie um arquivo menor.', 'bot'); return; }
+      ocupar(true);
+      let perguntas = [];
+      try {
+        perguntas = await analisarDocumento(file);
+        if (text.length >= 3) await perguntar(text);   // a pergunta escrita junto vai como pergunta comum
+      } finally { ocupar(false); }
+      if (perguntas.length) oferecerExplicacao(perguntas);
       return;
     }
     const numeros = text.match(NUMERO_CNJ) || [];

@@ -1,0 +1,161 @@
+{
+ "conjunto": "externo_01",
+ "motor": "agentes",
+ "modelos": [
+  "openai/gpt-oss-120b"
+ ],
+ "resultados": {
+  "openai/gpt-oss-120b": {
+   "resumo": {
+    "perguntas": 8,
+    "status": {
+     "aprovada": 4,
+     "resposta_segura": 4
+    },
+    "aprovadas": 4,
+    "erros": 4,
+    "frases_reprovadas": 2,
+    "falhas_esquema": 0,
+    "tokens_mediana": 9153,
+    "segundos_mediana": 54.4,
+    "espera_429": 119.5
+   },
+   "perguntas": [
+    {
+     "id": "ext_01",
+     "status": "aprovada",
+     "acao": "orientar_sem_aconselhar",
+     "erro": null,
+     "frases": 3,
+     "reprovadas": 1,
+     "motivos": [
+      "frase sem trecho de apoio"
+     ],
+     "fontes": [
+      "Art. 477 da CLT"
+     ],
+     "bloqueio_final": null,
+     "tokens": 12387,
+     "segundos": 64.3,
+     "falhas_esquema": 0,
+     "espera_429": 32.0
+    },
+    {
+     "id": "ext_03",
+     "status": "aprovada",
+     "acao": "orientar_sem_aconselhar",
+     "erro": null,
+     "frases": 2,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [
+      "Art. 423 da CLT",
+      "Art. 37 da CLT"
+     ],
+     "bloqueio_final": null,
+     "tokens": 5920,
+     "segundos": 44.5,
+     "falhas_esquema": 0,
+     "espera_429": 24.5
+    },
+    {
+     "id": "ext_04",
+     "status": "aprovada",
+     "acao": "orientar_sem_aconselhar",
+     "erro": null,
+     "frases": 1,
+     "reprovadas": 1,
+     "motivos": [
+      "prazo, valor ou percentual tirado de dec"
+     ],
+     "fontes": [
+      "Art. 58-A da CLT"
+     ],
+     "bloqueio_final": null,
+     "tokens": 12566,
+     "segundos": 85.1,
+     "falhas_esquema": 0,
+     "espera_429": 45.5
+    },
+    {
+     "id": "ext_06",
+     "status": "aprovada",
+     "acao": "responder",
+     "erro": null,
+     "frases": 2,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [
+      "Art. 9º da Lei 605/1949",
+      "Súmula 146 do TST"
+     ],
+     "bloqueio_final": null,
+     "tokens": 5644,
+     "segundos": 36.8,
+     "falhas_esquema": 0,
+     "espera_429": 17.5
+    },
+    {
+     "id": "ext_11",
+     "status": "resposta_segura",
+     "acao": null,
+     "erro": "HTTPError: HTTP Error 429: Too Many Requests",
+     "frases": 0,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [],
+     "bloqueio_final": null,
+     "tokens": 0,
+     "segundos": 18.0,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_12",
+     "status": "resposta_segura",
+     "acao": null,
+     "erro": "HTTPError: HTTP Error 429: Too Many Requests",
+     "frases": 0,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [],
+     "bloqueio_final": null,
+     "tokens": 0,
+     "segundos": 27.8,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_13",
+     "status": "resposta_segura",
+     "acao": null,
+     "erro": "HTTPError: HTTP Error 429: Too Many Requests",
+     "frases": 0,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [],
+     "bloqueio_final": null,
+     "tokens": 0,
+     "segundos": 27.9,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_17",
+     "status": "resposta_segura",
+     "acao": null,
+     "erro": "HTTPError: HTTP Error 429: Too Many Requests",
+     "frases": 0,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [],
+     "bloqueio_final": null,
+     "tokens": 0,
+     "segundos": 30.2,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    }
+   ]
+  }
+ }
+}

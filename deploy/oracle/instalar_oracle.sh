@@ -11,7 +11,8 @@
 #   --usuario-web   liga senha na página (o script pede a senha): o app fica no ar só para quem a souber
 #
 # Passos: Docker; firewall da VM (portas 80 e 443); .env.pgvector.local com senha aleatória; banco (restaura o dump
-# se as contagens não conferirem); serviço (compose.servico.yaml); Caddy com HTTPS na frente. Pode rodar de novo:
+# se as contagens não conferirem); serviço (compose.servico.yaml) e fila + worker da leitura de documentos
+# (compose.worker.yaml); Caddy com HTTPS na frente. Pode rodar de novo:
 # o que já está pronto é pulado.
 set -euo pipefail
 
@@ -136,12 +137,13 @@ passo "5/7 Serviço do LexIA (constrói a imagem na primeira vez: 15 a 30 minuto
 # O container grava o registro técnico em ./logs com o usuário 1000 (Dockerfile); criada pelo Docker, a pasta
 # seria do root.
 mkdir -p logs && chown 1000:1000 logs
-docker compose --env-file .env.pgvector.local -f compose.pgvector.yaml -f compose.servico.yaml up -d --build
+docker compose --env-file .env.pgvector.local -f compose.pgvector.yaml -f compose.servico.yaml -f compose.worker.yaml \
+  up -d --build
 for _ in $(seq 120); do
   curl -fsS http://127.0.0.1:8000/saude >/dev/null 2>&1 && break
   sleep 5
 done
-curl -fsS http://127.0.0.1:8000/saude >/dev/null || falhar "o serviço não respondeu: docker compose -f compose.pgvector.yaml -f compose.servico.yaml logs lexia"
+curl -fsS http://127.0.0.1:8000/saude >/dev/null || falhar "o serviço não respondeu: docker compose -f compose.pgvector.yaml -f compose.servico.yaml -f compose.worker.yaml logs lexia"
 ok "serviço respondendo: $(curl -fsS http://127.0.0.1:8000/saude)"
 
 passo "6/7 Caddy (HTTPS)"
@@ -163,8 +165,14 @@ cat > /etc/caddy/Caddyfile <<EOF
 # LexIA (deploy/oracle/instalar_oracle.sh). HTTPS automático pelo Let's Encrypt.
 $DOMINIO {
 $SENHA_BLOCO
-    # Pedido de no máximo 16 KB (a pergunta tem até 1.500 caracteres); acima disso o Caddy responde 413.
-    request_body {
+    # Pedido de no máximo 16 KB (a pergunta tem até 1.500 caracteres); acima disso o Caddy responde 413. Só o envio
+    # de documento (PDF ou foto, em /api/documento) vai até 10 MB; a API confere de novo os dois limites.
+    @documento path /api/documento
+    request_body @documento {
+        max_size 10MB
+    }
+    @pedido not path /api/documento
+    request_body @pedido {
         max_size 16KB
     }
     # Cabeçalhos de segurança: HTTPS sempre (1 ano), sem adivinhar tipo de arquivo, sem abrir a página dentro de
@@ -190,4 +198,4 @@ passo "7/7 Pronto"
 echo "   Endereço: https://$DOMINIO"
 [ -n "$USUARIO_WEB" ] && echo "   Com senha: usuário '$USUARIO_WEB'" || echo "   Sem senha: qualquer pessoa com o endereço usa o app"
 echo "   O certificado HTTPS sai no primeiro acesso (alguns segundos)."
-echo "   Logs: docker compose -f compose.pgvector.yaml -f compose.servico.yaml logs -f lexia"
+echo "   Logs: docker compose -f compose.pgvector.yaml -f compose.servico.yaml -f compose.worker.yaml logs -f lexia worker"

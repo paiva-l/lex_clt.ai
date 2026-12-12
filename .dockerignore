@@ -1,8 +1,11 @@
-# Só src/, scripts/servir_lexia.py, scripts/mcp_datajud.py e requirements-docker.txt entram na imagem.
+# Só src/, os prompts dos agentes, os scripts do serviço e do worker e os requisitos entram nas imagens (Dockerfile e Dockerfile.worker).
 *
 !src/
+!prompts/agentes/
 !scripts/servir_lexia.py
 !scripts/mcp_datajud.py
+!scripts/worker_documentos.py
 !requirements-docker.txt
+!requirements-worker.txt
 **/__pycache__
 **/*.py[cod]

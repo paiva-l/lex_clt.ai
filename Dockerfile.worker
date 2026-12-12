@@ -1,0 +1,28 @@
+# Worker da leitura de documentos (scripts/worker_documentos.py) em container. Ver docs/leitura_documentos.md.
+#
+# Só a leitura: PyMuPDF, OCR PP-OCRv6 pelo RapidOCR (ONNX, CPU), OpenCV e a fila (Redis + RQ). Sem torch, sem os
+# modelos de busca e sem o banco. Os modelos do OCR (~30 MB) e a codificação do tiktoken (que a análise importa)
+# são baixados na construção: o worker não depende da internet para subir. O RapidOCR guarda os modelos na pasta do
+# pacote, onde o usuário do worker não escreve.
+FROM python:3.14-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    TIKTOKEN_CACHE_DIR=/opt/tiktoken
+
+WORKDIR /app
+
+COPY requirements-worker.txt .
+RUN pip install -r requirements-worker.txt \
+ && python -c "from rapidocr import RapidOCR; RapidOCR(params={'Rec.lang_type': 'pt'})" \
+ && python -c "import tiktoken; tiktoken.get_encoding('cl100k_base')"
+
+COPY src/ src/
+COPY prompts/agentes/ prompts/agentes/
+COPY scripts/worker_documentos.py scripts/
+
+RUN useradd --create-home --uid 1000 lexia && mkdir -p logs && chown lexia logs
+USER lexia
+
+CMD ["python", "scripts/worker_documentos.py"]

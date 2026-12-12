@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 NomeAgente = Literal['orquestrador', 'triagem', 'pesquisa', 'analise', 'comunicacao', 'validacao']
 Acao = Literal['responder', 'orientar_sem_aconselhar', 'fora_escopo', 'consulta_individual', 'institucional',
-               'outra_jurisdicao']
+               'outra_jurisdicao', 'risco_imediato']
 Persona = Literal['leigo', 'advogado']
 Base = Literal['legislacao', 'jurisprudencia', 'precedentes']
 TipoFonte = Literal['lei', 'sumula', 'oj', 'tema', 'ementa']
@@ -81,6 +81,8 @@ class DecisaoTriagem(Contrato):
     sinais: list[str] = Field(default_factory=list)
     motivo: str = ''
     resposta_fixa: str | None = Field(default=None, description='recusa com encaminhamento; não chama a LLM')
+    casos_sensiveis: list[str] = Field(default_factory=list, description='casos graves (casos_sensiveis._GRAVES)')
+    encaminhamento: str | None = Field(default=None, description='canais oficiais, acrescentados ao fim da resposta')
 
     @property
     def segue_para_busca(self) -> bool:

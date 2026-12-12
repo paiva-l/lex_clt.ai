@@ -79,7 +79,9 @@ USER_AGENT = 'lexia/1.0'
 
 # Limite por minuto (HTTP 429), como os 8.000 tokens por minuto do plano gratuito do Groq: espera o tempo que o
 # provedor indica e tenta de novo, até 2 vezes. Espera acima de MAX_ESPERA_429 (o limite do dia acabou) não vale a
-# pena: o erro sobe na hora e o serviço vai ao fallback ou à resposta segura.
+# pena: o erro sobe na hora e o serviço vai ao fallback ou à resposta segura. Com transbordo (LEXIA_TRANSBORDO_ESPERA),
+# o cliente principal tem um teto menor (`max_espera_429`): acima dele, a pergunta vai na hora ao modelo de fallback,
+# que no Groq tem a sua própria cota por minuto.
 MAX_ESPERA_429 = 60.0
 TENTATIVAS_429 = 2
 
@@ -108,17 +110,25 @@ def espera_429(cabecalhos):
     return None
 
 
-def _post(url, corpo, cabecalhos, timeout, dormir=time.sleep):
+def _post(url, corpo, cabecalhos, timeout, dormir=time.sleep, max_espera=MAX_ESPERA_429):
+    """Resposta do POST; nela, `espera_429` = segundos esperados por limite por minuto antes de dar certo."""
     dados = json.dumps(corpo).encode('utf-8')
     cab = {'Content-Type': 'application/json', 'User-Agent': USER_AGENT, **cabecalhos}
+    esperou = 0.0
     for tentativa in range(TENTATIVAS_429 + 1):
         try:
-            return urllib.request.urlopen(urllib.request.Request(url, dados, cab), timeout=timeout)
+            resposta = urllib.request.urlopen(urllib.request.Request(url, dados, cab), timeout=timeout)
+            try:
+                resposta.espera_429 = round(esperou, 1)
+            except AttributeError:
+                pass
+            return resposta
         except urllib.error.HTTPError as e:
             espera = espera_429(e.headers or {}) if e.code == 429 else None
-            if espera is None or espera > MAX_ESPERA_429 or tentativa == TENTATIVAS_429:
+            if espera is None or espera > max_espera or tentativa == TENTATIVAS_429:
                 raise
             dormir(espera + 0.5)
+            esperou += espera + 0.5
 
 
 class ClienteOllama:
@@ -126,6 +136,7 @@ class ClienteOllama:
         """`keep_alive`: por quanto tempo o Ollama mantém o modelo (e o cache do prefixo) carregado depois do pedido,
         como '30m' ou -1 (sempre); None usa o padrão do servidor (5 minutos)."""
         self.modelo, self.url, self.timeout, self.keep_alive = modelo, url.rstrip('/'), timeout, keep_alive
+        self.max_espera_429 = MAX_ESPERA_429
 
     def _corpo(self, mensagens, opcoes, stream, formato=None, ferramentas=None):
         corpo = dict(model=self.modelo, messages=fe.mensagens_ollama(mensagens), stream=stream, think=False,
@@ -141,7 +152,7 @@ class ClienteOllama:
     def chat_ferramentas(self, mensagens, opcoes, ferramentas):
         t = time.monotonic()
         with _post(self.url + '/api/chat', self._corpo(mensagens, opcoes, False, ferramentas=ferramentas), {},
-                   self.timeout) as r:
+                   self.timeout, max_espera=self.max_espera_429) as r:
             dados = json.load(r)
         filtro = FiltroThink()
         texto = filtro.alimentar(dados['message'].get('content') or '') + filtro.terminar()
@@ -151,7 +162,8 @@ class ClienteOllama:
 
     def chat(self, mensagens, opcoes, formato=None):
         t = time.monotonic()
-        with _post(self.url + '/api/chat', self._corpo(mensagens, opcoes, False, formato), {}, self.timeout) as r:
+        with _post(self.url + '/api/chat', self._corpo(mensagens, opcoes, False, formato), {}, self.timeout,
+                   max_espera=self.max_espera_429) as r:
             dados = json.load(r)
         texto = FiltroThink()
         texto = texto.alimentar(dados['message']['content']) + texto.terminar()
@@ -160,7 +172,8 @@ class ClienteOllama:
 
     def chat_stream(self, mensagens, opcoes):
         t, filtro, final = time.monotonic(), FiltroThink(), {}
-        with _post(self.url + '/api/chat', self._corpo(mensagens, opcoes, True), {}, self.timeout) as r:
+        with _post(self.url + '/api/chat', self._corpo(mensagens, opcoes, True), {}, self.timeout,
+                   max_espera=self.max_espera_429) as r:
             for linha in r:
                 if not linha.strip():
                     continue
@@ -179,6 +192,20 @@ class ClienteOllama:
                                 tokens_saida=final.get('eval_count'), segundos=round(time.monotonic() - t, 1))
 
 
+def _com_esquema_no_sistema(mensagens, formato):
+    """Cópia das mensagens com o JSON Schema no fim da 1ª mensagem de sistema (fixo por etapa: o prefixo do prompt
+    caching não muda entre perguntas)."""
+    texto = '\n\nResponda com um único objeto JSON que siga este JSON Schema:\n' + json.dumps(formato, ensure_ascii=False)
+    saida, feito = [], False
+    for m in mensagens:
+        if not feito and m.get('role') == 'system' and isinstance(m.get('content'), str):
+            m, feito = dict(m, content=m['content'] + texto), True
+        saida.append(m)
+    if not feito:
+        saida.insert(0, dict(role='system', content=texto.strip()))
+    return saida
+
+
 class ClienteOpenAI:
     """API compatível com /v1/chat/completions (OpenRouter, Together, vLLM, etc.).
 
@@ -190,17 +217,32 @@ class ClienteOpenAI:
         if cache not in pc.MODOS:
             raise ValueError(f'modo de prompt caching desconhecido: {cache!r} (use {", ".join(pc.MODOS)})')
         self.modelo, self.url, self.chave, self.timeout = modelo, url.rstrip('/'), chave, timeout
+        self.max_espera_429 = MAX_ESPERA_429
         self.corpo_extra = dict(corpo_extra or {})
+        # 'modo_json' (só nosso, não vai ao provedor): 'esquema' (padrão; response_format json_schema estrito) ou
+        # 'objeto' (json_object, com o esquema escrito no prompt de sistema). O gpt-oss no Groq devolvia geração
+        # vazia (400 json_validate_failed) no modo estrito em metade das perguntas (2026-12-12).
+        self.modo_json = self.corpo_extra.pop('modo_json', 'esquema')
+        if self.modo_json not in ('esquema', 'objeto'):
+            raise ValueError(f'modo_json desconhecido: {self.modo_json!r}')
         self.cache = cache
 
     def _corpo(self, mensagens, opcoes, stream, formato=None, ferramentas=None):
         convertidas = fe.mensagens_openai(mensagens)
+        if formato is not None and self.modo_json == 'objeto':
+            convertidas = _com_esquema_no_sistema(convertidas, formato)
         corpo = pc.aplicar(dict(model=self.modelo, messages=convertidas, stream=stream, **self.corpo_extra),
                            convertidas, self.cache)
         for de, para in (('temperature', 'temperature'), ('seed', 'seed'), ('num_predict', 'max_tokens')):
             if de in opcoes:
                 corpo[para] = opcoes[de]
-        if formato is not None:
+        # Modelo que raciocina antes de responder (gpt-oss): o raciocínio conta no max_tokens, e com o teto da etapa
+        # (1.500) a resposta saía vazia (Groq: 400 json_validate_failed). O corpo extra do modelo pode dar o teto.
+        if 'max_tokens' in self.corpo_extra:
+            corpo['max_tokens'] = self.corpo_extra['max_tokens']
+        if formato is not None and self.modo_json == 'objeto':
+            corpo['response_format'] = dict(type='json_object')
+        elif formato is not None:
             corpo['response_format'] = dict(type='json_schema', json_schema=dict(name='saida', schema=formato, strict=True))
         if ferramentas:
             corpo['tools'] = ferramentas
@@ -218,7 +260,7 @@ class ClienteOpenAI:
     def chat(self, mensagens, opcoes, formato=None):
         t = time.monotonic()
         with _post(self.url + '/chat/completions', self._corpo(mensagens, opcoes, False, formato), self._cabecalhos(),
-                   self.timeout) as r:
+                   self.timeout, max_espera=self.max_espera_429) as r:
             dados = json.load(r)
         escolha = dados['choices'][0]
         filtro = FiltroThink()
@@ -226,13 +268,13 @@ class ClienteOpenAI:
         uso = dados.get('usage') or {}
         return texto, dict(modelo=self.modelo, done_reason=self._done_reason(escolha.get('finish_reason')),
                            prompt_tokens=uso.get('prompt_tokens'), tokens_cache=pc.tokens_em_cache(uso),
-                           tokens_saida=uso.get('completion_tokens'),
+                           tokens_saida=uso.get('completion_tokens'), espera_429=getattr(r, 'espera_429', 0.0),
                            segundos=round(time.monotonic() - t, 1))
 
     def chat_ferramentas(self, mensagens, opcoes, ferramentas):
         t = time.monotonic()
         with _post(self.url + '/chat/completions', self._corpo(mensagens, opcoes, False, ferramentas=ferramentas),
-                   self._cabecalhos(), self.timeout) as r:
+                   self._cabecalhos(), self.timeout, max_espera=self.max_espera_429) as r:
             dados = json.load(r)
         escolha = dados['choices'][0]
         filtro = FiltroThink()
@@ -241,12 +283,13 @@ class ClienteOpenAI:
         return texto, fe.chamadas_openai(escolha['message']), dict(
             modelo=self.modelo, done_reason=self._done_reason(escolha.get('finish_reason')),
             prompt_tokens=uso.get('prompt_tokens'), tokens_cache=pc.tokens_em_cache(uso),
-            tokens_saida=uso.get('completion_tokens'),
+            tokens_saida=uso.get('completion_tokens'), espera_429=getattr(r, 'espera_429', 0.0),
             segundos=round(time.monotonic() - t, 1))
 
     def chat_stream(self, mensagens, opcoes):
         t, filtro, finish, uso = time.monotonic(), FiltroThink(), None, {}
-        with _post(self.url + '/chat/completions', self._corpo(mensagens, opcoes, True), self._cabecalhos(), self.timeout) as r:
+        with _post(self.url + '/chat/completions', self._corpo(mensagens, opcoes, True), self._cabecalhos(), self.timeout,
+                   max_espera=self.max_espera_429) as r:
             for linha in r:
                 linha = linha.decode('utf-8').strip()
                 if not linha.startswith('data:'):
@@ -267,5 +310,5 @@ class ClienteOpenAI:
         if resto:
             yield resto
         return dict(modelo=self.modelo, done_reason=self._done_reason(finish), prompt_tokens=uso.get('prompt_tokens'),
-                    tokens_cache=pc.tokens_em_cache(uso),
-                                tokens_saida=uso.get('completion_tokens'), segundos=round(time.monotonic() - t, 1))
+                    tokens_cache=pc.tokens_em_cache(uso), espera_429=getattr(r, 'espera_429', 0.0),
+                    tokens_saida=uso.get('completion_tokens'), segundos=round(time.monotonic() - t, 1))

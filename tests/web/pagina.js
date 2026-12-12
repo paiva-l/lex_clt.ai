@@ -72,3 +72,14 @@ export async function esperar(condicao, limiteMs = 2000) {
     await new Promise(ok => setTimeout(ok, 5));
   }
 }
+
+// Anexa um arquivo ao campo de arquivo da página (no jsdom, `files` só pode ser trocado assim) e envia.
+export function enviarArquivo(window, nome, tipo, conteudo = '%PDF-1.4', texto = '') {
+  const doc = window.document;
+  const campo = doc.getElementById('fileInput');
+  const arquivo = new window.File([conteudo], nome, { type: tipo });
+  Object.defineProperty(campo, 'files', { value: [arquivo], configurable: true });
+  campo.dispatchEvent(new window.Event('change'));
+  enviar(window, texto);
+  return arquivo;
+}

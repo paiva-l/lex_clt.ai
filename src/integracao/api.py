@@ -10,20 +10,43 @@ Rotas:
   POST /api/consultar_processo  {"numero": "...", "tipo": "ultima_movimentacao"|"listar_movimentacoes"|
                        "dados_processo"} → {"status", "texto", "origem"} (campo Consulta processual, 2026-12-03;
                        só existe com `consulta`, um `src.consulta_processual.servico.ServicoConsultaProcessual`)
+  POST /api/documento  corpo = o arquivo (PDF ou foto JPG/PNG/WEBP/TIFF), sem multipart → 202 {"tarefa", "status":
+                       "na_fila"}. A API só confere tamanho e assinatura e põe na fila (`documentos`, uma
+                       `src.documentos.fila.FilaDocumentos` ou `LeituraLocal`); quem abre o arquivo é o worker
+  GET  /api/documento/{tarefa}  andamento: {"status": "na_fila", "posicao"}, {"status": "lendo"} ou o resultado
+                       da leitura (src/documentos/servico.py: status, mensagem, documento, frases, avisos, perguntas);
+                       404 se a tarefa não existe ou já expirou (5 min). O arquivo e o texto não são gravados.
 Proteções para o público em geral:
   - limite de perguntas por pessoa (endereço IP) por hora (`limite_por_hora`); acima dele, 429;
+  - orçamento de tokens da LLM por pessoa por hora (`tokens_por_hora`, 0 desliga): cada resposta desconta os tokens
+    de entrada e saída que o provedor informou (campo `tokens` do evento final, que a API tira antes de mandar à
+    página); com o orçamento gasto, 429. A pergunta que começa dentro do orçamento termina mesmo que passe dele.
+    Se a resposta acaba sem evento final (a pessoa fechou a página, erro), desconta `TOKENS_SEM_FINAL`, porque o
+    motor de agentes segue rodando e gastando;
   - limite de perguntas sendo respondidas ao mesmo tempo (`max_simultaneas`); acima dele, 503;
   - pergunta de 3 a `max_caracteres` caracteres;
   - pedido (corpo do POST) de no máximo `max_corpo` bytes (16 KB): acima, 413; sem Content-Length, 411. O Caddy
-    também corta em 16 KB, mas a API se protege sozinha quando roda sem ele (local, Hugging Face Spaces);
+    também corta em 16 KB, mas a API se protege sozinha quando roda sem ele (local, Hugging Face Spaces). A rota
+    do documento aceita até `max_documento` bytes (10 MB), conta no mesmo limite por hora e responde 503 com a fila
+    cheia ou sem worker;
   - recusas e sinais suspeitos vão para o registro de abuso (`abuso`, src/integracao/abuso.py), sem o texto e com
     a origem num código que muda todo dia;
-  - página de privacidade em GET /privacidade.
+  - página de privacidade em GET /privacidade;
+  - avaliação das respostas (POST /api/avaliacao, src/integracao/avaliacao.py): o evento final leva um código de uso
+    único (`avaliacao`); o voto só vale com ele, uma vez, e vai para o registro e o e-mail de contato, sem texto e
+    sem IP. Resposta de risco imediato (`avaliar: false` do motor) não recebe código.
+API dos escritórios (2026-12-11, piloto fechado; docs/api_advogados.md; só com `chaves`, um `ChavesAPI`):
+  POST /v1/perguntar   cabeçalho `Authorization: Bearer lx_...`; {"pergunta": "...", "publico": "advogado"|"leigo"}
+                       → JSON {versao, status, texto, publico, fontes (estruturadas, com o trecho), modelo, segundos}.
+                       Cotas por chave (perguntas e tokens por hora, janela deslizante), em vez das do IP; 401 sem
+                       chave válida; o uso vai para `registrar_api` (id da chave, status, tokens; sem texto).
 O endereço IP só fica na memória, para o limite; não é gravado. O registro de cada pergunta (servico.py) não tem o
 texto da pergunta nem da resposta.
 """
 from __future__ import annotations
 
+import hashlib
+import inspect
 import json
 import threading
 import time
@@ -32,20 +55,35 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
 from . import guardrails as g
 from .abuso import RegistroAbuso
+from .avaliacao import MOTIVOS, VOTOS, Avaliacoes
 from .servico import VERSAO
 
 PAGINA = Path(__file__).with_name('web') / 'index.html'
 PAGINA_CLASSICA = Path(__file__).with_name('web') / 'classico.html'
 PAGINA_PRIVACIDADE = Path(__file__).with_name('web') / 'privacidade.html'
 MAX_CORPO = 16 * 1024
+MAX_DOCUMENTO = 10 * 1024 * 1024
+ROTA_DOCUMENTO = '/api/documento'
+
+
+class PedidoAvaliacao(BaseModel):
+    resposta: str
+    voto: str
+    motivo: str | None = None
 
 
 class Pergunta(BaseModel):
     pergunta: str
+
+
+class PerguntaAPI(BaseModel):
+    pergunta: str
+    publico: str = 'advogado'
 
 
 class PedidoConsulta(BaseModel):
@@ -61,19 +99,57 @@ class LimitePorHora:
         self.registros = defaultdict(deque)
         self.trava = threading.Lock()
 
-    def permitir(self, chave):
+    def permitir(self, chave, limite=None):
+        """`limite`: o desta chave, quando cada uma tem o seu (chaves da API dos escritórios)."""
         agora = self.relogio()
         with self.trava:
             fila = self.registros[chave]
             while fila and agora - fila[0] >= self.janela:
                 fila.popleft()
-            if len(fila) >= self.limite:
+            if len(fila) >= (self.limite if limite is None else limite):
                 return False
             fila.append(agora)
             if len(self.registros) > 100_000:          # não deixa a memória crescer sem limite
                 for k in [k for k, f in self.registros.items() if not f]:
                     del self.registros[k]
             return True
+
+
+TOKENS_SEM_FINAL = 6000   # mediana medida no Groq em 2026-12-11: 5.560 e 6.137 tokens por pergunta (2 chamadas)
+
+
+class OrcamentoTokens:
+    """Tokens gastos por chave (IP) numa janela deslizante de 1 hora. Só na memória, como o `LimitePorHora`."""
+
+    def __init__(self, limite, janela=3600, relogio=time.monotonic):
+        self.limite, self.janela, self.relogio = limite, janela, relogio
+        self.gastos = defaultdict(deque)          # chave → (instante, tokens)
+        self.trava = threading.Lock()
+
+    def _somar(self, chave, agora):
+        fila = self.gastos[chave]
+        while fila and agora - fila[0][0] >= self.janela:
+            fila.popleft()
+        return sum(t for _, t in fila)
+
+    def disponivel(self, chave, limite=None):
+        limite = self.limite if limite is None else limite
+        if not limite:
+            return True
+        with self.trava:
+            return self._somar(chave, self.relogio()) < limite
+
+    def gastar(self, chave, tokens, sempre=False):
+        """`sempre`: conta mesmo com o limite geral desligado (as chaves da API têm limite próprio)."""
+        if not (self.limite or sempre) or not tokens:
+            return
+        with self.trava:
+            agora = self.relogio()
+            self._somar(chave, agora)
+            self.gastos[chave].append((agora, int(tokens)))
+            if len(self.gastos) > 100_000:
+                for k in [k for k, f in self.gastos.items() if not f]:
+                    del self.gastos[k]
 
 
 def _ip(request, confiar_proxy):
@@ -85,10 +161,20 @@ def _ip(request, confiar_proxy):
 
 
 def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=1500, confiar_proxy=False, consulta=None,
-              max_corpo=MAX_CORPO, abuso: RegistroAbuso | None = None):
+              max_corpo=MAX_CORPO, abuso: RegistroAbuso | None = None, documentos=None, max_documento=MAX_DOCUMENTO,
+              tokens_por_hora=0, avaliacoes: Avaliacoes | None = None, registrar_avaliacao=None, enviador=None,
+              avaliacoes_por_hora=60, chaves=None, registrar_api=None):
     versao = getattr(servico, 'versao', VERSAO)
     app = FastAPI(title='LexIA', version=versao, docs_url=None, redoc_url=None)
     limite = LimitePorHora(limite_por_hora)
+    orcamento = OrcamentoTokens(tokens_por_hora)
+    avaliacoes = avaliacoes or Avaliacoes()
+    limite_avaliacoes = LimitePorHora(avaliacoes_por_hora)
+    limite_chaves, orcamento_chaves = LimitePorHora(0), OrcamentoTokens(0)   # cota de cada chave vem do registro
+    try:
+        aceita_publico = 'publico' in inspect.signature(servico.responder).parameters
+    except (TypeError, ValueError):
+        aceita_publico = False
     vagas = threading.BoundedSemaphore(max_simultaneas)
     abuso = abuso or RegistroAbuso()  # sem `registrar`, só conta e avisa no log
 
@@ -104,10 +190,11 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
             if not tamanho.isdigit():
                 abuso.anotar('sem_tamanho', ip, rota)
                 return JSONResponse({'detail': 'Pedido sem tamanho (Content-Length).'}, status_code=411)
-            if int(tamanho) > max_corpo:
+            maximo = max_documento if rota == ROTA_DOCUMENTO and request.method == 'POST' else max_corpo
+            if int(tamanho) > maximo:
                 abuso.anotar('pedido_grande', ip, rota, bytes=int(tamanho))
-                return JSONResponse({'detail': f'Pedido grande demais (máximo de {max_corpo // 1024} KB).'},
-                                    status_code=413)
+                teto = f'{maximo // (1024 * 1024)} MB' if maximo >= 1024 * 1024 else f'{maximo // 1024} KB'
+                return JSONResponse({'detail': f'Pedido grande demais (máximo de {teto}).'}, status_code=413)
         return await call_next(request)
 
     @app.get('/')
@@ -124,7 +211,8 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
 
     @app.get('/saude')
     def saude():
-        return dict(ok=True, versao=versao, consulta_processual=consulta is not None)
+        return dict(ok=True, versao=versao, consulta_processual=consulta is not None,
+                    documentos=documentos is not None and documentos.disponivel())
 
     @app.post('/api/perguntar')
     def perguntar(dados: Pergunta, request: Request):
@@ -132,7 +220,10 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
         if not 3 <= len(pergunta) <= max_caracteres:
             recusar(request, 400, 'tamanho_invalido', f'A pergunta deve ter de 3 a {max_caracteres} caracteres.',
                     caracteres=len(pergunta))
-        if not limite.permitir(_ip(request, confiar_proxy)):
+        ip = _ip(request, confiar_proxy)
+        if not orcamento.disponivel(ip):
+            recusar(request, 429, 'limite_tokens', 'Você atingiu o limite de uso desta hora. Tente de novo mais tarde.')
+        if not limite.permitir(ip):
             recusar(request, 429, 'limite_hora', f'Limite de {limite_por_hora} perguntas por hora atingido. Tente mais tarde.')
         if not vagas.acquire(blocking=False):
             recusar(request, 503, 'ocupado', 'Muitas perguntas ao mesmo tempo. Tente de novo em instantes.')
@@ -142,17 +233,99 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
                 abuso.anotar(sinal, _ip(request, confiar_proxy), request.url.path)
 
         def eventos():
+            cobrado = False
             try:
                 for evento in servico.responder(pergunta):
+                    if evento.get('tipo') == 'final':
+                        evento = dict(evento)
+                        evento.pop('fontes_detalhe', None)
+                        orcamento.gastar(ip, evento.pop('tokens', 0))
+                        cobrado = True
+                        if evento.pop('avaliar', True):
+                            evento['avaliacao'] = avaliacoes.emitir(dict(
+                                versao=evento.get('versao'), status=evento.get('status'),
+                                fontes=[f.get('rotulo') for f in evento.get('fontes') or []],
+                                pergunta_sha256=hashlib.sha256(pergunta.encode('utf-8')).hexdigest()))
                     yield f'data: {json.dumps(evento, ensure_ascii=False)}\n\n'
             except Exception:
                 erro = dict(tipo='erro', mensagem='Não foi possível responder agora. Tente de novo em instantes.')
                 yield f'data: {json.dumps(erro, ensure_ascii=False)}\n\n'
             finally:
+                if not cobrado:
+                    orcamento.gastar(ip, TOKENS_SEM_FINAL)
                 vagas.release()
 
         return StreamingResponse(eventos(), media_type='text/event-stream',
                                  headers={'Cache-Control': 'no-cache', 'X-Accel-Buffering': 'no'})
+
+    @app.post('/v1/perguntar')
+    def perguntar_api(dados: PerguntaAPI, request: Request):
+        if chaves is None:
+            raise HTTPException(404, 'Not Found')
+        if not aceita_publico:
+            raise HTTPException(501, 'A API dos escritórios precisa do motor de agentes.')
+        cliente = chaves.autenticar(request.headers.get('authorization'))
+        if cliente is None:
+            abuso.anotar('chave_invalida', _ip(request, confiar_proxy), request.url.path)
+            raise HTTPException(401, 'Chave da API ausente, inválida ou revogada.', headers={'WWW-Authenticate': 'Bearer'})
+        pergunta, id_chave = dados.pergunta.strip(), cliente['id']
+        if dados.publico not in ('advogado', 'leigo'):
+            raise HTTPException(400, 'publico deve ser "advogado" ou "leigo".')
+        if not 3 <= len(pergunta) <= max_caracteres:
+            recusar(request, 400, 'tamanho_invalido', f'A pergunta deve ter de 3 a {max_caracteres} caracteres.',
+                    caracteres=len(pergunta), chave=id_chave)
+        if not orcamento_chaves.disponivel(id_chave, cliente['tokens_por_hora']):
+            recusar(request, 429, 'limite_tokens', 'Cota de tokens desta hora atingida.', chave=id_chave)
+        if not limite_chaves.permitir(id_chave, cliente['perguntas_por_hora']):
+            recusar(request, 429, 'limite_hora', f"Cota de {cliente['perguntas_por_hora']} perguntas por hora atingida.",
+                    chave=id_chave)
+        if not vagas.acquire(blocking=False):
+            recusar(request, 503, 'ocupado', 'Muitas perguntas ao mesmo tempo. Tente de novo em instantes.',
+                    chave=id_chave)
+        final, tokens = None, TOKENS_SEM_FINAL
+        try:
+            try:
+                for evento in servico.responder(pergunta, publico=dados.publico):
+                    if evento.get('tipo') == 'final':
+                        final = evento
+            except Exception:
+                raise HTTPException(500, 'Não foi possível responder agora. Tente de novo em instantes.') from None
+            if final is None:
+                raise HTTPException(500, 'Não foi possível responder agora. Tente de novo em instantes.')
+            tokens = final.get('tokens') or 0
+        finally:
+            orcamento_chaves.gastar(id_chave, tokens, sempre=True)
+            vagas.release()
+        if registrar_api:
+            try:
+                registrar_api(dict(data=time.strftime('%Y-%m-%d'), evento='api', chave=id_chave, publico=dados.publico,
+                                   status=final.get('status'), versao=final.get('versao'), tokens=tokens,
+                                   segundos=final.get('segundos'),
+                                   pergunta_sha256=hashlib.sha256(pergunta.encode('utf-8')).hexdigest()))
+            except Exception:
+                pass
+        return dict(versao=final.get('versao'), status=final.get('status'), texto=final.get('texto'),
+                    publico=dados.publico, fontes=final.get('fontes_detalhe') or final.get('fontes') or [],
+                    modelo=final.get('modelo'), segundos=final.get('segundos'))
+
+    @app.post('/api/avaliacao')
+    def avaliar(dados: PedidoAvaliacao, request: Request):
+        if dados.voto not in VOTOS or (dados.motivo is not None and dados.motivo not in MOTIVOS) or len(dados.resposta) > 64:
+            recusar(request, 400, 'tamanho_invalido', 'Avaliação inválida.')
+        if not limite_avaliacoes.permitir(_ip(request, confiar_proxy)):
+            recusar(request, 429, 'limite_hora', 'Muitas avaliações nesta hora. Obrigado!')
+        resposta = avaliacoes.usar(dados.resposta)
+        if resposta is None:
+            raise HTTPException(404, 'Esta resposta não pode mais ser avaliada.')
+        reg = dict(evento='avaliacao', voto=dados.voto, motivo=dados.motivo if dados.voto == 'nao' else None, **resposta)
+        if registrar_avaliacao:
+            try:
+                registrar_avaliacao(reg)
+            except Exception:
+                pass
+        if enviador is not None:
+            enviador.enviar_depois(dict(reg, data=reg.get('data') or time.strftime('%Y-%m-%d')))
+        return dict(ok=True)
 
     @app.post('/api/consultar_processo')
     def consultar_processo(dados: PedidoConsulta, request: Request):
@@ -171,5 +344,43 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
             raise HTTPException(500, 'Não foi possível consultar agora. Tente de novo em instantes.') from None
         finally:
             vagas.release()
+
+    @app.post(ROTA_DOCUMENTO)
+    async def enviar_documento(request: Request):
+        from src.documentos.fila import FilaCheia, SemWorker
+        from src.documentos.formato import ArquivoInvalido, conferir
+        if documentos is None:
+            raise HTTPException(503, 'A leitura de documentos não está disponível agora.')
+        if not limite.permitir(_ip(request, confiar_proxy)):
+            recusar(request, 429, 'limite_hora', f'Limite de {limite_por_hora} pedidos por hora atingido. Tente mais tarde.')
+        dados = await request.body()
+        if len(dados) > max_documento:  # Content-Length mentiroso
+            recusar(request, 413, 'pedido_grande', 'Arquivo grande demais.', bytes=len(dados))
+        try:
+            conferir(dados)
+        except ArquivoInvalido as erro:
+            evento = {413: 'pedido_grande', 415: 'formato_invalido'}.get(erro.codigo, 'tamanho_invalido')
+            recusar(request, erro.codigo, evento, str(erro), bytes=len(dados))
+        try:
+            tarefa = await run_in_threadpool(documentos.enviar, dados)
+        except FilaCheia:
+            recusar(request, 503, 'ocupado', 'Muitos documentos sendo lidos agora. Tente de novo em instantes.')
+        except SemWorker:
+            raise HTTPException(503, 'A leitura de documentos está parada agora. Tente de novo mais tarde.') from None
+        except Exception:
+            raise HTTPException(503, 'Não foi possível receber o documento agora. Tente de novo em instantes.') from None
+        return JSONResponse(dict(tarefa=tarefa, status='na_fila'), status_code=202)
+
+    @app.get(ROTA_DOCUMENTO + '/{tarefa}')
+    def andamento_documento(tarefa: str):
+        if documentos is None:
+            raise HTTPException(503, 'A leitura de documentos não está disponível agora.')
+        try:
+            estado = documentos.consultar(tarefa)
+        except Exception:
+            raise HTTPException(503, 'Não foi possível consultar a leitura agora. Tente de novo em instantes.') from None
+        if estado is None:
+            raise HTTPException(404, 'Leitura não encontrada: ela pode ter expirado. Envie o documento de novo.')
+        return estado
 
     return app

@@ -1,6 +1,7 @@
 """Motor de agentes (src/agentes), com busca e LLM falsas: fluxo, devoluções da Validação, limite de 2 fontes,
 validador v3, fallback da LLM e eventos para a página."""
 import json
+import urllib.error
 import threading
 import unittest
 
@@ -10,6 +11,7 @@ from src.agentes.servico import ServicoAgentes
 from src.agentes.comunicacao import GLOSSARIO, explicar_uma_vez
 from src.agentes.validacao import (com_fonte, motivo_alternativa, motivo_atribuicao, motivo_por_regra, motivo_prazo_de_decisao,
                                    numeros_ausentes, precedentes, tribunais)
+from src.integracao import guardrails as g
 from src.integracao.recuperacao import Configuracao
 
 ART_477 = ('Art. 477. Na extinção do contrato de trabalho, o empregador deverá proceder à anotação na Carteira de '
@@ -69,11 +71,11 @@ class ClienteFalso:
             raise self.falha
         if 'Agente de Análise' in sistema:
             frases = self.analises.pop(0)
-            return json.dumps(dict(frases=[dict(texto=t, trecho=r) for t, r in frases])), dict(prompt_tokens=10)
+            return json.dumps(dict(frases=[dict(texto=t, trecho=r) for t, r in frases])), dict(prompt_tokens=10, tokens_saida=4)
         if 'Agente de Comunicação' in sistema:
             linhas = [x for x in usuario.split('FRASES:\n', 1)[1].splitlines() if x.strip()]
             frases = [dict(ordem=int(x.split('. ', 1)[0]), texto=x.split('. ', 1)[1]) for x in linhas]
-            return json.dumps(dict(frases=frases)), {}
+            return json.dumps(dict(frases=frases)), dict(prompt_tokens=3, tokens_saida=2)
         return json.dumps(dict(consulta='verbas rescisórias prazo art. 477 CLT')), {}
 
 
@@ -128,6 +130,129 @@ class TestFluxo(unittest.TestCase):
         self.assertEqual(final['status'], 'fixa')
         self.assertIn('Consulta processual', final['texto'])
         self.assertEqual(cliente.chamadas, [])
+
+
+class TestSobreApp(unittest.TestCase):
+    """Perguntas sobre o próprio app: resposta do assunto, sem busca nem LLM; perguntas jurídicas parecidas seguem."""
+
+    SOBRE_O_APP = {
+        'O que é a Lexo.AI?': 'geral', 'Quem é você?': 'geral', 'Com quem estou falando?': 'geral',
+        'Quem criou esse app?': 'quem', 'Vocês guardam meus dados?': 'dados', 'Esse site guarda o documento que eu envio?': 'dados',
+        'A Lexo.AI substitui um advogado?': 'advogado', 'Qual modelo de IA vocês usam?': 'modelo', 'Você é um robô?': 'modelo',
+        'Vocês usam o ChatGPT?': 'modelo', 'De onde vêm as respostas?': 'fontes', 'Posso confiar nas respostas?': 'fontes',
+        'Como envio uma foto da sentença neste app?': 'documento', 'Como consulto meu processo nesse app?': 'processo',
+        'É de graça?': 'custo', 'Tem limite de perguntas na Lexo?': 'limites', 'O que você faz?': 'funcoes',
+        'O que posso fazer aqui?': 'funcoes', 'Como funciona a Lexo?': 'funcoes',
+    }
+    JURIDICAS = [
+        'Motorista de aplicativo tem vínculo de emprego?', 'Como usar o FGTS para comprar a casa própria?',
+        'Como funciona o sistema de banco de horas?', 'Vocês sabem se tenho direito a FGTS se pedir demissão?',
+        'A empresa pode usar inteligência artificial para monitorar empregados?', 'O site da empresa pode publicar meu salário?',
+        'O empregador pode guardar meus dados depois da demissão?', 'Trabalho por plataforma de entregas tem direito a férias?',
+        'Quanto custa entrar com um processo trabalhista?',
+    ]
+
+    def test_reconhece_e_escolhe_o_assunto(self):
+        from src.agentes import sobre_app
+        from src.agentes.triagem import classificar
+        for pergunta, assunto in self.SOBRE_O_APP.items():
+            with self.subTest(pergunta=pergunta):
+                self.assertEqual(classificar(pergunta).acao, 'institucional')
+                self.assertEqual(sobre_app.assunto(pergunta), assunto)
+
+    def test_perguntas_juridicas_parecidas_seguem_para_a_busca(self):
+        from src.agentes.triagem import classificar
+        for pergunta in self.JURIDICAS:
+            with self.subTest(pergunta=pergunta):
+                self.assertNotEqual(classificar(pergunta).acao, 'institucional')
+
+    def test_reclassificada_mantem_a_pergunta_para_a_busca(self):
+        from src.agentes.triagem import classificar
+        r = classificar('Motorista de aplicativo tem vínculo de emprego?')
+        self.assertEqual(r.pergunta_sanitizada, 'Motorista de aplicativo tem vínculo de emprego?')
+
+    def test_resposta_fixa_sem_busca_nem_llm(self):
+        cliente, rec = ClienteFalso([]), RecuperadorFalso()
+        servico, registros = _servico(cliente, rec=rec)
+        _, final = _rodar(servico, 'Vocês guardam meus dados?')
+        self.assertEqual(final['status'], 'fixa')
+        self.assertIn('não é guardado', final['texto'])
+        self.assertIn('direitos trabalhistas', final['texto'])
+        self.assertEqual((cliente.chamadas, rec.consultas, final['fontes']), ([], [], []))
+
+    def test_respostas_sem_numero_que_o_documento_nao_tenha(self):
+        """As respostas repetem docs/sobre_lexo_ai.md: cada número delas tem de estar lá."""
+        import re
+        from pathlib import Path
+        from src.agentes.sobre_app import RESPOSTAS
+        doc = Path(__file__).resolve().parents[1].joinpath('docs', 'sobre_lexo_ai.md').read_text(encoding='utf-8')
+        for assunto, texto in RESPOSTAS.items():
+            for numero in re.findall(r'\d+(?:[.,]\d+)*', texto):
+                with self.subTest(assunto=assunto, numero=numero):
+                    self.assertIn(numero, doc)
+
+
+class TestTokens(unittest.TestCase):
+    def test_total_no_evento_final_e_por_chamada_no_registro(self):
+        servico, registros = _servico(ClienteFalso([[(PRAZO, 'T1')]]))
+        _, final = _rodar(servico)
+        self.assertEqual(final['tokens'], 10 + 4 + 3 + 2)                    # Análise + Comunicação
+        self.assertEqual(registros[0]['tokens'], 19)
+        llm = [m['llm'] for m in registros[0]['rastro'] if 'llm' in m]
+        self.assertEqual([(u['prompt_tokens'], u['tokens_saida']) for u in llm], [(10, 4), (3, 2)])
+
+    def test_resposta_fixa_nao_gasta(self):
+        servico, _ = _servico(ClienteFalso([]))
+        _, final = _rodar(servico, 'Qual é o andamento do meu processo no tribunal?')
+        self.assertEqual(final['tokens'], 0)
+
+    def test_nova_busca_conta_a_reformulacao(self):
+        from src.agentes.servico import tokens_do_rastro
+        rastro = [dict(de='pesquisa', llm=dict(prompt_tokens=50, tokens_saida=7)), dict(de='analise'),
+                  dict(de='analise', llm=dict(prompt_tokens=None, tokens_saida=3))]
+        self.assertEqual(tokens_do_rastro(rastro), 60)
+
+
+class TestCasosSensiveis(unittest.TestCase):
+    def test_risco_imediato_responde_na_hora_sem_busca_nem_llm(self):
+        for pergunta, canal in (('Estou pensando em me matar por causa do meu chefe', '188'),
+                                ('Não aguento mais viver assim, o trabalho está me destruindo', '188'),
+                                ('Meu patrão ameaçou me bater se eu reclamar', '190')):
+            with self.subTest(pergunta=pergunta):
+                cliente, rec = ClienteFalso([]), RecuperadorFalso()
+                servico, registros = _servico(cliente, rec=rec)
+                _, final = _rodar(servico, pergunta)
+                self.assertEqual(final['status'], 'fixa')
+                self.assertIn(canal, final['texto'])
+                self.assertEqual((cliente.chamadas, rec.consultas), ([], []))
+                self.assertEqual(registros[0]['acao'], 'risco_imediato')
+                self.assertNotIn('chefe', json.dumps(registros[0], ensure_ascii=False))   # só o rótulo do caso
+
+    def test_caso_grave_recebe_a_explicacao_e_o_encaminhamento(self):
+        servico, registros = _servico(ClienteFalso([[(PRAZO, 'T1')]]))
+        _, final = _rodar(servico, 'Trabalho sem salário e não me deixam sair da fazenda, recebo as verbas rescisórias?')
+        self.assertEqual(final['status'], 'aprovada')
+        self.assertIn('término do contrato [Fonte 1].', final['texto'])
+        self.assertTrue(final['texto'].rstrip().endswith('ligue para a polícia, no 190.'))
+        self.assertIn('Disque 100', final['texto'])
+        self.assertEqual(registros[0]['casos_sensiveis'], ['trabalho_escravo'])
+
+    def test_perguntas_comuns_nao_disparam(self):
+        from src.agentes import casos_sensiveis as cs
+        for pergunta in ('O que é assédio moral?', 'Qual a idade mínima para ser aprendiz?', 'Meu chefe me agrediu verbalmente',
+                         'Quanto tempo dura o auxílio-doença?', 'Quem trabalha com 16 anos tem direito a férias?'):
+            with self.subTest(pergunta=pergunta):
+                self.assertEqual((cs.risco_imediato(pergunta), cs.casos_graves(pergunta)), (None, []))
+
+    def test_cada_caso_grave_tem_canal(self):
+        from src.agentes import casos_sensiveis as cs
+        esperados = {'Meu filho de 12 anos trabalha numa oficina': ('trabalho_infantil', 'Conselho Tutelar'),
+                     'Meu chefe me assedia sexualmente': ('assedio_sexual', '180'),
+                     'Sofri um acidente de trabalho e a empresa não quer emitir a CAT': ('acidente', '8.213/1991')}
+        for pergunta, (caso, canal) in esperados.items():
+            with self.subTest(pergunta=pergunta):
+                self.assertEqual(cs.casos_graves(pergunta), [caso])
+                self.assertIn(canal, cs.encaminhamento([caso]))
 
 
 class TestValidacao(unittest.TestCase):
@@ -270,6 +395,48 @@ class TestQualidade(unittest.TestCase):
                          (['O aviso prévio (x) vale.', 'Sem aviso prévio não.'], ['aviso prévio']))
 
 
+class TestFontesEstruturadas(unittest.TestCase):
+    def test_campos_por_tipo_e_trecho_mascarado(self):
+        from src.agentes.servico import fontes_estruturadas
+        lei = dict(fonte='legislacao', unidade='u1', conteudo='Art. 477. O pagamento...', artigo_ref='Art. 477',
+                   caminho_relativo='clt/clt.md', status_declarado=None)
+        decisao = dict(fonte='jurisprudencia', unidade='u2', tribunal='TRT-2', processo='0001234-56.2023.5.02.0001',
+                       orgao_julgador='1ª Turma', data_julgamento='2024-03-01',
+                       conteudo='Processo 0001234-56.2023.5.02.0001. Reclamante CPF 123.456.789-09 tem razão.')
+        [f1, f2] = fontes_estruturadas([lei, decisao])
+        self.assertEqual((f1['numero'], f1['tipo'], f1['artigo']), (1, 'legislacao', 'Art. 477'))
+        self.assertNotIn('situacao', f1)                                   # campos vazios saem
+        self.assertEqual((f2['tribunal'], f2['processo']), ('TRT-2', '0001234-56.2023.5.02.0001'))
+        self.assertIn('0001234-56.2023.5.02.0001', f2['trecho'])            # o número da própria decisão fica
+        self.assertNotIn('123.456.789-09', f2['trecho'])
+        self.assertIn('[CPF]', f2['trecho'])
+
+    def test_lei_sem_cabecalho_interno_nem_mascara(self):
+        from src.agentes.servico import fontes_estruturadas
+        lei = dict(fonte='legislacao', unidade='u1', artigo_ref='Art. 477', caminho_relativo='clt/clt.md',
+                   status_declarado='in_force',
+                   conteudo='[codigos/clt-del-5452-1943.md | TÍTULO IV > Art. 477]\n##### Art. 477. Decreto-Lei 5.452, de 1943.')
+        [f] = fontes_estruturadas([lei])
+        self.assertEqual(f['situacao'], 'vigente')
+        self.assertTrue(f['trecho'].startswith('Art. 477.'))
+        self.assertIn('5.452', f['trecho'])
+
+    def test_evento_final_leva_as_fontes_e_o_publico(self):
+        servico, registros = _servico(ClienteFalso([[(PRAZO, 'T1')]]))
+        final = list(servico.responder('Em quanto tempo recebo as verbas rescisórias?', publico='advogado'))[-1]
+        self.assertEqual(final['fontes_detalhe'][0]['numero'], 1)
+        self.assertIn('trecho', final['fontes_detalhe'][0])
+        self.assertEqual(registros[0]['publico'], 'advogado')
+        from src.agentes.servico import AVISO_ADVOGADO
+        self.assertIn(AVISO_ADVOGADO, final['texto'])
+        self.assertNotIn(g.AVISO_LEGAL, final['texto'])
+        servico, _ = _servico(ClienteFalso([[(PRAZO, 'T1')]]))
+        leigo = list(servico.responder('Em quanto tempo recebo as verbas rescisórias?'))[-1]
+        self.assertIn(g.AVISO_LEGAL, leigo['texto'])
+        with self.assertRaises(ValueError):
+            list(servico.responder('Em quanto tempo recebo as verbas?', publico='juiz'))
+
+
 class TestLLM(unittest.TestCase):
     def test_fallback_quando_o_principal_falha(self):
         principal = ClienteFalso([], falha=RuntimeError('HTTP 402'))
@@ -279,6 +446,20 @@ class TestLLM(unittest.TestCase):
         self.assertEqual(final['status'], 'aprovada')
         self.assertEqual(final['modelo'], 'falso/fallback')
         self.assertIn('HTTP 402', registros[0]['rastro'][2]['llm']['erro_principal'])
+
+    def test_transbordo_no_limite_por_minuto(self):
+        limite = urllib.error.HTTPError('https://x', 429, 'Too Many Requests', {}, None)
+        principal = ClienteFalso([], falha=limite)
+        fallback = ClienteFalso([[(PRAZO, 'T1')]], modelo='falso/reserva')
+        servico, registros = _servico(principal, fallback=fallback)
+        _, final = _rodar(servico)
+        self.assertEqual((final['status'], final['modelo']), ('aprovada', 'falso/reserva'))
+        self.assertTrue(registros[0]['rastro'][2]['llm']['transbordo'])
+        # falha que não é limite por minuto vai ao fallback, mas não conta como transbordo
+        servico, registros = _servico(ClienteFalso([], falha=RuntimeError('HTTP 402')),
+                                      fallback=ClienteFalso([[(PRAZO, 'T1')]], modelo='falso/reserva'))
+        _rodar(servico)
+        self.assertNotIn('transbordo', registros[0]['rastro'][2]['llm'])
 
     def test_sem_llm_vai_a_resposta_segura(self):
         servico, registros = _servico(ClienteFalso([], falha=RuntimeError('HTTP 402')))

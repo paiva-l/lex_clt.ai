@@ -10,6 +10,9 @@ Configuração por variáveis de ambiente (nenhuma chave fica no código nem no 
   LEXIA_CORPO_EXTRA         JSON acrescentado a cada pedido da API (campos próprios do provedor)
   LEXIA_CORPO_EXTRA_FALLBACK  JSON dos pedidos ao modelo de fallback; padrão: o LEXIA_CORPO_EXTRA sem 'reasoning'
                             (campo só do Qwen3, que fazia o OpenRouter responder 404 ao Llama)
+  LEXIA_TRANSBORDO_ESPERA   transbordo (2026-12-11): com o principal no limite por minuto (429), espera no máximo
+                            estes segundos e, acima disso, manda o pedido na hora ao modelo de fallback, que no Groq
+                            tem cota própria; sem a variável, o principal espera até 60 s (comportamento antigo)
   LEXIA_PROMPT_CACHE        prompt caching na API (src/integracao/prompt_cache.py): 'implicito' (padrão; cache
                             automático do provedor), 'chave' (manda prompt_cache_key) ou 'marcado' (cache_control
                             nas mensagens de sistema)
@@ -18,7 +21,16 @@ Configuração por variáveis de ambiente (nenhuma chave fica no código nem no 
                             OLLAMA_NUM_PARALLEL >= 2
   LEXIA_DATABASE_URL        conexão do pgvector; padrão: o arquivo .env.pgvector.local
   LEXIA_LIMITE_POR_HORA     perguntas por IP por hora (padrão 20)
+  LEXIA_TOKENS_POR_HORA     tokens da LLM (entrada + saída) por IP por hora (padrão 30000; 0 desliga)
+  LEXIA_REGISTRO_AVALIACOES registro das avaliações "ajudou?" (padrão logs/avaliacoes.jsonl)
+  LEXIA_SMTP_HOST, LEXIA_SMTP_PORTA, LEXIA_SMTP_USUARIO, LEXIA_SMTP_SENHA
+                            SMTP para mandar cada avaliação por e-mail (Gmail: smtp.gmail.com, 587, senha de app);
+                            sem usuário e senha, as avaliações ficam só no registro
+  LEXIA_AVALIACAO_EMAIL     destino (padrão digital.forensics.tracing@gmail.com); LEXIA_AVALIACAO_MAX_DIA (200)
   LEXIA_MAX_SIMULTANEAS     perguntas respondidas ao mesmo tempo (padrão 4)
+  LEXIA_CHAVES_API          arquivo das chaves dos escritórios (padrão .env.chaves_api.json, criado por
+                            scripts/chaves_api.py); com ele, liga POST /v1/perguntar (docs/api_advogados.md)
+  LEXIA_REGISTRO_API        uso da API dos escritórios (padrão logs/api_uso.jsonl): id da chave, status, tokens
   LEXIA_REGISTRO            arquivo JSONL do registro técnico (padrão logs/lexia_registro.jsonl); sem texto das perguntas
   LEXIA_CONFIAR_PROXY       '1' atrás de um proxy reverso (nginx, Caddy): usa o X-Forwarded-For para o limite por IP
   DATAJUD_API_KEY           chave pública do DataJud: liga o campo Consulta processual (docs/consulta_processual.md);
@@ -31,7 +43,15 @@ Configuração por variáveis de ambiente (nenhuma chave fica no código nem no 
   LEXIA_REGISTRO_ABUSO      JSONL das recusas e sinais suspeitos da API (padrão logs/abuso.jsonl; src/integracao/abuso.py):
                             sem texto e sem IP, a origem é um código que muda todo dia. Resumo: scripts/resumo_abuso.py
   LEXIA_ALERTA_ABUSO        eventos da mesma origem num dia que geram aviso no log do serviço (padrão 30)
-  LEXIA_RETENCAO_DIAS       dias que as linhas dos três registros ficam guardadas (padrão 90; src/integracao/retencao.py)
+  LEXIA_DOCUMENTOS          padrão '1': liga a leitura de documentos enviados (PDF ou foto; src/documentos, trazida do
+                            repositório da equipe; docs/leitura_documentos.md). '0' desliga
+  LEXIA_REDIS_URL           fila da leitura de documentos (ex.: redis://127.0.0.1:16379/0): a API só põe na fila e o
+                            worker (scripts/worker_documentos.py, compose.worker.yaml) lê, isolado. Sem ela, a leitura
+                            roda no próprio processo, sem isolamento (só para desenvolvimento; precisa de pymupdf,
+                            rapidocr e opencv instalados)
+  LEXIA_REGISTRO_DOCUMENTOS JSONL do registro da leitura de documentos (padrão logs/documentos.jsonl; com a fila, quem
+                            grava é o worker): só contagens (status, tipo, páginas, motivos da recusa), nunca o texto
+  LEXIA_RETENCAO_DIAS       dias que as linhas dos registros ficam guardadas (padrão 90; src/integracao/retencao.py)
   LEXIA_FERRAMENTAS         padrão '1': v3.6 congelada (2026-12-03), a escolha pode chamar a ferramenta
                             buscar_fontes quando há gatilho (src/integracao/ferramentas.py). '0' volta à v3.5
   LEXIA_NLI                 checagem NLI no validador (src/integracao/nli.py): vazio ou '0' (padrão) desliga e mantém a
@@ -112,7 +132,19 @@ def clientes():
     fallback = os.environ.get('LEXIA_MODELO_FALLBACK', p['fallback'])
     if fallback == 'nenhum':
         return fazer(modelo), None
-    return fazer(modelo), (fazer(fallback, reserva=True) if os.environ.get('LEXIA_LLM') == 'openai' else fazer(fallback))
+    principal = fazer(modelo)
+    transbordo = os.environ.get('LEXIA_TRANSBORDO_ESPERA')
+    if transbordo:
+        principal.max_espera_429 = float(transbordo)
+    return principal, (fazer(fallback, reserva=True) if os.environ.get('LEXIA_LLM') == 'openai' else fazer(fallback))
+
+
+def descrever_fallback(principal, fallback):
+    if fallback is None:
+        return 'desligado'
+    if os.environ.get('LEXIA_TRANSBORDO_ESPERA'):
+        return f'{fallback.modelo} (transbordo acima de {principal.max_espera_429:g} s de espera)'
+    return fallback.modelo
 
 
 def cliente_consulta():
@@ -212,6 +244,7 @@ def main():
         servico = ServicoAgentes(principal, rec_pedido, config, fallback=fallback, trava=trava_busca,
                                  registrar=registrar, persona=publico,
                                  expandir=os.environ.get('LEXIA_AGENTES_EXPANDIR', '1') != '0',
+                                 reforco=os.environ.get('LEXIA_AGENTES_REFORCO', '1') != '0',
                                  nli=ger.NLI['checagem'], nli_bloqueia=ger.NLI['bloqueia'])
     else:
         servico = Servico(principal, montar, fallback=fallback, busca_complementar=BuscaComTrava(rec),
@@ -229,14 +262,55 @@ def main():
             AgenteConsultaProcessual(ChamadorMCP()),
             cliente=cliente_consulta() if os.environ.get('LEXIA_CONSULTA_LLM') == '1' else None,
             registrar=registrador(os.environ.get('LEXIA_REGISTRO_CONSULTA', ROOT / 'logs/consulta_processual.jsonl')))
-    app = criar_app(servico, limite_por_hora=int(os.environ.get('LEXIA_LIMITE_POR_HORA', 20)),
+    documentos, modo_documentos = None, 'desligada (LEXIA_DOCUMENTOS=0)'
+    if os.environ.get('LEXIA_DOCUMENTOS', '1') != '0' and os.environ.get('LEXIA_REDIS_URL'):
+        from redis import Redis
+        from src.documentos.fila import FilaDocumentos
+        documentos = FilaDocumentos(Redis.from_url(os.environ['LEXIA_REDIS_URL']))
+        modo_documentos = ('ligada (fila no Redis; worker ' + ('conectado' if documentos.disponivel() else
+                           'AINDA NÃO conectado: docker compose -f compose.worker.yaml up -d') + ')')
+    elif os.environ.get('LEXIA_DOCUMENTOS', '1') != '0':
+        try:
+            import cv2, pymupdf, rapidocr  # noqa: E401, F401 — só confere se a leitura pode rodar
+        except ImportError as erro:
+            modo_documentos = f'desligada (falta {erro.name}; pip install -r requirements-servico.txt)'
+        else:
+            from src.documentos.fila import LeituraLocal
+            from src.documentos.tarefas import executar
+            reg_documentos = registrador(os.environ.get('LEXIA_REGISTRO_DOCUMENTOS', ROOT / 'logs/documentos.jsonl'))
+            documentos = LeituraLocal(lambda dados: executar(dados, registrar=reg_documentos))
+            modo_documentos = 'ligada SEM worker (no próprio processo; para produção, defina LEXIA_REDIS_URL)'
+    from src.integracao.avaliacao import DESTINO_PADRAO, EnviadorEmail
+    enviador = None
+    if os.environ.get('LEXIA_SMTP_USUARIO') and os.environ.get('LEXIA_SMTP_SENHA'):
+        enviador = EnviadorEmail(os.environ.get('LEXIA_SMTP_HOST') or 'smtp.gmail.com',
+                                 os.environ.get('LEXIA_SMTP_PORTA') or 587, os.environ['LEXIA_SMTP_USUARIO'],
+                                 os.environ['LEXIA_SMTP_SENHA'], os.environ.get('LEXIA_AVALIACAO_EMAIL') or DESTINO_PADRAO,
+                                 max_por_dia=int(os.environ.get('LEXIA_AVALIACAO_MAX_DIA') or 200))
+    modo_avaliacao = (f'por e-mail para {enviador.destino}' if enviador else
+                      'só no registro (defina LEXIA_SMTP_USUARIO e LEXIA_SMTP_SENHA para o e-mail)')
+    caminho_chaves = Path(os.environ.get('LEXIA_CHAVES_API') or ROOT / '.env.chaves_api.json')
+    chaves = None
+    if caminho_chaves.exists():
+        from src.integracao.chaves_api import ChavesAPI
+        chaves = ChavesAPI(caminho_chaves)
+    modo_api = (f'ligada ({chaves.ativas()} chaves ativas)' if chaves else 'desligada (sem arquivo de chaves)')
+    if chaves and motor != 'agentes':
+        modo_api = 'desligada (precisa do motor de agentes)'
+    app = criar_app(servico, chaves=chaves,
+                    registrar_api=registrador(os.environ.get('LEXIA_REGISTRO_API', ROOT / 'logs/api_uso.jsonl')),
+                    limite_por_hora=int(os.environ.get('LEXIA_LIMITE_POR_HORA', 20)),
+                    registrar_avaliacao=registrador(os.environ.get('LEXIA_REGISTRO_AVALIACOES', ROOT / 'logs/avaliacoes.jsonl')),
+                    enviador=enviador,
+                    tokens_por_hora=int(os.environ.get('LEXIA_TOKENS_POR_HORA', 30000)),
                     max_simultaneas=int(os.environ.get('LEXIA_MAX_SIMULTANEAS', 4)),
-                    confiar_proxy=os.environ.get('LEXIA_CONFIAR_PROXY') == '1', consulta=consulta,
+                    confiar_proxy=os.environ.get('LEXIA_CONFIAR_PROXY') == '1', consulta=consulta, documentos=documentos,
                     abuso=RegistroAbuso(registrador(os.environ.get('LEXIA_REGISTRO_ABUSO', ROOT / 'logs/abuso.jsonl')),
                                         alerta_por_dia=int(os.environ.get('LEXIA_ALERTA_ABUSO', 30))))
     print(f'LexIA {servico.versao} em http://{args.host}:{args.port} · modelo {principal.modelo} · fallback '
-          f'{fallback.modelo if fallback else "desligado"} · consulta processual '
-          f'{"ligada" if consulta else "desligada (sem DATAJUD_API_KEY)"}', flush=True)
+          f'{descrever_fallback(principal, fallback)} · consulta processual '
+          f'{"ligada" if consulta else "desligada (sem DATAJUD_API_KEY)"} · leitura de documentos '
+          f'{modo_documentos} · avaliações {modo_avaliacao} · API dos escritórios {modo_api}', flush=True)
     try:
         uvicorn.run(app, host=args.host, port=args.port)
     finally:

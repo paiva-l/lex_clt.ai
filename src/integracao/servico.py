@@ -155,10 +155,16 @@ def resumo_chamadas(chamadas, resultados):
 
 
 def uso_prompt(mensagens, info):
-    """Campos do registro sobre o prompt caching: só hash e contagens, sem texto."""
+    """Campos do registro sobre o prompt caching e o consumo: só hash e contagens, sem texto."""
     info = info or {}
     return dict(prefixo_sha256=pc.prefixo_sha256(mensagens), prompt_tokens=info.get('prompt_tokens'),
-                tokens_cache=info.get('tokens_cache'))
+                tokens_cache=info.get('tokens_cache'), tokens_saida=info.get('tokens_saida'))
+
+
+def tokens_das_etapas(etapas):
+    """Tokens (entrada + saída) das etapas com uso registrado. As rodadas da ferramenta e a redação refeita por corte
+    não guardam o uso, então o total fica abaixo do gasto real quando elas acontecem."""
+    return sum((e.get('prompt_tokens') or 0) + (e.get('tokens_saida') or 0) for e in etapas)
 
 
 # Códigos de nome masculino: "Art. 319 do CPC", "Art. 186 do Código Civil"; os demais (CLT, Constituição, Lei, LC) são
@@ -274,14 +280,14 @@ class Servico:
 
         def final(texto, status, fontes, modelo=None):
             reg.update(status=status, modelo=modelo, fontes=[f['unidade'] for f in fontes],
-                       segundos=round(time.monotonic() - inicio, 1))
+                       segundos=round(time.monotonic() - inicio, 1), tokens=tokens_das_etapas(reg['etapas']))
             if self.registrar:
                 try:
                     self.registrar(reg)
                 except Exception:
                     pass
             return dict(tipo='final', texto=texto, status=status, fontes=fontes_publicas(fontes), modelo=modelo,
-                        versao=self.versao, segundos=reg['segundos'])
+                        versao=self.versao, segundos=reg['segundos'], tokens=reg['tokens'])
 
         yield dict(tipo='etapa', etapa='busca', mensagem=MENSAGENS['busca'])
         pedido = self.montar(pergunta, hoje)

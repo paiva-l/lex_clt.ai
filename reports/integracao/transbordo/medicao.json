@@ -1,0 +1,1121 @@
+{
+ "conjunto": "externo_01",
+ "motor": "agentes",
+ "modelos": [
+  "qwen/qwen3.8-27b",
+  "openai/gpt-oss-120b",
+  "openai/gpt-oss-20b"
+ ],
+ "resultados": {
+  "qwen/qwen3.8-27b": {
+   "resumo": {
+    "perguntas": 20,
+    "status": {
+     "aprovada": 20
+    },
+    "aprovadas": 20,
+    "erros": 0,
+    "frases_reprovadas": 8,
+    "falhas_esquema": 0,
+    "tokens_mediana": 6562,
+    "segundos_mediana": 98.4,
+    "espera_429": 360.0
+   },
+   "perguntas": [
+    {
+     "id": "ext_01",
+     "status": "aprovada",
+     "acao": "orientar_sem_aconselhar",
+     "erro": null,
+     "frases": 3,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [
+      "Decisão do TRT-17, processo 0000008-39.2018.5.17.0004, julgada em 2020-06-25",
+      "Súmula 171 do TST"
+     ],
+     "bloqueio_final": null,
+     "tokens": 5502,
+     "segundos": 160.4,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_02",
+     "status": "aprovada",
+     "acao": "responder",
+     "erro": null,
+     "frases": 2,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [
+      "Art. 477 da CLT"
+     ],
+     "bloqueio_final": null,
+     "tokens": 5771,
+     "segundos": 162.6,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_03",
+     "status": "aprovada",
+     "acao": "orientar_sem_aconselhar",
+     "erro": null,
+     "frases": 3,
+     "reprovadas": 2,
+     "motivos": [
+      "a frase usa pouco do texto do trecho (so",
+      "frase sem trecho de apoio"
+     ],
+     "fontes": [
+      "Art. 423 da CLT",
+      "Art. 37 da CLT"
+     ],
+     "bloqueio_final": null,
+     "tokens": 11698,
+     "segundos": 203.2,
+     "falhas_esquema": 0,
+     "espera_429": 31.0
+    },
+    {
+     "id": "ext_04",
+     "status": "aprovada",
+     "acao": "orientar_sem_aconselhar",
+     "erro": null,
+     "frases": 2,
+     "reprovadas": 1,
+     "motivos": [
+      "prazo, valor ou percentual tirado de dec"
+     ],
+     "fontes": [
+      "Art. 59-B da CLT"
+     ],
+     "bloqueio_final": null,
+     "tokens": 10442,
+     "segundos": 125.7,
+     "falhas_esquema": 0,
+     "espera_429": 24.0
+    },
+    {
+     "id": "ext_05",
+     "status": "aprovada",
+     "acao": "responder",
+     "erro": null,
+     "frases": 1,
+     "reprovadas": 1,
+     "motivos": [
+      "a frase usa \"ou\" (uma coisa ou outra), m"
+     ],
+     "fontes": [
+      "Art. 18 da Lei 8.036/1990"
+     ],
+     "bloqueio_final": null,
+     "tokens": 13284,
+     "segundos": 812.1,
+     "falhas_esquema": 0,
+     "espera_429": 44.5
+    },
+    {
+     "id": "ext_06",
+     "status": "aprovada",
+     "acao": "responder",
+     "erro": null,
+     "frases": 2,
+     "reprovadas": 1,
+     "motivos": [
+      "a frase usa \"ou\" (uma coisa ou outra), m"
+     ],
+     "fontes": [
+      "Art. 9º da Lei 605/1949",
+      "Súmula 146 do TST"
+     ],
+     "bloqueio_final": null,
+     "tokens": 10980,
+     "segundos": 86.8,
+     "falhas_esquema": 0,
+     "espera_429": 44.0
+    },
+    {
+     "id": "ext_07",
+     "status": "aprovada",
+     "acao": "orientar_sem_aconselhar",
+     "erro": null,
+     "frases": 2,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [
+      "Art. 6º da Lei 605/1949",
+      "Súmula 15 do TST"
+     ],
+     "bloqueio_final": null,
+     "tokens": 10789,
+     "segundos": 83.8,
+     "falhas_esquema": 0,
+     "espera_429": 28.5
+    },
+    {
+     "id": "ext_08",
+     "status": "aprovada",
+     "acao": "responder",
+     "erro": null,
+     "frases": 2,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [
+      "Art. 487 da CLT",
+      "Súmula 276 do TST"
+     ],
+     "bloqueio_final": null,
+     "tokens": 5837,
+     "segundos": 56.5,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_09",
+     "status": "aprovada",
+     "acao": "orientar_sem_aconselhar",
+     "erro": null,
+     "frases": 2,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [
+      "Súmula 378 do TST"
+     ],
+     "bloqueio_final": null,
+     "tokens": 5359,
+     "segundos": 81.1,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_10",
+     "status": "aprovada",
+     "acao": "orientar_sem_aconselhar",
+     "erro": null,
+     "frases": 3,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [
+      "Art. 460 da CLT",
+      "OJ 125 da SBDI-1 do TST"
+     ],
+     "bloqueio_final": null,
+     "tokens": 5247,
+     "segundos": 58.6,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_11",
+     "status": "aprovada",
+     "acao": "responder",
+     "erro": null,
+     "frases": 1,
+     "reprovadas": 1,
+     "motivos": [
+      "frase sem trecho de apoio"
+     ],
+     "fontes": [
+      "Art. 483 da CLT"
+     ],
+     "bloqueio_final": null,
+     "tokens": 13104,
+     "segundos": 135.1,
+     "falhas_esquema": 0,
+     "espera_429": 41.0
+    },
+    {
+     "id": "ext_12",
+     "status": "aprovada",
+     "acao": "responder",
+     "erro": null,
+     "frases": 2,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [
+      "Art. 18 da Lei 8.036/1990",
+      "OJ 42 da SBDI-1 do TST"
+     ],
+     "bloqueio_final": null,
+     "tokens": 6151,
+     "segundos": 144.5,
+     "falhas_esquema": 0,
+     "espera_429": 31.0
+    },
+    {
+     "id": "ext_13",
+     "status": "aprovada",
+     "acao": "responder",
+     "erro": null,
+     "frases": 3,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [
+      "Art. 488 da CLT"
+     ],
+     "bloqueio_final": null,
+     "tokens": 5282,
+     "segundos": 61.7,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_14",
+     "status": "aprovada",
+     "acao": "responder",
+     "erro": null,
+     "frases": 2,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [
+      "Art. 477 da CLT",
+      "OJ 162 da SBDI-1 do TST"
+     ],
+     "bloqueio_final": null,
+     "tokens": 5551,
+     "segundos": 118.1,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_15",
+     "status": "aprovada",
+     "acao": "responder",
+     "erro": null,
+     "frases": 7,
+     "reprovadas": 1,
+     "motivos": [
+      "a frase usa \"ou\" (uma coisa ou outra), m"
+     ],
+     "fontes": [
+      "Decisão do TRT-10, processo 0000048-43.2025.5.10.0821, julgada em 2025-06-18"
+     ],
+     "bloqueio_final": null,
+     "tokens": 12459,
+     "segundos": 127.7,
+     "falhas_esquema": 0,
+     "espera_429": 29.5
+    },
+    {
+     "id": "ext_16",
+     "status": "aprovada",
+     "acao": "responder",
+     "erro": null,
+     "frases": 2,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [
+      "Súmula 264 do TST",
+      "Art. 59 da CLT"
+     ],
+     "bloqueio_final": null,
+     "tokens": 5254,
+     "segundos": 75.9,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_17",
+     "status": "aprovada",
+     "acao": "responder",
+     "erro": null,
+     "frases": 3,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [
+      "Art. 59 da CLT"
+     ],
+     "bloqueio_final": null,
+     "tokens": 6973,
+     "segundos": 89.0,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_18",
+     "status": "aprovada",
+     "acao": "responder",
+     "erro": null,
+     "frases": 3,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [
+      "Art. 71 da CLT",
+      "Art. 5º da Lei 5.889/1973"
+     ],
+     "bloqueio_final": null,
+     "tokens": 5305,
+     "segundos": 58.8,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_19",
+     "status": "aprovada",
+     "acao": "responder",
+     "erro": null,
+     "frases": 2,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [
+      "Decisão do TST, processo 0000219-13.2015.5.05.0005, julgada em 2025-04-30",
+      "Decisão do TST, processo 0020400-82.2015.5.04.0451, julgada em 2020-11-18"
+     ],
+     "bloqueio_final": null,
+     "tokens": 7242,
+     "segundos": 40.8,
+     "falhas_esquema": 0,
+     "espera_429": 11.0
+    },
+    {
+     "id": "ext_20",
+     "status": "aprovada",
+     "acao": "responder",
+     "erro": null,
+     "frases": 4,
+     "reprovadas": 1,
+     "motivos": [
+      "a frase usa pouco do texto do trecho (so"
+     ],
+     "fontes": [
+      "Art. 75-B da CLT",
+      "Art. 62 da CLT"
+     ],
+     "bloqueio_final": null,
+     "tokens": 13452,
+     "segundos": 107.8,
+     "falhas_esquema": 0,
+     "espera_429": 75.5
+    }
+   ]
+  },
+  "openai/gpt-oss-120b": {
+   "resumo": {
+    "perguntas": 20,
+    "status": {
+     "resposta_segura": 10,
+     "aprovada": 10
+    },
+    "aprovadas": 10,
+    "erros": 10,
+    "frases_reprovadas": 3,
+    "falhas_esquema": 0,
+    "tokens_mediana": 6657,
+    "segundos_mediana": 75.5,
+    "espera_429": 45.5
+   },
+   "perguntas": [
+    {
+     "id": "ext_01",
+     "status": "resposta_segura",
+     "acao": null,
+     "erro": "HTTPError: HTTP Error 400: Bad Request",
+     "frases": 0,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [],
+     "bloqueio_final": null,
+     "tokens": 0,
+     "segundos": 163.1,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_02",
+     "status": "resposta_segura",
+     "acao": null,
+     "erro": "HTTPError: HTTP Error 400: Bad Request",
+     "frases": 0,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [],
+     "bloqueio_final": null,
+     "tokens": 0,
+     "segundos": 159.2,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_03",
+     "status": "resposta_segura",
+     "acao": null,
+     "erro": "HTTPError: HTTP Error 400: Bad Request",
+     "frases": 0,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [],
+     "bloqueio_final": null,
+     "tokens": 0,
+     "segundos": 167.7,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_04",
+     "status": "resposta_segura",
+     "acao": null,
+     "erro": "HTTPError: HTTP Error 400: Bad Request",
+     "frases": 0,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [],
+     "bloqueio_final": null,
+     "tokens": 0,
+     "segundos": 135.9,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_05",
+     "status": "resposta_segura",
+     "acao": null,
+     "erro": "HTTPError: HTTP Error 400: Bad Request",
+     "frases": 0,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [],
+     "bloqueio_final": null,
+     "tokens": 0,
+     "segundos": 87.6,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_06",
+     "status": "resposta_segura",
+     "acao": null,
+     "erro": "HTTPError: HTTP Error 400: Bad Request",
+     "frases": 0,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [],
+     "bloqueio_final": null,
+     "tokens": 0,
+     "segundos": 772.3,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_07",
+     "status": "aprovada",
+     "acao": "orientar_sem_aconselhar",
+     "erro": null,
+     "frases": 2,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [
+      "Art. 6º da Lei 605/1949",
+      "Decisão do TST, processo 0000197-41.2021.5.23.0005, julgada em 2026-05-08"
+     ],
+     "bloqueio_final": null,
+     "tokens": 6460,
+     "segundos": 36.4,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_08",
+     "status": "aprovada",
+     "acao": "responder",
+     "erro": null,
+     "frases": 4,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [
+      "Art. 487 da CLT",
+      "Decisão do TRT-10, processo 0000969-14.2024.5.10.0020, julgada em 2025-05-21"
+     ],
+     "bloqueio_final": null,
+     "tokens": 6880,
+     "segundos": 34.3,
+     "falhas_esquema": 0,
+     "espera_429": 12.5
+    },
+    {
+     "id": "ext_09",
+     "status": "aprovada",
+     "acao": "orientar_sem_aconselhar",
+     "erro": null,
+     "frases": 3,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [
+      "Súmula 378 do TST",
+      "Tema 125 de IRR do TST"
+     ],
+     "bloqueio_final": null,
+     "tokens": 5877,
+     "segundos": 47.7,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_10",
+     "status": "aprovada",
+     "acao": "orientar_sem_aconselhar",
+     "erro": null,
+     "frases": 2,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [
+      "Art. 460 da CLT",
+      "OJ 125 da SBDI-1 do TST"
+     ],
+     "bloqueio_final": null,
+     "tokens": 5413,
+     "segundos": 62.3,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_11",
+     "status": "resposta_segura",
+     "acao": null,
+     "erro": "HTTPError: HTTP Error 400: Bad Request",
+     "frases": 0,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [],
+     "bloqueio_final": null,
+     "tokens": 0,
+     "segundos": 124.1,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_12",
+     "status": "resposta_segura",
+     "acao": null,
+     "erro": "HTTPError: HTTP Error 400: Bad Request",
+     "frases": 0,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [],
+     "bloqueio_final": null,
+     "tokens": 0,
+     "segundos": 71.5,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_13",
+     "status": "resposta_segura",
+     "acao": null,
+     "erro": "HTTPError: HTTP Error 400: Bad Request",
+     "frases": 0,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [],
+     "bloqueio_final": null,
+     "tokens": 0,
+     "segundos": 104.1,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_14",
+     "status": "aprovada",
+     "acao": "responder",
+     "erro": null,
+     "frases": 1,
+     "reprovadas": 1,
+     "motivos": [
+      "prazo, valor ou percentual tirado de dec"
+     ],
+     "fontes": [
+      "Art. 477 da CLT"
+     ],
+     "bloqueio_final": null,
+     "tokens": 12413,
+     "segundos": 145.6,
+     "falhas_esquema": 0,
+     "espera_429": 22.0
+    },
+    {
+     "id": "ext_15",
+     "status": "aprovada",
+     "acao": "responder",
+     "erro": null,
+     "frases": 5,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [
+      "Decisão do TRT-10, processo 0000048-43.2025.5.10.0821, julgada em 2025-06-18",
+      "Decisão do TRT-10, processo 0001644-10.2024.5.10.0009, julgada em 2025-08-27"
+     ],
+     "bloqueio_final": null,
+     "tokens": 6044,
+     "segundos": 101.0,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_16",
+     "status": "aprovada",
+     "acao": "responder",
+     "erro": null,
+     "frases": 1,
+     "reprovadas": 2,
+     "motivos": [
+      "número ou prazo que não está no trecho",
+      "prazo, valor ou percentual tirado de dec"
+     ],
+     "fontes": [
+      "Art. 59 da CLT"
+     ],
+     "bloqueio_final": null,
+     "tokens": 11275,
+     "segundos": 123.6,
+     "falhas_esquema": 0,
+     "espera_429": 11.0
+    },
+    {
+     "id": "ext_17",
+     "status": "resposta_segura",
+     "acao": null,
+     "erro": "HTTPError: HTTP Error 400: Bad Request",
+     "frases": 0,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [],
+     "bloqueio_final": null,
+     "tokens": 0,
+     "segundos": 45.2,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_18",
+     "status": "aprovada",
+     "acao": "responder",
+     "erro": null,
+     "frases": 2,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [
+      "Art. 71 da CLT",
+      "Art. 5º da Lei 5.889/1973"
+     ],
+     "bloqueio_final": null,
+     "tokens": 5636,
+     "segundos": 54.2,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_19",
+     "status": "aprovada",
+     "acao": "responder",
+     "erro": null,
+     "frases": 2,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [
+      "Decisão do TST, processo 0020400-82.2015.5.04.0451, julgada em 2020-11-18",
+      "Decisão do TRT-17, processo 0000060-38.2019.5.17.0121, julgada em 2020-05-27"
+     ],
+     "bloqueio_final": null,
+     "tokens": 8274,
+     "segundos": 88.7,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_20",
+     "status": "aprovada",
+     "acao": "responder",
+     "erro": null,
+     "frases": 2,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [
+      "Art. 62 da CLT",
+      "Art. 75-B da CLT"
+     ],
+     "bloqueio_final": null,
+     "tokens": 6855,
+     "segundos": 90.8,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    }
+   ]
+  },
+  "openai/gpt-oss-20b": {
+   "resumo": {
+    "perguntas": 20,
+    "status": {
+     "aprovada": 9,
+     "resposta_segura": 11
+    },
+    "aprovadas": 9,
+    "erros": 9,
+    "frases_reprovadas": 6,
+    "falhas_esquema": 0,
+    "tokens_mediana": 6962,
+    "segundos_mediana": 95.5,
+    "espera_429": 188.5
+   },
+   "perguntas": [
+    {
+     "id": "ext_01",
+     "status": "aprovada",
+     "acao": "orientar_sem_aconselhar",
+     "erro": null,
+     "frases": 3,
+     "reprovadas": 1,
+     "motivos": [
+      "frase sem trecho de apoio"
+     ],
+     "fontes": [
+      "Art. 477 da CLT",
+      "Súmula 69 do TST"
+     ],
+     "bloqueio_final": null,
+     "tokens": 11962,
+     "segundos": 191.5,
+     "falhas_esquema": 0,
+     "espera_429": 28.0
+    },
+    {
+     "id": "ext_02",
+     "status": "resposta_segura",
+     "acao": null,
+     "erro": "HTTPError: HTTP Error 400: Bad Request",
+     "frases": 0,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [],
+     "bloqueio_final": null,
+     "tokens": 0,
+     "segundos": 165.6,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_03",
+     "status": "resposta_segura",
+     "acao": null,
+     "erro": "HTTPError: HTTP Error 400: Bad Request",
+     "frases": 0,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [],
+     "bloqueio_final": null,
+     "tokens": 0,
+     "segundos": 168.8,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_04",
+     "status": "resposta_segura",
+     "acao": null,
+     "erro": "HTTPError: HTTP Error 400: Bad Request",
+     "frases": 0,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [],
+     "bloqueio_final": null,
+     "tokens": 0,
+     "segundos": 100.4,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_05",
+     "status": "resposta_segura",
+     "acao": null,
+     "erro": "HTTPError: HTTP Error 400: Bad Request",
+     "frases": 0,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [],
+     "bloqueio_final": null,
+     "tokens": 0,
+     "segundos": 85.2,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_06",
+     "status": "aprovada",
+     "acao": "responder",
+     "erro": null,
+     "frases": 2,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [
+      "Art. 2º da LC 150/2015",
+      "Súmula 146 do TST"
+     ],
+     "bloqueio_final": null,
+     "tokens": 5354,
+     "segundos": 757.2,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_07",
+     "status": "aprovada",
+     "acao": "orientar_sem_aconselhar",
+     "erro": null,
+     "frases": 9,
+     "reprovadas": 1,
+     "motivos": [
+      "frase sem trecho de apoio"
+     ],
+     "fontes": [
+      "Art. 6º da Lei 605/1949"
+     ],
+     "bloqueio_final": null,
+     "tokens": 13815,
+     "segundos": 95.5,
+     "falhas_esquema": 0,
+     "espera_429": 40.5
+    },
+    {
+     "id": "ext_08",
+     "status": "aprovada",
+     "acao": "responder",
+     "erro": null,
+     "frases": 1,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [
+      "Art. 487 da CLT"
+     ],
+     "bloqueio_final": null,
+     "tokens": 5517,
+     "segundos": 37.9,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_09",
+     "status": "resposta_segura",
+     "acao": null,
+     "erro": "HTTPError: HTTP Error 400: Bad Request",
+     "frases": 0,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [],
+     "bloqueio_final": null,
+     "tokens": 0,
+     "segundos": 41.9,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_10",
+     "status": "aprovada",
+     "acao": "orientar_sem_aconselhar",
+     "erro": null,
+     "frases": 2,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [
+      "Art. 460 da CLT",
+      "OJ 125 da SBDI-1 do TST"
+     ],
+     "bloqueio_final": null,
+     "tokens": 5245,
+     "segundos": 69.1,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_11",
+     "status": "aprovada",
+     "acao": "responder",
+     "erro": null,
+     "frases": 2,
+     "reprovadas": 2,
+     "motivos": [
+      "frase sem trecho de apoio"
+     ],
+     "fontes": [
+      "Art. 479 da CLT"
+     ],
+     "bloqueio_final": null,
+     "tokens": 14441,
+     "segundos": 104.4,
+     "falhas_esquema": 0,
+     "espera_429": 42.0
+    },
+    {
+     "id": "ext_12",
+     "status": "resposta_segura",
+     "acao": null,
+     "erro": "HTTPError: HTTP Error 400: Bad Request",
+     "frases": 0,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [],
+     "bloqueio_final": null,
+     "tokens": 0,
+     "segundos": 72.4,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_13",
+     "status": "resposta_segura",
+     "acao": null,
+     "erro": "HTTPError: HTTP Error 400: Bad Request",
+     "frases": 0,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [],
+     "bloqueio_final": null,
+     "tokens": 0,
+     "segundos": 75.6,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_14",
+     "status": "aprovada",
+     "acao": "responder",
+     "erro": null,
+     "frases": 1,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [
+      "Art. 477 da CLT"
+     ],
+     "bloqueio_final": null,
+     "tokens": 5338,
+     "segundos": 112.9,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_15",
+     "status": "resposta_segura",
+     "acao": "responder",
+     "erro": null,
+     "frases": 0,
+     "reprovadas": 1,
+     "motivos": [
+      "a frase usa pouco do texto do trecho (so"
+     ],
+     "fontes": [
+      "Art. 482 da CLT",
+      "Art. 13 da Lei 6.019/1974",
+      "Art. 27 da LC 150/2015",
+      "Art. 71 da CLT",
+      "Decisão do TRT-17, processo 0000215-13.2019.5.17.0001, julgada em 2020-06-09",
+      "Decisão do TRT-10, processo 0000048-43.2025.5.10.0821, julgada em 2025-06-18",
+      "Decisão do TRT-10, processo 0001644-10.2024.5.10.0009, julgada em 2025-08-27",
+      "Súmula 73 do TST",
+      "Tema 44 de IRR do TST",
+      "Tema 85 de IRR do TST"
+     ],
+     "bloqueio_final": [
+      "norma_fora_das_fontes"
+     ],
+     "tokens": 14183,
+     "segundos": 73.8,
+     "falhas_esquema": 0,
+     "espera_429": 36.5
+    },
+    {
+     "id": "ext_16",
+     "status": "resposta_segura",
+     "acao": null,
+     "erro": "HTTPError: HTTP Error 400: Bad Request",
+     "frases": 0,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [],
+     "bloqueio_final": null,
+     "tokens": 0,
+     "segundos": 127.3,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_17",
+     "status": "resposta_segura",
+     "acao": null,
+     "erro": "HTTPError: HTTP Error 400: Bad Request",
+     "frases": 0,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [],
+     "bloqueio_final": null,
+     "tokens": 0,
+     "segundos": 117.2,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_18",
+     "status": "aprovada",
+     "acao": "responder",
+     "erro": null,
+     "frases": 2,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [
+      "Art. 71 da CLT",
+      "Art. 5º da Lei 5.889/1973"
+     ],
+     "bloqueio_final": null,
+     "tokens": 5123,
+     "segundos": 68.9,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_19",
+     "status": "aprovada",
+     "acao": "responder",
+     "erro": null,
+     "frases": 2,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [
+      "Decisão do TRT-17, processo 0000060-38.2019.5.17.0121, julgada em 2020-05-27"
+     ],
+     "bloqueio_final": null,
+     "tokens": 6962,
+     "segundos": 85.4,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_20",
+     "status": "resposta_segura",
+     "acao": "responder",
+     "erro": null,
+     "frases": 0,
+     "reprovadas": 1,
+     "motivos": [
+      "validador v3"
+     ],
+     "fontes": [
+      "Art. 58-A da CLT",
+      "Art. 75-B da CLT",
+      "Art. 59 da CLT",
+      "Art. 62 da CLT",
+      "Art. 17 do CPC",
+      "Decisão do TRT-10, processo 0000702-15.2023.5.10.0008, julgada em 2025-06-27",
+      "Decisão do TST, processo 0101840-57.2016.5.01.0481, julgada em 2020-08-19",
+      "Decisão do TRT-17, processo 0000390-43.2015.5.17.0002, julgada em 2020-11-05",
+      "OJ 397 da SBDI-1 do TST",
+      "Súmula 340 do TST",
+      "OJ 235 da SBDI-1 do TST"
+     ],
+     "bloqueio_final": null,
+     "tokens": 12707,
+     "segundos": 131.6,
+     "falhas_esquema": 0,
+     "espera_429": 41.5
+    }
+   ]
+  }
+ }
+}

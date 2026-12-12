@@ -30,6 +30,7 @@ ENV HF_HUB_OFFLINE=1 \
     LEXIA_LLM_URL=http://host.docker.internal:11434
 
 COPY src/ src/
+COPY prompts/agentes/ prompts/agentes/
 COPY scripts/servir_lexia.py scripts/mcp_datajud.py scripts/
 
 RUN useradd --create-home --uid 1000 lexia && mkdir -p logs && chown lexia logs

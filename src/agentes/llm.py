@@ -74,6 +74,7 @@ class LLMEstruturada:
             uso['tentativas'] += 1
             uso['prompt_tokens'] += (info or {}).get('prompt_tokens') or 0
             uso['tokens_saida'] += (info or {}).get('tokens_saida') or 0
+            uso['espera_429'] = round(uso['espera_429'] + ((info or {}).get('espera_429') or 0), 1)
             uso['segundos'] = round(uso['segundos'] + ((info or {}).get('segundos') or 0), 1)
             try:
                 return _ler(texto, formato)
@@ -84,7 +85,7 @@ class LLMEstruturada:
 
     def gerar(self, sistema: str, usuario: str, formato: type[M]) -> M:
         uso = dict(modelo=self.principal.modelo, tentativas=0, falhas_esquema=0, prompt_tokens=0, tokens_saida=0,
-                   segundos=0.0)
+                   espera_429=0.0, segundos=0.0)
         self.uso = uso
         try:
             resultado = self._tentar(self.principal, sistema, usuario, formato, uso)
@@ -94,6 +95,8 @@ class LLMEstruturada:
             if self.fallback is None:
                 raise
             uso['erro_principal'] = f'{type(ex).__name__}: {str(ex)[:200]}'
+            if getattr(ex, 'code', None) == 429:
+                uso['transbordo'] = True   # principal no limite por minuto: a pergunta foi ao modelo de reserva
             uso['modelo'] = self.fallback.modelo
             resultado = self._tentar(self.fallback, sistema, usuario, formato, uso)
             self.modelo = self.fallback.modelo

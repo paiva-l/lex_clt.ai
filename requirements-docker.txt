@@ -12,3 +12,7 @@ pgvector==0.5.1
 mcp==2.3.0
 anyio==4.16.0
 tiktoken==0.14.0
+# Fila da leitura de documentos (src/documentos/fila.py): a API só põe no Redis; quem lê é o worker
+# (Dockerfile.worker, requirements-worker.txt).
+redis==8.2.0
+rq==3.1.0

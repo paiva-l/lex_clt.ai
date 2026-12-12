@@ -5,7 +5,7 @@ import unittest
 
 from fastapi.testclient import TestClient
 
-from src.integracao.api import LimitePorHora, criar_app
+from src.integracao.api import TOKENS_SEM_FINAL, LimitePorHora, OrcamentoTokens, criar_app
 
 
 class ServicoFalso:
@@ -32,7 +32,8 @@ class TestApi(unittest.TestCase):
         self.assertIn('Lexo.AI', pagina)
         self.assertIn('/api/consultar_processo', pagina)
         self.assertIn('LexIA', c.get('/classico').text)
-        self.assertEqual(c.get('/saude').json(), dict(ok=True, versao='v3.6', consulta_processual=False))
+        self.assertEqual(c.get('/saude').json(), dict(ok=True, versao='v3.6', consulta_processual=False,
+                                                     documentos=False))
 
     def test_eventos_sse(self):
         r = TestClient(criar_app(ServicoFalso())).post('/api/perguntar', json=dict(pergunta='Tenho direito a férias?'))
@@ -69,6 +70,57 @@ class TestApi(unittest.TestCase):
         t.join(10)
         self.assertEqual(primeira['r'].status_code, 200)
         self.assertEqual(c.post('/api/perguntar', json=dict(pergunta='Pergunta 3')).status_code, 200)
+
+
+class ServicoComTokens:
+    versao = 'agentes-v1'
+
+    def __init__(self, tokens=6000, falha=False):
+        self.tokens, self.falha = tokens, falha
+
+    def responder(self, pergunta):
+        yield dict(tipo='etapa', etapa='busca', mensagem='Buscando…')
+        if self.falha:
+            raise RuntimeError('provedor fora do ar')
+        yield dict(tipo='final', texto='Olá', status='aprovada', fontes=[], versao='agentes-v1', segundos=1.0,
+                   tokens=self.tokens)
+
+
+class TestOrcamentoTokens(unittest.TestCase):
+    PERGUNTA = dict(pergunta='Tenho direito a férias?')
+
+    def test_desconta_o_gasto_e_recusa_quando_acaba(self):
+        registros = []
+        from src.integracao.abuso import RegistroAbuso
+        c = TestClient(criar_app(ServicoComTokens(6000), tokens_por_hora=15000,
+                                 abuso=RegistroAbuso(registros.append, aviso=lambda m: None)))
+        codigos = [c.post('/api/perguntar', json=self.PERGUNTA).status_code for _ in range(4)]
+        self.assertEqual(codigos, [200, 200, 200, 429])              # 6.000 + 6.000 + 6.000: a 3ª começa com 12.000
+        r = c.post('/api/perguntar', json=self.PERGUNTA)
+        self.assertIn('limite de uso desta hora', r.json()['detail'])
+        self.assertEqual(registros[-1]['evento'], 'limite_tokens')
+
+    def test_tokens_nao_vao_para_a_pagina(self):
+        r = TestClient(criar_app(ServicoComTokens(), tokens_por_hora=15000)).post('/api/perguntar', json=self.PERGUNTA)
+        self.assertNotIn('tokens', eventos(r)[-1])
+
+    def test_desligado_com_zero(self):
+        c = TestClient(criar_app(ServicoComTokens(10 ** 6), tokens_por_hora=0))
+        self.assertEqual({c.post('/api/perguntar', json=self.PERGUNTA).status_code for _ in range(3)}, {200})
+
+    def test_sem_evento_final_desconta_a_estimativa(self):
+        c = TestClient(criar_app(ServicoComTokens(falha=True), tokens_por_hora=TOKENS_SEM_FINAL + 1))
+        self.assertEqual(eventos(c.post('/api/perguntar', json=self.PERGUNTA))[-1]['tipo'], 'erro')
+        self.assertEqual(c.post('/api/perguntar', json=self.PERGUNTA).status_code, 200)   # 6.000 < 6.001
+        self.assertEqual(c.post('/api/perguntar', json=self.PERGUNTA).status_code, 429)   # 12.000
+
+    def test_janela_desliza_e_separa_por_ip(self):
+        agora = [0.0]
+        o = OrcamentoTokens(1000, relogio=lambda: agora[0])
+        o.gastar('ip', 1000)
+        self.assertEqual((o.disponivel('ip'), o.disponivel('outro')), (False, True))
+        agora[0] = 3600.0
+        self.assertTrue(o.disponivel('ip'))
 
 
 if __name__ == '__main__':

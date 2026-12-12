@@ -32,6 +32,7 @@
     <li>Não pedimos cadastro, nome nem e-mail.</li>
     <li>Não guardamos o texto das suas perguntas nem das respostas.</li>
     <li>Não guardamos o seu endereço IP.</li>
+    <li>Não guardamos o documento que você envia (PDF ou foto), nem o texto dele.</li>
     <li>Mesmo assim, <strong>não escreva dados pessoais</strong> na pergunta. Para entender a regra, não é preciso dizer quem você é.</li>
   </ul>
 
@@ -44,11 +45,23 @@
      com um modelo de linguagem. Quando o modelo roda num provedor externo, ele recebe só essa versão com as
      marcas. A resposta também passa pela mesma troca antes de aparecer na tela.</p>
 
+  <h2>O que acontece com o documento que você envia</h2>
+  <p>O arquivo (PDF ou foto, até 10 MB) é lido no próprio servidor da Lexo.AI, sem passar por nenhum provedor
+     externo: o texto é tirado do PDF ou reconhecido na foto, e regras fixas procuram o tipo do documento, o resultado
+     e os pedidos. Nenhum modelo de linguagem lê o documento. O arquivo fica só na memória do servidor, nunca em
+     disco: espera a vez na fila por até 10 minutos e é apagado quando a leitura começa. O resultado, já com os
+     trechos mascarados, fica 5 minutos na memória para a página buscá-lo e depois é apagado.</p>
+  <p>Os trechos do documento mostrados na tela passam pela mesma troca de dados pessoais da pergunta e também
+     escondem os nomes que aparecem depois de "Reclamante:", "Reclamado:", "Relator:" e rótulos parecidos. Um nome
+     solto no meio do texto, sem rótulo, pode não ser reconhecido.</p>
+  <p>Se você pedir a explicação da lei sobre os pedidos, vai para o modelo de linguagem só uma pergunta geral
+     (por exemplo, "O que a legislação trabalhista diz sobre horas extras?"), sem nada do seu caso.</p>
+
   <h2>O que guardamos, e por quanto tempo</h2>
   <table>
     <tr><th>Registro</th><th>O que tem</th><th>O que não tem</th></tr>
     <tr><td>Registro técnico das perguntas</td>
-        <td>Data, um código da pergunta (hash, do qual não dá para recuperar o texto), as fontes usadas, o modelo, o tempo e o resultado das conferências</td>
+        <td>Data, um código da pergunta (hash, do qual não dá para recuperar o texto), as fontes usadas, o modelo, o tempo, os tokens gastos, o resultado das conferências e, quando houver, o tipo de caso sensível (por exemplo, "risco imediato" ou "acidente"), sem o texto</td>
         <td>Texto da pergunta e da resposta, IP</td></tr>
     <tr><td>Registro da consulta processual</td>
         <td>Data, tribunal, o resultado da consulta e o número do processo só como código (hash)</td>
@@ -57,12 +70,23 @@
         <td>Data, hora cheia, o tipo de evento (por exemplo, limite de perguntas atingido ou tentativa de mudar as
             instruções do sistema) e um código da origem que muda todo dia</td>
         <td>Texto da pergunta, IP</td></tr>
+    <tr><td>Registro da leitura de documentos</td>
+        <td>Data, se deu para ler, o tipo de documento, o número de páginas e de frases e o motivo de uma foto
+            recusada (por exemplo, desfocada)</td>
+        <td>O arquivo, o texto do documento, IP</td></tr>
+    <tr><td>Avaliação das respostas ("Esta resposta ajudou?")</td>
+        <td>Data, o voto (sim ou não), o motivo escolhido na lista (por exemplo, "ficou incompleta"), a versão, o
+            resultado das conferências, os nomes das fontes e o código da pergunta (hash). Também vai por e-mail para
+            a pessoa que mantém a Lexo.AI</td>
+        <td>Texto da pergunta e da resposta, IP</td></tr>
   </table>
+  <p>A avaliação é opcional: o balão some se você fechar no ×. Os e-mails das avaliações ficam na caixa de entrada
+     de quem mantém a Lexo.AI (um serviço de e-mail do Google) e não são apagados pelo prazo de 90 dias abaixo.</p>
   <p>As linhas desses registros são apagadas automaticamente depois de <strong>90 dias</strong>. Eles servem para
      medir a qualidade das respostas e proteger o serviço contra uso abusivo (LGPD, art. 7º, IX: legítimo interesse).</p>
 
   <h2>Endereço IP</h2>
-  <p>O IP fica só na memória do servidor, por até 1 hora, para limitar quantas perguntas cada pessoa faz por hora.
+  <p>O IP fica só na memória do servidor, por até 1 hora, para limitar quantas perguntas cada pessoa faz por hora e quanto do modelo de linguagem ela usa.
      Ele não é gravado. No registro de abuso, ele vira um código tirado de um segredo sorteado a cada dia e que nunca é
      gravado: no mesmo dia dá para ver se vários eventos vêm da mesma origem, mas não dá para voltar ao IP nem
      acompanhar alguém de um dia para o outro.</p>

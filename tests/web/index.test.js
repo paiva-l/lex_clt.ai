@@ -1,7 +1,7 @@
 // Testes da página principal (src/integracao/web/index.html): leitura da resposta em streaming, aviso fixo e as regras
-// da consulta processual. O servidor é simulado; o JavaScript testado é o da própria página.
+// da consulta processual e o envio de documento. O servidor é simulado; o JavaScript testado é o da própria página.
 import { describe, expect, it } from 'vitest';
-import { abrirPagina, corpoEmPedacos, enviar, esperar, respostaJson, sse } from './pagina.js';
+import { abrirPagina, corpoEmPedacos, enviar, enviarArquivo, esperar, respostaJson, sse } from './pagina.js';
 
 const PERGUNTA = 'Qual o prazo para pagar a rescisão?';
 const CNJ = '0000123-45.2023.5.10.0001';
@@ -128,5 +128,162 @@ describe('consulta processual: só com o número CNJ completo', () => {
     const { window, chamadas } = await aberta();
     enviar(window, `Quero ver o processo ${CNJ}`);
     await esperar(() => chamadas.includes('/api/consultar_processo'));
+  });
+});
+
+describe('documento enviado (PDF ou foto)', () => {
+  const LIDO = {
+    status: 'ok', mensagem: null, segundos: 1.2, avisos: ['A foto estava torta; endireitei antes de ler.'],
+    documento: { modalidade: 'imagem', origem: 'ocr', paginas: 1, qualidade: 0.99, tipo: 'sentenca', nome_tipo: 'sentença' },
+    frases: [{ texto: 'Sobre horas extras, o pedido não foi reconhecido nesta sentença.', fonte: 'seu documento — dispositivo',
+               trecho: 'Julgo improcedente o pedido de horas extras. JUIZ DO TRABALHO: [NOME] <b>x</b>' }],
+    perguntas: ['O que a legislação trabalhista diz sobre horas extras?',
+                'O que a legislação trabalhista diz sobre adicional noturno?'],
+  };
+
+  // A API põe na fila (202 com a tarefa) e a página acompanha em /api/documento/{tarefa}.
+  const naFila = () => respostaJson({ tarefa: 't1', status: 'na_fila' }, 202);
+
+  async function aberta(rotas, saude = { versao: 'teste', consulta_processual: true, documentos: true }) {
+    const p = abrirPagina('index.html', { '/saude': () => respostaJson(saude), ...rotas });
+    await esperar(() => p.document.getElementById('versao').textContent.includes('teste'));
+    return p;
+  }
+
+  it('manda o arquivo no corpo e mostra cada frase com o trecho, sem interpretar HTML', async () => {
+    let enviado;
+    const { window, document } = await aberta({ '/api/documento': opcoes => { enviado = opcoes; return naFila(); },
+                                                '/api/documento/t1': () => respostaJson(LIDO) });
+    const arquivo = enviarArquivo(window, 'foto.jpg', 'image/jpeg');
+    await esperar(() => document.querySelector('.doc-frases li'));
+    expect(enviado.body).toBe(arquivo);
+    expect(enviado.headers['Content-Type']).toBe('image/jpeg');
+    const li = document.querySelector('.doc-frases li');
+    expect(li.textContent).toContain('o pedido não foi reconhecido');
+    expect(li.querySelector('blockquote').textContent).toContain('[NOME] <b>x</b>');
+    expect(li.querySelector('blockquote b')).toBeNull();
+    expect(document.body.textContent).toContain('A foto estava torta');
+  });
+
+  it('oferece um botão por pedido, e o botão faz a pergunta geral', async () => {
+    let perguntado;
+    const { window, document } = await aberta({
+      '/api/documento': naFila, '/api/documento/t1': () => respostaJson(LIDO),
+      '/api/perguntar': opcoes => { perguntado = JSON.parse(opcoes.body).pergunta;
+                                    return { ok: true, status: 200, body: corpoEmPedacos([sse({ tipo: 'final', texto: 'ok', fontes: [], segundos: 1 })]) }; },
+    });
+    enviarArquivo(window, 'sentenca.pdf', 'application/pdf');
+    const botoes = await esperar(() => { const b = document.querySelectorAll('.opcoes .chip'); return b.length === 2 && b; });
+    expect([...botoes].map(b => b.textContent)).toEqual(['Horas extras', 'Adicional noturno']);
+    botoes[0].click();
+    await esperar(() => perguntado);
+    expect(perguntado).toBe('O que a legislação trabalhista diz sobre horas extras?');
+  });
+
+  it('foto ruim mostra o motivo e não oferece botões', async () => {
+    const ruim = { ...LIDO, status: 'nova_foto', mensagem: 'Não consegui ler bem o documento: a foto está desfocada.',
+                   frases: [], perguntas: [] };
+    const { window, document } = await aberta({ '/api/documento': naFila, '/api/documento/t1': () => respostaJson(ruim) });
+    enviarArquivo(window, 'foto.jpg', 'image/jpeg');
+    await esperar(() => document.body.textContent.includes('a foto está desfocada'));
+    expect(document.querySelector('.opcoes .chip')).toBeNull();
+  });
+
+  it('espera na fila e enquanto lê, e mostra o resultado quando sai', async () => {
+    const estados = [{ status: 'na_fila', posicao: 2 }, { status: 'lendo' }, LIDO];
+    const vistos = [];
+    const { window, document } = await aberta({
+      '/api/documento': naFila,
+      '/api/documento/t1': () => respostaJson(estados.shift()),
+    });
+    enviarArquivo(window, 'foto.jpg', 'image/jpeg');
+    const etapa = () => document.querySelector('.msg.bot .etapa')?.textContent ?? '';
+    await esperar(() => { vistos.push(etapa()); return document.querySelector('.doc-frases li'); }, 5000);
+    expect(vistos.some(t => t.includes('Na fila (2º)'))).toBe(true);
+    expect(vistos.some(t => t.startsWith('Lendo o documento'))).toBe(true);
+  });
+
+  it('arquivo recusado pelo worker (página grande demais) aparece como erro', async () => {
+    const recusado = { status: 'recusado', codigo: 413, mensagem: 'A página 1 do PDF é grande demais (mais de 60 cm).' };
+    const { window, document } = await aberta({ '/api/documento': naFila, '/api/documento/t1': () => respostaJson(recusado) });
+    enviarArquivo(window, 'enorme.pdf', 'application/pdf');
+    await esperar(() => document.querySelector('.caixa.erro'));
+    expect(document.querySelector('.caixa.erro').textContent).toContain('grande demais');
+    expect(document.querySelector('.opcoes .chip')).toBeNull();
+  });
+
+  it('recusa do servidor (formato) aparece como erro', async () => {
+    const { window, document } = await aberta({
+      '/api/documento': () => respostaJson({ detail: 'Envie um PDF ou uma foto (JPG, PNG, WEBP ou TIFF).' }, 415),
+    });
+    enviarArquivo(window, 'planilha.xlsx', 'application/vnd.ms-excel');
+    await esperar(() => document.querySelector('.caixa.erro'));
+    expect(document.querySelector('.caixa.erro').textContent).toContain('Envie um PDF ou uma foto');
+  });
+
+  it('com a leitura desligada no servidor, avisa e não envia', async () => {
+    const { window, document, chamadas } = await aberta({}, { versao: 'teste', consulta_processual: true, documentos: false });
+    enviarArquivo(window, 'sentenca.pdf', 'application/pdf');
+    await esperar(() => ultimaMensagem(document).includes('não está disponível'));
+    expect(chamadas).not.toContain('/api/documento');
+  });
+
+  it('arquivo acima de 10 MB não é enviado', async () => {
+    const { window, document, chamadas } = await aberta({});
+    enviarArquivo(window, 'grande.pdf', 'application/pdf', new Uint8Array(10 * 1024 * 1024 + 1));
+    await esperar(() => ultimaMensagem(document).includes('10 MB'));
+    expect(chamadas).not.toContain('/api/documento');
+  });
+});
+
+describe('balão de avaliação da resposta', () => {
+  const FINAL = { tipo: 'final', texto: 'Até dez dias [Fonte 1].', status: 'aprovada', segundos: 3, fontes: [] };
+
+  function abrirComAvaliacao(final) {
+    const votos = [];
+    const p = abrirPagina('index.html', {
+      '/api/perguntar': () => ({ ok: true, status: 200, body: corpoEmPedacos([sse(final)]) }),
+      '/api/avaliacao': opcoes => { votos.push(JSON.parse(opcoes.body)); return respostaJson({ ok: true }); },
+    });
+    enviar(p.window, PERGUNTA);
+    return { ...p, votos };
+  }
+  const botoes = doc => [...doc.querySelectorAll('.avaliacao .voto')];
+  const clicar = (doc, texto) => botoes(doc).find(b => b.textContent.includes(texto)).click();
+
+  it('aparece depois da resposta, manda o voto e some', async () => {
+    const { document, votos } = abrirComAvaliacao({ ...FINAL, avaliacao: 'c1' });
+    await esperar(() => document.querySelector('.avaliacao.visivel'));
+    expect(document.querySelector('.avaliacao p').textContent).toBe('Esta resposta ajudou?');
+    clicar(document, 'Sim');
+    await esperar(() => votos.length === 1);
+    expect(votos[0]).toEqual({ resposta: 'c1', voto: 'sim', motivo: null });
+    expect(document.querySelector('.avaliacao p').textContent).toBe('Obrigado pela avaliação!');
+    await esperar(() => !document.querySelector('.avaliacao'), 3000);
+  });
+
+  it('no "não", pergunta o motivo da lista fechada', async () => {
+    const { document, votos } = abrirComAvaliacao({ ...FINAL, avaliacao: 'c2' });
+    await esperar(() => document.querySelector('.avaliacao'));
+    clicar(document, 'Não');
+    expect(botoes(document).map(b => b.textContent)).toEqual(
+      ['Ficou confusa', 'Ficou incompleta', 'Parece errada', 'Não respondeu', 'Pular']);
+    clicar(document, 'Parece errada');
+    await esperar(() => votos.length === 1);
+    expect(votos[0]).toEqual({ resposta: 'c2', voto: 'nao', motivo: 'errada' });
+  });
+
+  it('fechar no × some sem mandar voto', async () => {
+    const { document, votos } = abrirComAvaliacao({ ...FINAL, avaliacao: 'c3' });
+    await esperar(() => document.querySelector('.avaliacao'));
+    document.querySelector('.avaliacao .fechar').click();
+    await esperar(() => !document.querySelector('.avaliacao'), 1000);
+    expect(votos).toEqual([]);
+  });
+
+  it('sem código no evento final (resposta de risco imediato), não aparece', async () => {
+    const { document } = abrirComAvaliacao(FINAL);
+    await esperar(() => bolha(document)?.querySelector('.etapa')?.textContent.startsWith('Resposta concluída'));
+    expect(document.querySelector('.avaliacao')).toBeNull();
   });
 });

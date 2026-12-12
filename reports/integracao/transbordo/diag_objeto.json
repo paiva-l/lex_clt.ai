@@ -1,0 +1,61 @@
+{
+ "conjunto": "externo_01",
+ "motor": "agentes",
+ "modelos": [
+  "openai/gpt-oss-120b"
+ ],
+ "resultados": {
+  "openai/gpt-oss-120b": {
+   "resumo": {
+    "perguntas": 2,
+    "status": {
+     "aprovada": 2
+    },
+    "aprovadas": 2,
+    "erros": 0,
+    "frases_reprovadas": 0,
+    "falhas_esquema": 0,
+    "tokens_mediana": 6440,
+    "segundos_mediana": 28.5,
+    "espera_429": 0
+   },
+   "perguntas": [
+    {
+     "id": "ext_02",
+     "status": "aprovada",
+     "acao": "responder",
+     "erro": null,
+     "frases": 2,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [
+      "Art. 477 da CLT"
+     ],
+     "bloqueio_final": null,
+     "tokens": 6039,
+     "segundos": 23.8,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    },
+    {
+     "id": "ext_05",
+     "status": "aprovada",
+     "acao": "responder",
+     "erro": null,
+     "frases": 2,
+     "reprovadas": 0,
+     "motivos": [],
+     "fontes": [
+      "Art. 18 da Lei 8.036/1990",
+      "Tema 70 de IRR do TST"
+     ],
+     "bloqueio_final": null,
+     "tokens": 6842,
+     "segundos": 33.2,
+     "falhas_esquema": 0,
+     "espera_429": 0
+    }
+   ]
+  }
+ }
+}

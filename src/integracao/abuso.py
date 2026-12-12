@@ -6,8 +6,9 @@ dá o mesmo código, e dá para ver se os eventos vêm de uma pessoa só; de um 
 para voltar ao IP nem seguir a pessoa.
 
 Eventos:
-  recusas (a API não respondeu): limite_hora (429), ocupado (503), pedido_grande (413), sem_tamanho (411),
-    tamanho_invalido (400: pergunta com menos de 3 ou mais de `max_caracteres` caracteres)
+  recusas (a API não respondeu): limite_hora (429), limite_tokens (429, orçamento de tokens da hora), ocupado (503), pedido_grande (413), sem_tamanho (411),
+    tamanho_invalido (400: pergunta com menos de 3 ou mais de `max_caracteres` caracteres, ou arquivo vazio),
+    formato_invalido (415: arquivo enviado em /api/documento que não é PDF nem foto)
   sinais (a API respondeu): instrucao_suspeita (tentativa de mudar as instruções do modelo) e dados_pessoais (a
     pergunta tinha CPF, RG, telefone etc., que foram mascarados)
 
@@ -23,7 +24,8 @@ import threading
 from collections import Counter
 from datetime import datetime
 
-RECUSAS = {'limite_hora', 'ocupado', 'pedido_grande', 'sem_tamanho', 'tamanho_invalido'}
+RECUSAS = {'limite_hora', 'limite_tokens', 'ocupado', 'pedido_grande', 'sem_tamanho', 'tamanho_invalido', 'formato_invalido',
+           'chave_invalida'}
 SINAIS = {'instrucao_suspeita', 'dados_pessoais'}
 
 

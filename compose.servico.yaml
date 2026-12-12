@@ -1,7 +1,11 @@
 # Serviço web do LexIA em container, junto com o pgvector do compose.pgvector.yaml (mesmo projeto, mesmo volume do
 # banco). Ver docs/servico_docker.md.
 #
-#   docker compose --env-file .env.pgvector.local -f compose.pgvector.yaml -f compose.servico.yaml up -d --build
+#   docker compose --env-file .env.pgvector.local -f compose.pgvector.yaml -f compose.servico.yaml \
+#     -f compose.worker.yaml up -d --build
+#
+# A leitura de documentos vai para a fila e o worker do compose.worker.yaml (sem ele, as perguntas funcionam e o envio
+# de documento responde que a leitura está parada).
 #
 # Com o Ollama também em container (servidor Linux com GPU NVIDIA), acrescente --profile ollama e, no
 # .env.servico.local, LEXIA_LLM_URL=http://ollama:11434.
@@ -19,6 +23,7 @@ services:
         required: false
     environment:
       LEXIA_DATABASE_URL: postgresql://${POSTGRES_USER:-lex_clt}:${POSTGRES_PASSWORD:?Configure a senha em .env.pgvector.local}@postgres:5432/${POSTGRES_DB:-lex_clt}
+      LEXIA_REDIS_URL: redis://redis:6379/0
     # O LLM padrão é o Ollama do próprio computador (LEXIA_LLM_URL no Dockerfile); o .env.servico.local pode trocar.
     extra_hosts:
       - "host.docker.internal:host-gateway"

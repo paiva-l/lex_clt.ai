@@ -1,0 +1,45 @@
+# Fila e worker da leitura de documentos (docs/leitura_documentos.md).
+#
+# Produção (junto com o serviço):
+#   docker compose --env-file .env.pgvector.local -f compose.pgvector.yaml -f compose.servico.yaml \
+#     -f compose.worker.yaml up -d --build
+# Desenvolvimento (serviço no Windows, fila e worker no Docker; no .env.servico.local,
+# LEXIA_REDIS_URL=redis://127.0.0.1:16379/0):
+#   docker compose -f compose.worker.yaml up -d --build
+#
+# O Redis não grava em disco (--save "" --appendonly no): o arquivo enviado só existe na memória dele, por no máximo
+# 10 minutos (fila.TTL_ARQUIVO), e sai de lá quando a leitura começa. A porta só abre no próprio computador.
+
+services:
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "512mb",
+              "--maxmemory-policy", "noeviction"]
+    ports:
+      - "127.0.0.1:${LEXIA_REDIS_PORTA:-16379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    image: lexia-worker:v1
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      LEXIA_REDIS_URL: redis://redis:6379/0
+      LEXIA_OCR_THREADS: ${LEXIA_OCR_THREADS:-2}   # perto da cota de CPU abaixo (ver src/documentos/ocr.py)
+      LEXIA_RETENCAO_DIAS: ${LEXIA_RETENCAO_DIAS:-90}
+    # Teto do contêiner: o processo filho que estourar a memória é morto e o worker segue. A CPU fica limitada para a
+    # leitura não tirar das perguntas (a busca do serviço também roda na CPU).
+    mem_limit: ${LEXIA_WORKER_MEMORIA:-2g}
+    cpus: ${LEXIA_WORKER_CPUS:-1.5}
+    volumes:
+      - ./logs:/app/logs

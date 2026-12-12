@@ -100,18 +100,90 @@ Criado em 2026-12-01 para o caso do art. 73 da CLT (ver `docs/estado_integracao.
 
 ## Privacidade (LGPD)
 
-- **Registro técnico:** cada pergunta grava uma linha em `logs/lexia_registro.jsonl`, fora do Git. A linha tem versão, data, hash da pergunta, ação, status, modelos, códigos dos bloqueios, unidades das fontes e tempo. **O texto da pergunta e o da resposta não são gravados.**
+- **Registro técnico:** cada pergunta grava uma linha em `logs/lexia_registro.jsonl`, fora do Git. A linha tem versão, data, hash da pergunta, ação, status, modelos, códigos dos bloqueios, unidades das fontes, tempo e tokens gastos. **O texto da pergunta e o da resposta não são gravados.**
 - **Endereço IP:** fica só na memória, para o limite por hora, e não é gravado.
 - **Aviso na página:** pede para não escrever dados pessoais.
 - **Página de privacidade:** `GET /privacidade` (`src/integracao/web/privacidade.html`), ligada ao "Ajuda e privacidade" da página. O responsável aparece como "a pessoa que mantém a Lexo.AI", com o e-mail de contato para pedidos de privacidade.
 - **Máscara de dados pessoais** (entrada e saída, `guardrails.mascarar`): CPF, CNPJ, PIS, RG, CTPS, CEP, endereço com número, e-mail, telefone e número de processo. RG, PIS e CTPS sem formato fixo só são mascarados com o nome do documento antes do número; endereço, só com vírgula ou "nº" antes do número. **Nomes de pessoas não são mascarados.**
-- **Prazo de guarda:** as linhas dos três registros (técnico, consulta processual e abuso) com mais de `LEXIA_RETENCAO_DIAS` dias (padrão 90) são apagadas quando o serviço sobe e na primeira gravação de cada dia (`src/integracao/retencao.py`).
+- **Documentos enviados** (`POST /api/documento`, [leitura_documentos.md](leitura_documentos.md)): lidos pelo worker (`compose.worker.yaml`), sem disco e sem LLM; o arquivo espera até 10 min na memória do Redis e o resultado fica 5 min; o registro `logs/documentos.jsonl` só tem contagens. Os trechos mostrados vão mascarados, inclusive os nomes depois de "RECLAMANTE:" e rótulos parecidos.
+- **Avaliação das respostas** (2026-12-11, `src/integracao/avaliacao.py`): depois de cada resposta, a página mostra um balão "Esta resposta ajudou?", que some depois do voto ou do ×.
+  - **Código:** o evento final leva um código de uso único (`avaliacao`, válido por 1 hora), e `POST /api/avaliacao` só aceita o voto com ele, uma vez. Não dá para mandar votos inventados nem repetidos. Há também um limite de 60 avaliações por hora por IP.
+  - **Registro:** `logs/avaliacoes.jsonl` (`LEXIA_REGISTRO_AVALIACOES`) guarda o voto, o motivo de uma lista fechada (confusa, incompleta, errada, não respondeu), a versão, o status, os rótulos das fontes e o hash da pergunta, o mesmo do registro técnico, para o revisor achar a linha. Sem texto e sem IP.
+  - **E-mail:** cada avaliação vai por SMTP para `LEXIA_AVALIACAO_EMAIL` (padrão: o contato da página de privacidade), numa thread, até `LEXIA_AVALIACAO_MAX_DIA` por dia (200). Sem `LEXIA_SMTP_USUARIO` e `LEXIA_SMTP_SENHA`, a avaliação fica só no registro, e a linha de partida do serviço diz isso. O e-mail não está sujeito à poda de 90 dias.
+  - **Risco imediato:** depois de uma resposta de risco imediato (CVV, 190), o balão não aparece.
+- **Prazo de guarda:** as linhas dos registros (técnico, consulta processual, documentos e abuso) com mais de `LEXIA_RETENCAO_DIAS` dias (padrão 90) são apagadas quando o serviço sobe e na primeira gravação de cada dia (`src/integracao/retencao.py`).
+
+## API dos escritórios (piloto)
+
+`POST /v1/perguntar` (2026-12-11) responde em JSON, com as fontes detalhadas e o público (`advogado` ou `leigo`) escolhido no pedido. O acesso é por chave de cada escritório, com cotas próprias de perguntas e tokens por hora. Só funciona com o motor de agentes e com o arquivo de chaves (`scripts/chaves_api.py`). Detalhes em [api_advogados.md](api_advogados.md).
+
+## Transbordo para um segundo modelo
+
+Implementado em 2026-12-11/12 e **desligado por padrão**.
+
+**Como funciona:**
+- Com `LEXIA_MODELO_FALLBACK` e `LEXIA_TRANSBORDO_ESPERA=5`, o cliente principal só espera um 429 de até 5 s. Acima disso, a chamada vai na hora ao modelo de reserva, que no Groq tem cota própria.
+- O fallback também entra em falhas comuns (rede, crédito, saída fora do formato).
+- O registro marca `transbordo` na chamada desviada, e o painel conta as perguntas desviadas e as chamadas por modelo.
+
+**Candidatos no Groq desta conta:** os Llama não estão disponíveis, então sobram o `openai/gpt-oss-120b` e o `openai/gpt-oss-20b`.
+
+**Ajustes que o gpt-oss precisa** (`LEXIA_CORPO_EXTRA_FALLBACK`):
+- `max_tokens` de 6.000, porque o raciocínio conta no teto de saída;
+- `modo_json: "objeto"`, porque no modo estrito o Groq devolveu geração vazia (400 `json_validate_failed`) em metade das perguntas, mesmo com o teto maior.
+
+No modo `objeto`, o esquema vai escrito no prompt de sistema e o Pydantic confere a resposta (`src/integracao/clientes_llm.py`).
+
+**Medição** (`scripts/medir_transbordo.py`, `externo_01`, motor de agentes; relatórios em `reports/integracao/transbordo/`, respostas fora do Git):
+
+| | Qwen 27B (principal) | gpt-oss-120b | gpt-oss-20b |
+|---|---|---|---|
+| Aprovadas | 20 de 20 | 16 de 16 medidas (4 ficaram sem medir: cota diária) | 9 de 20 (11 erros: formato e cota diária) |
+| Frases cortadas pelo validador | 8 | 5 | 6 |
+| Tokens por pergunta (mediana) | 6.562 | cerca de 6.600 (até 12.500) | 6.962 |
+
+**Leitura lado a lado (Qwen × 120b):** qualidade parecida, com erros diferentes.
+- **O 120b acerta melhor** a rescisão indireta por falta de FGTS (ext_05) e o desconto do aviso prévio no pedido de demissão (ext_08). Nessa, o Qwen aplica a Súmula 276 fora do caso.
+- **O 120b erra mais:**
+  - cita a multa administrativa de 160 BTN como se fosse do trabalhador (ext_02);
+  - usa o art. 58-A, de tempo parcial, para banco de horas (ext_04);
+  - não diz o que se recebe ao pedir demissão (ext_01).
+- **O 20b** omite pontos e corta mais frases. Descartado.
+
+**Achado que vale para os três** (ext_19, horas in itinere): a resposta segue a regra anterior à Reforma de 2017 (art. 58, § 2º da CLT), por causa das decisões antigas na base. Vai para a revisão do advogado.
+
+**Capacidade com o transbordo:** cerca de 33 respostas por dia no Qwen mais umas 28 no 120b, ou seja, perto de 60 por dia no plano gratuito. O transbordo dobra a vazão, mas o teto diário continua baixo para abrir ao público.
+
+## Observabilidade
+
+`python scripts/painel_observabilidade.py --dias 7 --limite-tokens-dia N` (2026-12-11) lê os quatro registros locais (técnico, avaliações, documentos e abuso). Mostra o resultado no terminal e grava `logs/painel.html`, uma página sem nada carregado de fora; `--sem-html` só mostra no terminal.
+
+O painel junta, por dia:
+- **Uso:** perguntas, versões, ações da Triagem e casos sensíveis.
+- **Qualidade (eval online):** aprovadas, resposta segura, fixas, erros e os motivos das frases reprovadas pelo validador.
+- **Latência:** p50 e p95 do tempo total, sem contar as respostas fixas, e de cada etapa dos agentes (pesquisa, análise, comunicação, validação). Inclui a espera por limite por minuto do provedor (429), que o cliente agora grava em `espera_429` de cada chamada.
+- **Custo:** tokens por dia, mediana e maior por pergunta, e a fração do limite diário.
+- **Avaliação do público:** sim/não, taxa de "ajudou" e motivos do "não", por versão.
+- **Documentos e abuso:** leituras por status, origem e tempo; eventos de abuso por tipo.
+
+**Limites:**
+- Os registros só têm a data, então não há série por hora.
+- Não há rastreio distribuído: o "trace" é o `rastro` de cada linha.
+- A avaliação offline (juiz) continua nos notebooks e no Kaggle.
 
 ## Abuso e tamanho dos pedidos
 
-- **Tamanho:** a pergunta tem de 3 a 1.500 caracteres (400 fora disso). O corpo do pedido tem no máximo 16 KB: o Caddy corta acima disso (`request_body`, em `deploy/oracle/instalar_oracle.sh`) e a própria API também (413; sem `Content-Length`, 411), para valer sem o Caddy.
+- **Orçamento de tokens por pessoa** (2026-12-11, `LEXIA_TOKENS_POR_HORA`, padrão 30.000; 0 desliga): janela deslizante de 1 hora por IP, na memória (`api.OrcamentoTokens`).
+  - **Como desconta:** cada resposta desconta os tokens de entrada e de saída informados pelo provedor. O motor os manda no campo `tokens` do evento final, e a API tira o campo antes de mandar o evento à página.
+  - **Quando recusa:** com o orçamento gasto, 429 "Você atingiu o limite de uso desta hora" e evento `limite_tokens` no registro de abuso. A pergunta que começa dentro do orçamento termina.
+  - **Resposta sem evento final:** se a página foi fechada ou houve erro, são descontados `TOKENS_SEM_FINAL` (6.000), porque o motor de agentes segue rodando e gastando.
+  - **Por quê:** uma pergunta gasta cerca de 6.000 tokens; medido no Groq em 2026-12-11: 5.284, 5.560 e 6.137, com 2 chamadas e quase tudo de entrada. O plano gratuito dá, por modelo, 8.000 tokens por minuto e **200.000 por dia** (confirmado pela mensagem de erro do Groq em 2026-12-12), para o serviço todo. Isso dá cerca de 33 respostas completas por dia no modelo principal.
+  - **Contagem na v3.6:** fica abaixo do gasto real quando há rodada da ferramenta ou redação refeita por corte, porque essas chamadas não guardam o uso (`servico.tokens_das_etapas`).
+  - **Consulta processual:** a classificação por LLM, quando as regras não decidem, não entra no orçamento.
+- **Consumo por dia:** o registro técnico tem `tokens` por pergunta e, nos agentes, `prompt_tokens` e `tokens_saida` de cada chamada no rastro. `python scripts/resumo_tokens.py --dias 7 --limite-dia N` mostra perguntas, tokens, mediana, maior gasto e a fração de um limite diário.
+- **Tamanho:** a pergunta tem de 3 a 1.500 caracteres (400 fora disso). O corpo do pedido tem no máximo 16 KB: o Caddy corta acima disso (`request_body`, em `deploy/oracle/instalar_oracle.sh`) e a própria API também (413; sem `Content-Length`, 411), para valer sem o Caddy. A exceção é o envio de documento (`/api/documento`), que vai até 10 MB nos dois, conta no limite por hora e espera numa fila de até 20, com 2 minutos por leitura (ver "Worker e limites" em [leitura_documentos.md](leitura_documentos.md)).
 - **Cabeçalhos de segurança no Caddy:** HSTS de 1 ano, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` sem câmera, microfone e localização, e sem o cabeçalho `Server`. Não há `Content-Security-Policy`, porque a página tem script e estilo dentro do HTML e usa o Google Fonts.
-- **Registro de abuso:** `logs/abuso.jsonl` (`LEXIA_REGISTRO_ABUSO`) recebe as recusas (429 limite por hora, 503 ocupado, 413, 411, 400) e os sinais `instrucao_suspeita` e `dados_pessoais`. Sem texto e sem IP: a origem é um HMAC do IP com um segredo sorteado a cada dia, que só fica na memória.
+- **Registro de abuso:** `logs/abuso.jsonl` (`LEXIA_REGISTRO_ABUSO`) recebe as recusas (429 limite por hora, 429 `limite_tokens`, 503 ocupado, 413, 411, 400) e os sinais `instrucao_suspeita` e `dados_pessoais`. Sem texto e sem IP: a origem é um HMAC do IP com um segredo sorteado a cada dia, que só fica na memória.
 - **Alerta:** quando a mesma origem chega a `LEXIA_ALERTA_ABUSO` eventos no dia (padrão 30), sai uma linha `[abuso]` no log do serviço.
 - **Resumo:** `python scripts/resumo_abuso.py --dias 7` mostra, por dia, os eventos por tipo, o número de origens e as mais ativas.
 - **Limites que continuam:** o limite por hora é por IP e fica na memória (zera ao reiniciar, um processo só); não há contas de usuário nem bloqueio automático. A detecção de injeção é por expressões (`guardrails.INJECAO`).

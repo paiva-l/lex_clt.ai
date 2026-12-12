@@ -1,0 +1,43 @@
+{
+  "_nota": "Rótulos escritos junto com os documentos fictícios, antes de rodar o leitor. Pedidos são termos-chave: o pedido extraído conta como acerto se contém o termo (sem acento, minúsculas). Revisão da Curadoria pendente (issue #34).",
+  "sentenca_verbas_rescisorias": {
+    "tipo_documento": "sentenca",
+    "resultado_geral": "parcialmente_procedente",
+    "resultado_recurso": null,
+    "procedentes": ["aviso previo", "saldo de salario", "ferias", "decimo terceiro", "fgts", "477"],
+    "improcedentes": ["dano moral"],
+    "artigos": ["art. 477 da CLT", "art. 818 da CLT", "art. 18 da Lei 8.036/1990", "art. 487 da CLT"],
+    "nomes": ["MARIA APARECIDA DOS SANTOS", "CARLOS ALBERTO PEREIRA"],
+    "pergunta": "O que a minha sentença decidiu sobre a multa do art. 477 e por quê?"
+  },
+  "sentenca_jornada_noturna": {
+    "tipo_documento": "sentenca",
+    "resultado_geral": "parcialmente_procedente",
+    "resultado_recurso": null,
+    "procedentes": ["adicional noturno", "intervalo"],
+    "improcedentes": ["horas extras", "insalubridade"],
+    "artigos": ["art. 73 da CLT", "art. 59-A da CLT", "art. 71 da CLT", "art. 195 da CLT"],
+    "nomes": ["JOSÉ RIBAMAR FERREIRA", "ANA BEATRIZ LIMA COSTA"],
+    "pergunta": "O que foi decidido sobre o adicional noturno e o que diz a lei sobre ele?"
+  },
+  "acordao_gestante": {
+    "tipo_documento": "recurso_ordinario",
+    "resultado_geral": null,
+    "resultado_recurso": "provido",
+    "procedentes": ["indenizacao substitutiva"],
+    "improcedentes": [],
+    "artigos": ["art. 10 do ADCT", "art. 391-A da CLT", "Súmula 244 do TST"],
+    "nomes": ["JULIANA MARTINS OLIVEIRA", "HELENA RODRIGUES"],
+    "pergunta": "O que o tribunal decidiu sobre a estabilidade da gestante?"
+  },
+  "sentenca_justa_causa": {
+    "tipo_documento": "sentenca",
+    "resultado_geral": "improcedente",
+    "resultado_recurso": null,
+    "procedentes": [],
+    "improcedentes": [],
+    "artigos": ["art. 818 da CLT", "art. 482 da CLT"],
+    "nomes": ["PEDRO HENRIQUE ALVES", "RICARDO MENDES SOUZA"],
+    "pergunta": "Por que os pedidos foram julgados improcedentes?"
+  }
+}

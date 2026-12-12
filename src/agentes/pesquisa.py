@@ -2,6 +2,10 @@
 
 Da equipe vêm a expansão da consulta (vocabulário leigo → termos da lei, só na 1ª busca) e a reformulação por LLM na
 nova busca pedida pela Validação. A busca, as cotas por base (3/3/3) e as versões das bases são as da v3.6.
+
+Depois da 1ª busca, o reforço (`reforco.py`) acrescenta, por regra fixa, a norma central que falta: o artigo citado
+por uma decisão sobre o assunto, ou uma lei geral quando todas as entregues são de categoria. O trecho novo entra
+logo depois das leis.
 """
 from __future__ import annotations
 
@@ -44,15 +48,14 @@ class BuscadorRecuperador:
     def buscar(self, consulta: str) -> list[TrechoEvidencia]:
         with self.trava or nullcontext():
             entregues, _ = self.recuperador.buscar(consulta, self.config)
-        trechos = []
-        for u in entregues:
-            tid = id_trecho(u)
-            self.unidades[tid] = u
-            trechos.append(TrechoEvidencia(id=tid, base=u['fonte'], tipo_fonte=tipo_fonte(u),
-                                           texto=(u.get('texto') or '')[:MAX_CARACTERES],
-                                           fonte=rotulo_fonte(fonte_para_prompt(u)),
-                                           nota_reranker=round(float(u.get('escore') or 0.0), 4)))
-        return trechos
+        return [self.registrar(u) for u in entregues]
+
+    def registrar(self, u: dict) -> TrechoEvidencia:
+        tid = id_trecho(u)
+        self.unidades[tid] = u
+        return TrechoEvidencia(id=tid, base=u['fonte'], tipo_fonte=tipo_fonte(u),
+                               texto=(u.get('texto') or '')[:MAX_CARACTERES], fonte=rotulo_fonte(fonte_para_prompt(u)),
+                               nota_reranker=round(float(u.get('escore') or 0.0), 4))
 
 
 class ConsultaReformulada(BaseModel):
@@ -65,8 +68,10 @@ class AgentePesquisa(Agente):
                         'decisões e precedentes do TST) com cota por base; descarta trechos abaixo do limiar e sinaliza '
                         'falta de fonte segura; reformula a consulta quando a Validação pede nova busca.')
 
-    def __init__(self, buscador: BuscadorRecuperador, llm=None, limiar: float | None = None, expandir: bool = True):
+    def __init__(self, buscador: BuscadorRecuperador, llm=None, limiar: float | None = None, expandir: bool = True,
+                 reforco=None):
         self.buscador, self.llm, self.limiar, self.expandir = buscador, llm, limiar, expandir
+        self.reforco = reforco
 
     def _reformular(self, estado: EstadoTarefa) -> str:
         if self.llm is None:
@@ -81,13 +86,22 @@ class AgentePesquisa(Agente):
     def executar(self, estado: EstadoTarefa) -> Saida:
         reformulou = estado.evidencias is not None  # segunda passada = pedido da Validação
         acrescentados: list[str] = []
+        uso_llm = None
         if reformulou:
             estado.consulta = self._reformular(estado)
+            uso_llm = dict(getattr(self.llm, 'uso', {})) or None
         elif self.expandir:
             estado.consulta, acrescentados = expandir(estado.consulta)
         trechos = self.buscador.buscar(estado.consulta)
         if self.limiar is not None:
             trechos = [t for t in trechos if t.nota_reranker >= self.limiar]
+        reforco = []
+        if self.reforco is not None and not reformulou and trechos:
+            unidades = [self.buscador.unidades[t.id] for t in trechos]
+            novas, reforco = self.reforco.buscar(unidades, estado.triagem.pergunta_sanitizada, estado.consulta)
+            if novas:
+                depois_das_leis = max((i + 1 for i, t in enumerate(trechos) if t.base == 'legislacao'), default=0)
+                trechos[depois_das_leis:depois_das_leis] = [self.buscador.registrar(u) for u in novas]
         estado.evidencias = Evidencias(tarefa_id=estado.tarefa_id, consulta=estado.consulta, trechos=trechos,
                                        sem_fonte_segura=not trechos)
         tipos: dict[str, int] = {}
@@ -98,6 +112,13 @@ class AgentePesquisa(Agente):
                   f"{' — SEM FONTE SEGURA' if not trechos else ''}")
         if acrescentados:
             resumo = f'consulta expandida (+{len(acrescentados)} termos da lei); ' + resumo
-        return Saida(resumo, dict(termos_acrescentados=acrescentados, buscador=self.buscador.versao,
-                                  trechos=[dict(id=t.id, nota=t.nota_reranker) for t in trechos]),
+        if any(r['achou'] for r in reforco):
+            resumo += f"; reforço: +{sum(r['achou'] for r in reforco)} norma central"
+        dados = dict(termos_acrescentados=acrescentados, buscador=self.buscador.versao,
+                     trechos=[dict(id=t.id, nota=t.nota_reranker) for t in trechos])
+        if uso_llm:
+            dados['llm'] = uso_llm
+        if reforco:
+            dados['reforco'] = reforco
+        return Saida(resumo, dados,
                      tipo='aviso' if not trechos else 'resultado')

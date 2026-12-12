@@ -1,0 +1,12 @@
+# Worker da leitura de documentos (scripts/worker_documentos.py, Dockerfile.worker), com as versões do .venv em que
+# foi testado (2026-12-11). Sem torch nem banco: só a leitura, a fila e o que a análise importa do repositório.
+pydantic==2.14.3
+numpy==2.5.4
+tiktoken==0.14.0
+redis==8.2.0
+rq==3.1.0
+pymupdf==2.1
+rapidocr==3.10.1
+onnxruntime==1.31.1
+opencv-python-headless==5.1.0.95
+pillow==13.0.0

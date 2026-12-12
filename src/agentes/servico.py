@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import queue
+import re
 import threading
 import time
 from collections.abc import Callable
@@ -22,12 +23,14 @@ from src.agentes.contratos import EstadoTarefa
 from src.agentes.llm import LLMEstruturada
 from src.agentes.orquestrador import Orquestrador
 from src.agentes.pesquisa import AgentePesquisa, BuscadorRecuperador
+from src.agentes.reforco import Reforco
 from src.agentes.triagem import AgenteTriagem
 from src.agentes.validacao import AgenteValidacao, com_fonte
 from src.integracao import guardrails as g
 from src.integracao.complementar import fontes_validador
 from src.integracao.geracao import RESPOSTA_SEGURA, fonte_para_prompt
-from src.integracao.servico import MENSAGENS, fontes_publicas
+from src.integracao.servico import MENSAGENS, fontes_publicas, rotulo_fonte
+from src.integracao import duas_etapas as de
 
 VERSAO = 'agentes-v1'
 ETAPAS = dict(
@@ -52,6 +55,42 @@ def montar_texto(estado: EstadoTarefa, unidade_de: Callable[[str], dict]) -> tup
     return texto, [fonte_para_prompt(unidade_de(t)) for t in numeros]
 
 
+MAX_TRECHO = 1500
+PUBLICOS = ('leigo', 'advogado')
+SITUACAO_LEI = {'in_force': 'vigente', 'revoked': 'revogado', 'repealed': 'revogado',
+                'partially_revoked': 'parcialmente revogado'}
+TITULO_MD = re.compile(r'^#+\s*', re.MULTILINE)                       # '##### Art. 477.' → 'Art. 477.'
+CABECALHO_INTERNO = re.compile(r'^\[[^\]\n]*\]\s*\n')          # [caminho/do/arquivo.md | Título > Capítulo > Art.]
+# O aviso da página fala com o leigo ("não substitui a orientação de um advogado"); para o advogado, outro.
+AVISO_ADVOGADO = ('Conteúdo de apoio à pesquisa jurídica, gerado a partir das fontes indicadas: confira cada uma '
+                  'antes de usar em peça ou parecer.')
+
+
+def fontes_estruturadas(fontes: list[dict]) -> list[dict]:
+    """Fontes para a API dos escritórios: rótulo, campos da norma ou da decisão e o trecho usado, com os dados
+    pessoais mascarados (o número do processo da própria decisão fica)."""
+    saida = []
+    for n, f in enumerate(fontes, 1):
+        item = dict(numero=n, tipo=f['fonte'], rotulo=rotulo_fonte(f))
+        if f['fonte'] == 'legislacao':
+            situacao = f.get('status_declarado')
+            item.update(artigo=f.get('artigo_ref'), lei=de._nome_lei(f.get('caminho_relativo')),
+                        situacao=SITUACAO_LEI.get(situacao, situacao))
+        elif f['fonte'] == 'precedentes':
+            item.update(nome=f.get('nome_citacao'), especie=f.get('tipo_precedente'), situacao=f.get('situacao'),
+                        alerta_vigencia=f.get('alerta_vigencia'))
+        else:
+            item.update(tribunal=f.get('tribunal'), processo=f.get('processo'), orgao_julgador=f.get('orgao_julgador'),
+                        data_julgamento=f.get('data_julgamento'))
+        trecho = CABECALHO_INTERNO.sub('', (f.get('conteudo') or '').lstrip())
+        trecho = TITULO_MD.sub('', trecho).strip()[:MAX_TRECHO]
+        if f['fonte'] == 'jurisprudencia':     # lei e súmula não têm dados pessoais (e o número de um decreto
+            trecho = g.mascarar(trecho, [f.get('processo')])[0]   # viraria [TELEFONE])
+        item['trecho'] = trecho
+        saida.append({k: v for k, v in item.items() if v is not None})
+    return saida
+
+
 def resumo_rastro(estado: EstadoTarefa) -> list[dict]:
     """Caminho entre os agentes, sem texto da pergunta nem das frases."""
     saida = []
@@ -59,14 +98,23 @@ def resumo_rastro(estado: EstadoTarefa) -> list[dict]:
         if m.tipo == 'pedido':
             continue
         item = dict(de=m.de, para=m.para, tipo=m.tipo, ms=m.ms)
+        if m.de == 'pesquisa' and m.dados.get('reforco'):
+            item['reforco'] = m.dados['reforco']          # só a norma e se achou, sem texto
         if m.de == 'validacao':
             item['reprovadas'] = {j['ordem']: (j['motivo'] or '')[:160] for j in m.dados.get('julgamento', [])
                                   if not j['aprovada']}
         if m.de in ('analise', 'comunicacao', 'pesquisa') and m.dados.get('llm'):
             item['llm'] = {k: m.dados['llm'].get(k) for k in ('modelo', 'tentativas', 'falhas_esquema', 'segundos',
-                                                              'erro_principal') if m.dados['llm'].get(k) is not None}
+                                                              'prompt_tokens', 'tokens_saida', 'espera_429', 'transbordo',
+                                                              'erro_principal')
+                           if m.dados['llm'].get(k) is not None}
         saida.append(item)
     return saida
+
+
+def tokens_do_rastro(rastro: list[dict]) -> int:
+    """Tokens de entrada + saída de todas as chamadas à LLM, como o provedor informou (0 se não informou)."""
+    return sum((m['llm'].get('prompt_tokens') or 0) + (m['llm'].get('tokens_saida') or 0) for m in rastro if m.get('llm'))
 
 
 class ServicoAgentes:
@@ -75,11 +123,12 @@ class ServicoAgentes:
 
     def __init__(self, principal, recuperador, config, fallback=None, trava: threading.Lock | None = None,
                  registrar: Callable[[dict], None] | None = None, persona: str = 'leigo', expandir: bool = True,
-                 nli=None, nli_bloqueia: bool = False, hoje: Callable[[], str] | None = None):
+                 nli=None, nli_bloqueia: bool = False, hoje: Callable[[], str] | None = None, reforco: bool = True):
         self.principal, self.fallback = principal, fallback
         self.recuperador, self.config, self.trava = recuperador, config, trava
         self.registrar, self.persona, self.expandir = registrar, persona, expandir
         self.nli, self.nli_bloqueia = nli, nli_bloqueia
+        self.reforco = Reforco(recuperador, config, trava) if reforco else None
         self.hoje = hoje or (lambda: date.today().isoformat())
         self.versao = VERSAO
         self.modelo = principal.modelo
@@ -91,13 +140,17 @@ class ServicoAgentes:
         busca = BuscadorRecuperador(self.recuperador, self.config, self.trava)
         validacao = AgenteValidacao(busca.unidades.__getitem__, nli=self.nli, nli_bloqueia=self.nli_bloqueia,
                                     versoes_extra=dict(busca=busca.versao))
-        orq = Orquestrador(AgenteTriagem(), AgentePesquisa(busca, llm=llm, expandir=self.expandir),
+        orq = Orquestrador(AgenteTriagem(), AgentePesquisa(busca, llm=llm, expandir=self.expandir, reforco=self.reforco),
                            AgenteAnalise(llm), AgenteComunicacao(llm), validacao, ao_chamar=ao_chamar)
         return orq, busca
 
-    def responder(self, pergunta: str):
+    def responder(self, pergunta: str, publico: str | None = None):
+        """`publico`: 'leigo' ou 'advogado' neste pedido (API dos escritórios); sem ele, o do serviço."""
+        persona = publico or self.persona
+        if persona not in PUBLICOS:
+            raise ValueError(f'público desconhecido: {persona!r}')
         inicio = time.monotonic()
-        reg = dict(versao=self.versao, data=self.hoje(), motor='agentes',
+        reg = dict(versao=self.versao, data=self.hoje(), motor='agentes', publico=persona,
                    pergunta_sha256=hashlib.sha256(pergunta.encode('utf-8')).hexdigest())
         eventos: queue.Queue = queue.Queue()
         vistos: set[str] = set()
@@ -118,7 +171,7 @@ class ServicoAgentes:
 
         def rodar():
             try:
-                resultado['estado'] = orq.responder(pergunta, persona=self.persona)
+                resultado['estado'] = orq.responder(pergunta, persona=persona)
             except Exception as ex:  # rede, crédito da API, saída fora do contrato nos dois modelos
                 resultado['erro'] = f'{type(ex).__name__}: {str(ex)[:300]}'
             finally:
@@ -127,9 +180,10 @@ class ServicoAgentes:
         threading.Thread(target=rodar, daemon=True).start()
         while (ev := eventos.get()) is not None:
             yield ev
-        yield self._final(reg, resultado, busca, inicio)
+        yield self._final(reg, resultado, busca, inicio, persona)
 
-    def _final(self, reg: dict, resultado: dict, busca: BuscadorRecuperador, inicio: float) -> dict:
+    def _final(self, reg: dict, resultado: dict, busca: BuscadorRecuperador, inicio: float,
+               persona: str = 'leigo') -> dict:
         estado: EstadoTarefa | None = resultado.get('estado')
         modelo = None
         if estado is None:
@@ -152,12 +206,23 @@ class ServicoAgentes:
                 else:  # as frases passaram uma a uma, mas o conjunto não (não deveria acontecer)
                     reg['bloqueio_final'] = sorted({a['codigo'] for a in saida.alertas if a['codigo'] in g.BLOQUEANTES_V3})
                     texto, status, fontes = RESPOSTA_SEGURA, 'resposta_segura', todas
+        if persona == 'advogado' and status in ('aprovada', 'resposta_segura') and g.AVISO_LEGAL in texto:
+            texto = texto.replace(g.AVISO_LEGAL, AVISO_ADVOGADO)
+        if estado is not None and estado.triagem.casos_sensiveis:
+            reg['casos_sensiveis'] = estado.triagem.casos_sensiveis           # só o rótulo do caso, sem texto
+            if estado.triagem.encaminhamento:
+                texto = f'{texto}\n\n{estado.triagem.encaminhamento}'
         reg.update(status=status, modelo=modelo, fontes=[f['unidade'] for f in fontes],
-                   segundos=round(time.monotonic() - inicio, 1))
+                   segundos=round(time.monotonic() - inicio, 1), tokens=tokens_do_rastro(reg.get('rastro') or []))
         if self.registrar:
             try:
                 self.registrar(reg)
             except Exception:
                 pass
+        # `tokens`: para o orçamento por pessoa da API, que o tira do evento antes de mandar à página.
+        # `avaliar`: o balão "ajudou?" não aparece depois de uma resposta de risco imediato (CVV, 190).
+        # `fontes_detalhe`: só para a API dos escritórios (/v1/perguntar); a rota da página o tira.
+        avaliar = estado is None or estado.triagem.acao != 'risco_imediato'
         return dict(tipo='final', texto=texto, status=status, fontes=fontes_publicas(fontes), modelo=modelo,
-                    versao=self.versao, segundos=reg['segundos'])
+                    versao=self.versao, segundos=reg['segundos'], tokens=reg['tokens'], avaliar=avaliar,
+                    fontes_detalhe=fontes_estruturadas(fontes))
