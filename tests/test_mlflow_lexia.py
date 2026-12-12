@@ -93,6 +93,31 @@ class TestRegistro(unittest.TestCase):
         self.assertEqual(apelidos['anterior'][0], 'v3.6')      # a que saiu fica para voltar atrás
         self.assertNotIn('aprovado', apelidos)
 
+    def test_reverter_so_a_versao_promovida(self):
+        ml.importar_historico(self.lm)
+        nova = Path(self.dir.name) / 'agentes.json'
+        nova.write_text(json.dumps(dict(versao='agentes-v1@1a2b3c4d', data='2026-12-12',
+                                        medicao={'perguntas_novas': {'aprovadas': 0.9}})), encoding='utf-8')
+        self.lm.registrar_versao(nova, 'aprovado')
+        self.lm.promover('agentes-v1@1a2b3c4d')
+        self.assertEqual(self.lm.reverter('v3.5')['em-uso'][0], 'agentes-v1@1a2b3c4d')   # outra versão: não mexe
+        apelidos = self.lm.reverter('agentes-v1@1a2b3c4d')
+        self.assertEqual(apelidos['em-uso'][0], 'v3.6')
+        self.assertEqual(apelidos['candidato'][0], 'agentes-v1@1a2b3c4d')
+        self.assertNotIn('anterior', apelidos)
+
+    def test_idade_em_uso(self):
+        self.assertIsNone(self.lm.idade_em_uso())
+        ml.importar_historico(self.lm)
+        self.assertLess(self.lm.idade_em_uso(), 1)
+        mv = self.lm.cliente.get_model_version_by_alias(ml.MODELO, 'em-uso')
+        self.assertAlmostEqual(self.lm.idade_em_uso(int(mv.creation_timestamp) + 91 * 86_400_000), 91, places=1)
+
+    def test_mesma_versao(self):
+        self.assertTrue(ml.mesma_versao('agentes-v1@1a2b3c4d', 'agentes-v1'))
+        self.assertFalse(ml.mesma_versao('v3.6', 'agentes-v1'))
+        self.assertIsNone(ml.mesma_versao(None, 'v3.6'))
+
     def test_avaliacao_recusa_relatorio_com_texto(self):
         ruim = Path(self.dir.name) / 'ruim.json'
         ruim.write_text(json.dumps({'total': 3}), encoding='utf-8')

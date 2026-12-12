@@ -6,3 +6,8 @@ src/rag/presentation_07.py -text
 src/storage/pgvector_store.py -text
 src/storage/parent_documents.py -text
 data/evaluation/legislacao/teste_congelado.json -text
+
+# Lidos pelo bash e pelo Airflow dentro do contêiner Linux (compose.airflow.yaml): sempre LF.
+*.sh text eol=lf
+orquestracao/** text eol=lf
+deploy/airflow/** text eol=lf

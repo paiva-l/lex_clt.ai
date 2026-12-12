@@ -1,0 +1,28 @@
+# Airflow do lex_clt.ai (orquestração das rotinas: docs/airflow.md). O mesmo arranjo da equipe (femathrl0/Lexai):
+# o Airflow fica no ambiente da imagem oficial e o projeto vai num venv separado em /opt/lexia-venv (Python 3.14,
+# como o serviço), chamado pelas tarefas (orquestracao/etapas.py). O código NÃO entra na imagem: o repositório é
+# montado em /opt/lexia/app (compose.airflow.yaml), assim os DAGs, os scripts e o mlflow.db são os do computador.
+# Os modelos de busca também não: vêm do cache do Hugging Face do computador, montado só para leitura.
+FROM apache/airflow:3.1.8-python3.12
+USER root
+COPY --from=ghcr.io/astral-sh/uv:0.9.17 /uv /bin/uv
+# /C: e /D:: os caminhos de artefatos do mlflow.db criado no Windows viram atalhos para o repositório
+# (deploy/airflow/entrada.py, ligar_mlruns)
+RUN mkdir -p /opt/lexia/app /opt/lexia-venv /opt/uv-python /opt/tiktoken /C: /D: \
+ && chown -R airflow:0 /opt/lexia /opt/lexia-venv /opt/uv-python /opt/tiktoken /C: /D:
+USER airflow
+ENV UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1 UV_NO_CACHE=1 UV_PYTHON_INSTALL_DIR=/opt/uv-python \
+    TIKTOKEN_CACHE_DIR=/opt/tiktoken
+RUN uv venv --python 3.14 /opt/lexia-venv
+COPY --chown=airflow:0 requirements-docker.txt requirements-mlflow.txt /tmp/req/
+RUN uv pip install --python /opt/lexia-venv/bin/python torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu \
+ && uv pip install --python /opt/lexia-venv/bin/python -r /tmp/req/requirements-docker.txt \
+      -r /tmp/req/requirements-mlflow.txt langgraph==1.2.22 \
+ && /opt/lexia-venv/bin/python -c "import tiktoken; tiktoken.get_encoding('cl100k_base')"
+ENV LEXIA_RAIZ=/opt/lexia/app LEXIA_PYTHON=/opt/lexia-venv/bin PYTHONPATH=/opt/lexia/app \
+    AIRFLOW__CORE__DAGS_FOLDER=/opt/lexia/app/orquestracao/dags AIRFLOW__CORE__LOAD_EXAMPLES=False \
+    HF_HUB_OFFLINE=1 MLFLOW_DISABLE_AGENT_HINT=1
+WORKDIR /opt/lexia/app
+COPY --chown=airflow:0 deploy/airflow/entrada.py /opt/airflow/entrada_lexia.py
+COPY --chown=airflow:0 deploy/airflow/lexia_env.sh /opt/airflow/lexia_env.sh
+ENTRYPOINT ["/usr/bin/dumb-init", "--", "python", "/opt/airflow/entrada_lexia.py"]

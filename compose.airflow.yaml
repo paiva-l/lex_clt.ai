@@ -1,0 +1,46 @@
+# Airflow do lex_clt.ai (docs/airflow.md): as rotinas de manutenção, monitoramento, avaliação, motor e corpus.
+#   docker compose -f compose.airflow.yaml up -d --build
+# Precisa do Postgres do compose.pgvector.yaml no ar (rede lex-clt_default). UI em http://127.0.0.1:18080, só neste
+# computador. Usuário admin; a senha gerada fica em /opt/airflow/simple_auth_manager_passwords.json.generated
+# (`docker compose -f compose.airflow.yaml exec airflow cat /opt/airflow/simple_auth_manager_passwords.json.generated`).
+name: lex_cltai_airflow
+
+services:
+  airflow:
+    image: lexia-airflow:v1
+    build: { context: ., dockerfile: Dockerfile.airflow }
+    restart: unless-stopped
+    env_file: [.env.pgvector.local]
+    environment:
+      POSTGRES_HOST: postgres
+      # a URL do banco sai das credenciais do env_file, para o standalone e para `exec airflow …`
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN_CMD: python /opt/airflow/entrada_lexia.py --url airflow
+      BASH_ENV: /opt/airflow/lexia_env.sh
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: admin:admin
+      AIRFLOW__API__PORT: 8080
+      AIRFLOW__CORE__DEFAULT_TIMEZONE: America/Sao_Paulo
+      LEXIA_MLFLOW_URI: sqlite:////opt/lexia/app/mlflow.db
+      HF_HOME: /opt/hf
+      # o .env.servico.local do repositório aponta o rastreio para o Jaeger em 127.0.0.1: nas tarefas, desligado
+      LEXIA_OTLP_URL: ""
+    ports: ["127.0.0.1:18080:8080"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes:
+      - .:/opt/lexia/app
+      - ${HF_CACHE:-~/.cache/huggingface}:/opt/hf:ro
+      - airflow_logs:/opt/airflow/logs
+    networks: [default, pgvector]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/v2/monitor/health"]
+      interval: 30s
+      retries: 20
+      start_period: 120s
+    deploy: { resources: { limits: { memory: 6g } } }
+
+networks:
+  pgvector:
+    name: lex-clt_default
+    external: true
+
+volumes:
+  airflow_logs:

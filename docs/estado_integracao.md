@@ -32,7 +32,8 @@ Este é o documento de passagem para retomar o trabalho em outra sessão ou máq
    - livro oficial de súmulas e OJs do TST de 2026, ou a resolução dos cancelamentos, para confirmar os 22 enunciados em quarentena;
    - ~~divisor 220 da LC 150~~: decidido em 2026-11-23 (opção B, nota que só informa).
 7. **MLflow (2026-12-12):** registro das versões do motor (`lexia-motor`: v3.5 `anterior`, v3.6 `em-uso`) e histórico das avaliações, local (`docs/mlflow.md`). Uma versão nova entra como `candidato`, passa a `aprovado` depois do juiz e da aprovação da usuária, e só então `promover`.
-8. **Candidato para a v3.7, adiado:** melhoria automática do harness com o harness2 (google-research). Ver a seção de 2026-12-12 abaixo.
+8. **Airflow (2026-12-12):** as mesmas 5 rotinas da equipe (femathrl0/Lexai), adaptadas (`docs/airflow.md`, `compose.airflow.yaml`, UI em 127.0.0.1:18080): manutenção diária (prazos da LGPD, e-mails, hash dos prompts), monitoramento diário (deriva e lote de revisão, idade do motor em uso), avaliação semanal da busca de reforço com portão de regressão, ciclo do motor (v3.6 × agentes nas perguntas novas, aprovação na tela, promoção no MLflow, smoke e rollback) e corpus de legislação (regressão do Recall@3 e aprovação da curadoria). Nenhuma rotina troca o motor nem a versão da legislação do serviço: isso continua à mão.
+9. **Candidato para a v3.7, adiado:** melhoria automática do harness com o harness2 (google-research). Ver a seção de 2026-12-12 abaixo.
 
 ## Atualização de 2026-12-12: harness2 (melhoria automática do harness), avaliado e adiado
 

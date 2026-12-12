@@ -5,6 +5,8 @@
   python scripts/mlflow_lexia.py registrar src/integracao/versao_congelada.json --apelido candidato
   python scripts/mlflow_lexia.py apelidar v3.7 aprovado      # depois do juiz e da aprovação da usuária
   python scripts/mlflow_lexia.py promover v3.7               # em-uso → anterior; v3.7 → em-uso
+  python scripts/mlflow_lexia.py reverter v3.7               # se v3.7 está em uso: anterior volta a em-uso
+  python scripts/mlflow_lexia.py idade --dias 90             # sai com 2 se a versão em uso for mais velha
   python scripts/mlflow_lexia.py avaliacao NOME ARQUIVO.json --motor v3.6 --conjunto curadoria_111
   python scripts/mlflow_lexia.py ui                  # abre a tela em http://127.0.0.1:5000 (só neste computador)
 
@@ -44,6 +46,10 @@ def main():
     r = sub.add_parser('registrar'); r.add_argument('arquivo'); r.add_argument('--apelido', choices=ml.APELIDOS)
     a = sub.add_parser('apelidar'); a.add_argument('versao'); a.add_argument('apelido', choices=ml.APELIDOS)
     p = sub.add_parser('promover'); p.add_argument('versao')
+    rv = sub.add_parser('reverter', help='anterior volta a em-uso, se VERSAO estiver em uso')
+    rv.add_argument('versao')
+    i = sub.add_parser('idade', help='sai com 2 se a versão em uso tiver mais de DIAS dias')
+    i.add_argument('--dias', type=float, default=90)
     v = sub.add_parser('avaliacao'); v.add_argument('nome'); v.add_argument('arquivo')
     v.add_argument('--motor', required=True); v.add_argument('--conjunto', required=True)
     v.add_argument('--sem-artefato', action='store_true', help='grava só as métricas, sem anexar o arquivo')
@@ -68,6 +74,15 @@ def main():
         mostrar(lm.apelidos())
     elif args.comando == 'promover':
         mostrar(lm.promover(args.versao))
+    elif args.comando == 'reverter':
+        mostrar(lm.reverter(args.versao))
+    elif args.comando == 'idade':
+        dias = lm.idade_em_uso()
+        em_uso = lm.apelidos().get('em-uso', (None,))[0]
+        print(f'em-uso: {em_uso or "(nenhum)"}; registrada há {dias} dias (limite {args.dias:g})')
+        if dias is not None and dias > args.dias:
+            print('AVISO: a versão em uso passou do limite; reavaliar (DAG lexia_motor ou lexia_treino_avaliacao)')
+            raise SystemExit(2)
     elif args.comando == 'avaliacao':
         run = lm.registrar_avaliacao(args.nome, Path(args.arquivo), args.motor, args.conjunto,
                                      artefato=not args.sem_artefato)

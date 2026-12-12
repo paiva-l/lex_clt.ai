@@ -175,6 +175,31 @@ class LexiaMLflow:
             self.cliente.delete_registered_model_alias(MODELO, 'aprovado')
         return self.apelidos()
 
+    def reverter(self, versao: str):
+        """Desfaz uma promoção que falhou no teste de fumaça: `anterior` volta a `em-uso`.
+
+        Só age se `versao` for a que está em uso (quem promoveu é quem reverte); senão não mexe em nada."""
+        atuais = self.apelidos()
+        if atuais.get('em-uso', (None,))[0] != versao:
+            return atuais
+        anterior = atuais.get('anterior', (None,))[0]
+        if not anterior:
+            raise ValueError('não há versão "anterior" para voltar')
+        self.apelidar(anterior, 'em-uso')
+        self.cliente.delete_registered_model_alias(MODELO, 'anterior')
+        self.apelidar(versao, 'candidato')
+        return self.apelidos()
+
+    def idade_em_uso(self, agora_ms: int | None = None) -> float | None:
+        """Dias desde que a versão em uso foi registrada (None sem `em-uso`)."""
+        import time
+        try:
+            mv = self.cliente.get_model_version_by_alias(MODELO, 'em-uso')
+        except Exception:
+            return None
+        agora_ms = agora_ms if agora_ms is not None else int(time.time() * 1000)
+        return round((agora_ms - int(mv.creation_timestamp)) / 86_400_000, 1)
+
     # ---------- avaliações ----------
     def registrar_avaliacao(self, nome: str, arquivo: Path, versao_motor: str, conjunto: str,
                             metricas: dict | None = None, artefato: bool = True):
@@ -226,6 +251,13 @@ def importar_historico(lm: LexiaMLflow) -> dict:
     return lm.apelidos()
 
 
+def mesma_versao(registrada: str | None, carregada: str | None) -> bool | None:
+    """`agentes-v1@1a2b3c4d` (candidato do Airflow, com o hash dos prompts) conta como `agentes-v1`."""
+    if not registrada or not carregada:
+        return None
+    return registrada.split('@')[0] == carregada.split('@')[0]
+
+
 def conferir_em_uso(versao_carregada: str) -> str | None:
     """Aviso para a partida do serviço, se LEXIA_MLFLOW_URI estiver definida e `em-uso` divergir. Nunca falha."""
     if not os.environ.get('LEXIA_MLFLOW_URI'):
@@ -234,6 +266,6 @@ def conferir_em_uso(versao_carregada: str) -> str | None:
         em_uso = LexiaMLflow().apelidos().get('em-uso', (None,))[0]
     except Exception as erro:
         return f'MLflow: não deu para ler o apelido em-uso ({type(erro).__name__})'
-    if em_uso and em_uso != versao_carregada:
+    if em_uso and mesma_versao(em_uso, versao_carregada) is False:
         return f'MLflow: o apelido em-uso aponta para {em_uso}, mas o serviço carregou {versao_carregada}'
     return f'MLflow: em-uso = {em_uso or "(nenhum)"}'

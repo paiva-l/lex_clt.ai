@@ -1,0 +1,6 @@
+# Contexto da imagem do Airflow (Dockerfile.airflow): só os requisitos e a entrada. O código é montado, não copiado.
+*
+!requirements-docker.txt
+!requirements-mlflow.txt
+!deploy/airflow/entrada.py
+!deploy/airflow/lexia_env.sh
