@@ -31,6 +31,40 @@ Este é o documento de passagem para retomar o trabalho em outra sessão ou máq
 6. **Pendências de fonte, que dependem da usuária:**
    - livro oficial de súmulas e OJs do TST de 2026, ou a resolução dos cancelamentos, para confirmar os 22 enunciados em quarentena;
    - ~~divisor 220 da LC 150~~: decidido em 2026-11-23 (opção B, nota que só informa).
+7. **Candidato para a v3.7, adiado:** melhoria automática do harness com o harness2 (google-research). Ver a seção de 2026-12-12 abaixo.
+
+## Atualização de 2026-12-12: harness2 (melhoria automática do harness), avaliado e adiado
+
+**O que é:** [google-research/harness2](https://github.com/google-research/harness2), "Recursive Agent Harnessing for an Open World" (arXiv 2610.14224, v1 de 2026-10-09). É código de pesquisa sob Apache-2.0, "not an officially supported Google product".
+
+**Como funciona:**
+- **O que muda:** só o harness em volta do modelo, nunca os pesos: prompt de sistema, guardrails, memória, orientação de ferramentas, subagentes, skills, scripts e plugins.
+- **Em cada tarefa:** o ciclo Propose-Probe-Compose propõe edições, testa cada uma na mesma tarefa e monta um harness melhor a partir do contraste entre as execuções, sem gabarito.
+- **Entre tarefas:** um "improvement harness" persistente guarda os harnesses adotados e as lições.
+- **Resultados declarados:** até +11,5 no WorkBuddy-Bench, +4,5 no JobBench e +11,8 p.p. no LAB, com GLM-5 e Gemini 3.5 Flash.
+
+**Por que combina:** o motor de agentes (`src/agentes`: triagem, pesquisa, reforço, análise, comunicação, validação) é exatamente um harness.
+
+**Decisão da usuária:** só implementar se for **gratuito**. Hoje não há caminho gratuito viável:
+
+| Opção | Por que não serve agora |
+|---|---|
+| Vertex AI (a configuração padrão: Gemini como executor e juiz; Claude ou Gemini como improver) | é pago |
+| Plano gratuito de API (Groq, Gemini grátis) | as 111 perguntas protegidas não vão para planos gratuitos; o Gemini grátis pode usar o conteúdo para melhorar os produtos do Google; os limites por minuto travam as muitas execuções por tarefa |
+| Kaggle | parado na fila (o kernel `lexia-treino-lora-fp16-v3-6b` está em QUEUED desde 2026-12-12) |
+| CPU deste computador | o Qwen 8B leva minutos por resposta, então uma rodada pequena levaria dias |
+| Só perguntas públicas, sem as 111 | ele proporia mudanças, mas sem o juiz Gemma 3 27B nas 111 perguntas não há como conferir se melhoram |
+
+**Quando retomar:** quando o Kaggle sair da fila, ou quando existir a VM gratuita da Oracle (4 OCPU/24 GB ARM), se a usuária liberar o uso dela. A instalação na VM ainda está proibida.
+
+**Cuidados para o piloto:**
+1. **Rodar isolado,** no Kaggle ou num contêiner próprio, nunca na VM de produção. O README avisa: "Executor network access is unrestricted, and Codex runs with its sandbox disabled."
+2. **Não editar o que está congelado:** `guardrails.py` e `geracao.RESPOSTAS_FIXAS` (v3.6). Liberar só os prompts do motor (`prompts/agentes/*`) e as regras do reforço (`src/agentes/reforco.py`).
+3. **Porta de entrada:** o contraste entre execuções serve para propor; para adotar, uma mudança precisa melhorar nas 111 perguntas com o juiz Gemma 3 27B sem piorar nenhuma categoria. A versão aprovada vira a v3.7, congelada, e a usuária aprova antes de entrar no ar.
+4. **LGPD:** só o conjunto de avaliação, nunca perguntas reais de usuários. A Política diz que as perguntas não são usadas para treinar nem melhorar modelos.
+5. **Executor próprio:** o harness2 fala com o executor pela Responses API (`HARNESS2_CODEX_BASE_URL`). Falta conferir se o Qwen servido no Kaggle aceita esse formato.
+
+**Ainda não lido:** o corpo do artigo (o PDF não abriu), `docs/EXPERIMENTS.md` e `docs/BENCHMARKS.md`.
 
 ## Atualização de 2026-12-03: congelamento da v3.6
 
