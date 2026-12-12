@@ -163,7 +163,7 @@ No modo `objeto`, o esquema vai escrito no prompt de sistema e o Pydantic confer
 `python scripts/painel_observabilidade.py --dias 7 --limite-tokens-dia N` (2026-12-11) lê os quatro registros locais (técnico, avaliações, documentos e abuso). Mostra o resultado no terminal e grava `logs/painel.html`, uma página sem nada carregado de fora; `--sem-html` só mostra no terminal.
 
 O painel junta, por dia:
-- **Uso:** perguntas, versões, ações da Triagem e casos sensíveis.
+- **Uso:** perguntas, versões e ações da Triagem. O tipo do caso sensível não está nos registros, só no Grafana ([lgpd.md](lgpd.md)).
 - **Qualidade (eval online):** aprovadas, resposta segura, fixas, erros e os motivos das frases reprovadas pelo validador.
 - **Latência:** p50 e p95 do tempo total, sem contar as respostas fixas, e de cada etapa dos agentes (pesquisa, análise, comunicação, validação). Inclui a espera por limite por minuto do provedor (429), que o cliente agora grava em `espera_429` de cada chamada.
 - **Custo:** tokens por dia, mediana e maior por pergunta, e a fração do limite diário.

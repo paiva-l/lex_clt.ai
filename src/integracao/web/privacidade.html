@@ -33,9 +33,9 @@
   <p class="sub">Como a Lexo.AI trata os seus dados, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018, a
      LGPD). Versão de 12/12/2026. Leia junto com os <a href="/termos">Termos de Uso</a>.</p>
 
-  <nav class="indice">Nesta página: <a href="#resumo">resumo</a> · <a href="#pergunta">pergunta</a> ·
+  <nav class="indice">Nesta página: <a href="#resumo">resumo</a> · <a href="#ia">você fala com uma IA</a> · <a href="#pergunta">pergunta</a> ·
     <a href="#sensiveis">dados sensíveis</a> · <a href="#documento">documento</a> · <a href="#guardamos">o que guardamos</a> ·
-    <a href="#bases">bases legais</a> · <a href="#compartilhamento">com quem compartilhamos</a> ·
+    <a href="#bases">bases legais</a> · <a href="#treino">treino de modelos</a> · <a href="#compartilhamento">com quem compartilhamos</a> ·
     <a href="#direitos">seus direitos</a> · <a href="#revogar">revogar a aprovação</a> · <a href="#responsavel">contato</a></nav>
 
   <h2 id="resumo">Em resumo</h2>
@@ -44,6 +44,9 @@
     <li>Não guardamos o texto das suas perguntas nem das respostas.</li>
     <li>Não guardamos o seu endereço IP.</li>
     <li>Não guardamos o documento que você envia (PDF ou foto), nem o texto dele.</li>
+    <li>Não usamos os seus dados para treinar modelos de inteligência artificial.</li>
+    <li>Você conversa com uma <strong>inteligência artificial</strong>, não com uma pessoa. Cada resposta mostra o
+        modelo que a escreveu.</li>
     <li>Retiramos da pergunta os dados sensíveis que reconhecemos (saúde, religião, orientação sexual, raça,
         opinião política e outros) antes de enviá-la ao provedor de IA.</li>
     <li>No banco de dados, guardamos <strong>só a sua aprovação</strong> destes textos: um código sorteado, a data, a
@@ -51,6 +54,26 @@
     <li>Mesmo assim, <strong>não escreva dados pessoais</strong> na pergunta. Para entender a regra, não é preciso
         dizer quem você é.</li>
   </ul>
+
+  <h2 id="ia">Você está conversando com uma inteligência artificial</h2>
+  <p>As respostas da Lexo.AI são escritas automaticamente por um modelo de linguagem (inteligência artificial), não
+     por uma pessoa, e nenhum humano as revisa antes de aparecerem. Abaixo de cada resposta, a página diz o nome do
+     modelo que a escreveu, ou que ela é um texto fixo, sem modelo. O que vai para cada modelo:</p>
+  <table>
+    <tr><th>O que você envia</th><th>Para qual modelo, e onde ele roda</th><th>Usado em treino?</th></tr>
+    <tr><td>A pergunta, já sem os dados pessoais e sensíveis reconhecidos</td>
+        <td>Para achar as leis e decisões: modelos de busca (BGE-M3 e um reordenador), no próprio servidor da
+            Lexo.AI. Para escrever a resposta: <strong>qwen/qwen3.8-27b</strong>, no Groq, nos Estados Unidos. Quando
+            ele está no limite de uso, a reserva <strong>openai/gpt-oss-120b</strong>, também no Groq</td>
+        <td>Não</td></tr>
+    <tr><td>O documento (PDF ou foto)</td>
+        <td>Nenhum modelo de linguagem: o reconhecimento de letras (OCR) e regras fixas rodam no próprio servidor</td>
+        <td>Não</td></tr>
+    <tr><td>O número do processo</td>
+        <td>Nenhum modelo: vai à API pública do DataJud (CNJ)</td>
+        <td>Não</td></tr>
+  </table>
+  <p>Se um modelo mudar, esta tabela muda junto, e a página mostra o nome novo em cada resposta.</p>
 
   <h2 id="autorizacoes">Quando pedimos a sua autorização</h2>
   <p>Num balão no canto da tela, em três momentos, cada um com a sua finalidade:</p>
@@ -66,6 +89,9 @@
      não acontece: nada é enviado.</p>
 
   <h2 id="pergunta">O que acontece com a sua pergunta</h2>
+  <p>A pergunta que você escreve e a resposta que a IA devolve também podem ser dados pessoais, quando dizem algo
+     que identifica você ou outra pessoa. Por isso, tratamos os dois como dados pessoais: guardamos só o necessário
+     (LGPD, art. 6º, III), e o texto deles não é gravado em lugar nenhum.</p>
   <p>Antes de qualquer outra etapa, trocamos por uma marca os dados pessoais que reconhecemos: CPF, CNPJ, RG, PIS,
      número da carteira de trabalho, CEP, endereço com número, e-mail, telefone e número de processo.
      Por exemplo, "meu CPF é 123.456.789-09" vira "meu CPF é [CPF]". Nomes de pessoas não são reconhecidos
@@ -105,6 +131,10 @@
      escondem os nomes que aparecem depois de "Reclamante:", "Reclamado:", "Relator:" e rótulos parecidos. Um nome
      solto no meio do texto, sem rótulo, pode não ser reconhecido. Um atestado ou laudo pode ter dados de saúde: eles
      são lidos só na memória, para mostrar o resultado a você, e não são guardados.</p>
+  <p><strong>Fotos e biometria:</strong> a foto é usada só para reconhecer as letras do documento. Não fazemos
+     reconhecimento facial nem análise de rosto, de impressão digital ou de outro traço do corpo. Mesmo que a foto
+     mostre um rosto, como na carteira de trabalho ou no RG, nenhum dado biométrico é extraído nem guardado
+     (LGPD, art. 5º, II).</p>
   <p>Se você pedir a explicação da lei sobre os pedidos, vai para o modelo de linguagem só uma pergunta geral
      (por exemplo, "O que a legislação trabalhista diz sobre horas extras?"), sem nada do seu caso.</p>
 
@@ -117,11 +147,15 @@
             no cancelamento, o protocolo</td>
         <td>Nome, e-mail, IP, perguntas, respostas</td></tr>
     <tr><td>Registro técnico das perguntas</td>
-        <td>Data, um código da pergunta (hash, do qual não dá para recuperar o texto), as fontes usadas, o modelo, o tempo, os tokens gastos, o resultado das conferências e, quando houver, o tipo de caso sensível (por exemplo, "risco imediato" ou "acidente"), sem o texto</td>
-        <td>Texto da pergunta e da resposta, IP, dados sensíveis retirados</td></tr>
+        <td>Data, um código da pergunta (hash, do qual não dá para recuperar o texto), as fontes usadas, o modelo, o
+            tempo, os tokens gastos, o resultado das conferências e o tipo de resposta (por exemplo, "resposta fixa"
+            ou "caso sensível", sem dizer qual caso)</td>
+        <td>Texto da pergunta e da resposta, IP, dados sensíveis retirados, o tipo do caso sensível (por exemplo,
+            risco à vida), que é dado de saúde</td></tr>
     <tr><td>Monitoramento técnico (métricas, cópia dos registros e rastros de desempenho)</td>
         <td>Contagens e tempos (perguntas por minuto, erros, tempo de cada etapa, tokens, quantas vezes cada categoria
-            de dado sensível foi retirada), uma cópia dos registros acima para consulta e, por algumas horas, o
+            de dado sensível foi retirada e quantas vezes cada tipo de caso sensível foi reconhecido, sempre somadas,
+            sem ligação com uma pergunta), uma cópia dos registros acima para consulta e, por até 2 dias, o
             caminho de cada pergunta entre as etapas, com um código que liga esse caminho à linha do registro. Fica no
             próprio servidor, sem acesso pela internet, e as cópias são apagadas em 90 dias</td>
         <td>Texto da pergunta e da resposta, IP, o dado sensível em si</td></tr>
@@ -143,11 +177,26 @@
         <td>Texto da pergunta e da resposta, IP</td></tr>
   </table>
   <p>A avaliação é opcional: o balão some se você fechar no ×. Os e-mails das avaliações ficam na caixa de entrada
-     de quem mantém a Lexo.AI (um serviço de e-mail do Google) e não são apagados pelo prazo de 90 dias abaixo.</p>
-  <p>As linhas dos registros técnicos, de abuso, de documentos, da consulta e das avaliações são apagadas
-     automaticamente depois de <strong>90 dias</strong>. A aprovação fica guardada enquanto valer e, depois de
-     revogada ou substituída por uma versão nova, pelo tempo necessário para comprovar que ela existiu (LGPD, art. 8º,
-     § 2º, e art. 16, I).</p>
+     de quem mantém a Lexo.AI (um serviço de e-mail do Google) e também são apagados depois de 90 dias.</p>
+
+  <h3>Prazos de guarda</h3>
+  <table>
+    <tr><th>O quê</th><th>Por quanto tempo</th></tr>
+    <tr><td>Texto da pergunta e da resposta</td><td>Só na memória, enquanto a resposta é escrita. Não é gravado</td></tr>
+    <tr><td>Endereço IP</td><td>Só na memória, por até 1 hora. Não é gravado, nem no log do servidor</td></tr>
+    <tr><td>Documento enviado</td><td>Só na memória: até 10 minutos na fila; o resultado, 5 minutos</td></tr>
+    <tr><td>Registros técnicos, de abuso, de documentos, da consulta e das avaliações, e a cópia deles no
+            monitoramento</td><td>90 dias, apagados automaticamente</td></tr>
+    <tr><td>Contagens do monitoramento (métricas)</td><td>90 dias</td></tr>
+    <tr><td>Caminho de cada pergunta entre as etapas (rastros de desempenho)</td><td>2 dias, apagados automaticamente</td></tr>
+    <tr><td>E-mails das avaliações e dos alertas técnicos</td><td>90 dias</td></tr>
+    <tr><td>Aprovação destes textos e das autorizações</td><td>Enquanto valer. Depois de revogada ou substituída por
+            uma versão nova, mais 5 anos, para comprovar que ela existiu (LGPD, art. 8º, § 2º, e art. 16, I) e
+            responder a uma reclamação de consumo (Código de Defesa do Consumidor, art. 27). Depois, apagada
+            automaticamente</td></tr>
+    <tr><td>API dos escritórios: registro da chave, do convite, da contratação e do cancelamento</td>
+        <td>Enquanto o contrato durar e mais 5 anos depois do cancelamento</td></tr>
+  </table>
 
   <h2 id="bases">Para que usamos e com que base legal</h2>
   <table>
@@ -170,8 +219,18 @@
     <tr><td>API dos escritórios: contratação, cotas e cancelamento</td>
         <td>Execução de contrato (art. 7º, V)</td></tr>
   </table>
+  <p>Dados sensíveis só são tratados com o seu consentimento específico (art. 11, I). Os registros técnicos, feitos
+     por legítimo interesse, não guardam nenhum dado sensível: nem o dado retirado da pergunta nem o tipo de caso
+     sensível, que fica só numa contagem somada.</p>
   <p>Sem o consentimento, a Lexo.AI não consegue responder, porque responder exige enviar a pergunta ao modelo de
      linguagem (art. 9º, § 3º). Você pode ler estes textos e a página sem aceitar nada.</p>
+
+  <h2 id="treino">Treino de modelos de inteligência artificial</h2>
+  <p>A Lexo.AI <strong>não usa</strong> as suas perguntas, os seus documentos nem as respostas para treinar ou ajustar
+     (fine-tuning) modelos de inteligência artificial, e nem teria como, porque não guarda esses textos. Os modelos
+     são ajustados só com leis, súmulas e decisões judiciais públicas. Treinar com dados de quem usa o serviço seria
+     outra finalidade: só aconteceria com uma nova base legal própria, aviso nesta página e um novo aceite seu, e
+     nunca com dados sensíveis sem o seu consentimento específico.</p>
 
   <h2 id="compartilhamento">Com quem compartilhamos</h2>
   <table>

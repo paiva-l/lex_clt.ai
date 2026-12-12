@@ -1553,13 +1553,212 @@
    ]
   },
   {
+   "id": 25,
+   "type": "row",
+   "title": "Privacidade (LGPD): só contagens, sem texto nem pessoa",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 39,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "id": 26,
+   "type": "bargauge",
+   "title": "Casos sensíveis nas últimas 24 h, por tipo",
+   "description": "Risco imediato (suicídio, violência) e casos graves reconhecidos pela Triagem. O tipo do caso não fica no registro técnico (LGPD, art. 11): está só nesta contagem.",
+   "gridPos": {
+    "x": 0,
+    "y": 40,
+    "w": 8,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum by (caso) (increase(lexia_casos_sensiveis_total[24h]))",
+     "legendFormat": "{{caso}}",
+     "instant": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "min": 0,
+     "decimals": 0,
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#338ced"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#338ced",
+        "value": null
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "orientation": "horizontal",
+    "displayMode": "basic",
+    "showUnfilled": true,
+    "valueMode": "text",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   }
+  },
+  {
+   "id": 27,
+   "type": "bargauge",
+   "title": "Dados sensíveis retirados das perguntas (24 h)",
+   "description": "Perguntas em que a categoria saiu antes do modelo (src/integracao/dados_sensiveis.py). Nunca o termo.",
+   "gridPos": {
+    "x": 8,
+    "y": 40,
+    "w": 8,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum by (categoria) (increase(lexia_dados_sensiveis_total[24h]))",
+     "legendFormat": "{{categoria}}",
+     "instant": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "min": 0,
+     "decimals": 0,
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#338ced"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#338ced",
+        "value": null
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "orientation": "horizontal",
+    "displayMode": "basic",
+    "showUnfilled": true,
+    "valueMode": "text",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   }
+  },
+  {
+   "id": 28,
+   "type": "bargauge",
+   "title": "Aprovações de privacidade (24 h)",
+   "description": "Dadas no balão de entrada, autorizações da consulta e do documento (uso_…), revogadas e pedidos recusados por falta delas (faltou).",
+   "gridPos": {
+    "x": 16,
+    "y": 40,
+    "w": 8,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum by (tipo, acao) (increase(lexia_aprovacoes_total[24h]))",
+     "legendFormat": "{{tipo}} · {{acao}}",
+     "instant": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "min": 0,
+     "decimals": 0,
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#338ced"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#338ced",
+        "value": null
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "orientation": "horizontal",
+    "displayMode": "basic",
+    "showUnfilled": true,
+    "valueMode": "text",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   }
+  },
+  {
    "id": 21,
    "type": "row",
    "title": "Logs (Loki): registros sem texto nem IP",
    "collapsed": false,
    "gridPos": {
     "x": 0,
-    "y": 39,
+    "y": 48,
     "w": 24,
     "h": 1
    },
@@ -1572,7 +1771,7 @@
    "description": "Quantas linhas cada registro recebeu. Cada linha é uma pergunta, avaliação, documento, recusa ou uso da API.",
    "gridPos": {
     "x": 0,
-    "y": 40,
+    "y": 49,
     "w": 12,
     "h": 8
    },
@@ -1738,7 +1937,7 @@
    "description": "Do registro técnico. Compare com o gráfico de status das métricas: os dois contam a mesma coisa.",
    "gridPos": {
     "x": 12,
-    "y": 40,
+    "y": 49,
     "w": 12,
     "h": 8
    },
@@ -1859,7 +2058,7 @@
    "description": "Uma linha por pergunta: versão, ação, status, fontes, rastro dos agentes, tokens e trace_id.",
    "gridPos": {
     "x": 0,
-    "y": 48,
+    "y": 57,
     "w": 24,
     "h": 10
    },

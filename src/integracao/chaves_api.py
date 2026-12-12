@@ -15,7 +15,7 @@ import json
 import os
 import secrets
 import threading
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 PREFIXO = 'lx_'
@@ -67,6 +67,18 @@ def revogar(caminho, id_chave: str, motivo: str = 'pela_lexo_ai', hoje=None) -> 
     if achou:
         _gravar(caminho, chaves)
     return achou
+
+
+def podar(caminho, anos: int = 5, hoje=None) -> int:
+    """Apaga o registro das chaves revogadas há mais de `anos` (o mesmo prazo das aprovações, docs/lgpd.md)."""
+    caminho = Path(caminho)
+    hoje = hoje or date.today()
+    limite = (hoje - timedelta(days=365 * anos + anos // 4)).isoformat()
+    chaves = _ler(caminho)
+    ficam = [c for c in chaves if c.get('ativa', True) or (c.get('revogada') or c.get('criada', '')) >= limite]
+    if len(ficam) != len(chaves):
+        _gravar(caminho, ficam)
+    return len(chaves) - len(ficam)
 
 
 def listar(caminho) -> list[dict]:

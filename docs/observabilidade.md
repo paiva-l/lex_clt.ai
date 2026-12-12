@@ -138,7 +138,7 @@ Janela de 28 dias. As regras estão em `observabilidade/prometheus/regras.yml`.
 - **Privacidade:** nenhum span leva o texto da pergunta ou da resposta, nem o IP. Há teste para isso.
 - **Threads:** o trace atravessa a thread dos agentes; o contexto é levado de propósito, porque a resposta sai em streaming.
 - **v3.6:** o motor congelado só tem o span `gateway`.
-- **Armazenamento:** o Jaeger guarda os traces na memória e eles somem ao reiniciar. Para guardar, troque por um armazenamento persistente (Badger, Elasticsearch ou Cassandra) na configuração do Jaeger.
+- **Armazenamento:** desde 2026-12-12, em disco (Badger, volume `jaeger_dados`), com prazo de vida de **48 h**. Cada trace é apagado sozinho 2 dias depois de chegar ([observabilidade/jaeger/jaeger.yml](../observabilidade/jaeger/jaeger.yml)), o prazo da Política de Privacidade ([lgpd.md](lgpd.md)).
 - **Medido em 2026-12-12:** uma pergunta deu um trace de 17 spans no Jaeger, com o transbordo visível em `llm.desvio`.
 
 ## Logs (Loki)
@@ -172,6 +172,6 @@ O painel está em `observabilidade/grafana/paineis/lexo_ai.json` e é criado na 
 ## Pendências
 
 - **Dados reais:** as metas dos SLOs devem ser revistas depois de algumas semanas de uso.
-- **Traces:** armazenamento persistente no Jaeger.
+- **Traces:** para mais de 2 dias, o prazo da Política precisa mudar antes.
 - **Oracle:** subir a pilha junto com o serviço, quando o deploy for autorizado.
 - **Regras:** um alerta de "sem tráfego" ainda não existe. Ele só faz sentido com uso constante.

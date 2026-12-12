@@ -440,6 +440,23 @@ describe('LGPD: balão de privacidade ao entrar, na consulta processual e no doc
     expect(caixa.textContent).toBe(aviso.mensagem);
   });
 
+  it('cada resposta diz que foi escrita por IA e com qual modelo', async () => {
+    const { document } = perguntarCom([sse({ ...FINAL, modelo: 'qwen/qwen3.8-27b' })]);
+    const rotulo = await esperar(() => bolha(document)?.querySelector('.origem-ia'));
+    expect(rotulo.textContent).toBe('Resposta gerada por inteligência artificial (modelo qwen/qwen3.8-27b). Confira as fontes.');
+  });
+
+  it('resposta fixa diz que não veio de um modelo de IA', async () => {
+    const { document } = perguntarCom([sse({ ...FINAL, status: 'fixa', modelo: null })]);
+    const rotulo = await esperar(() => bolha(document)?.querySelector('.origem-ia'));
+    expect(rotulo.textContent).toMatch(/sem modelo de IA/);
+  });
+
+  it('a página avisa que a conversa é com uma inteligência artificial', () => {
+    const { document } = abrirPagina('index.html');
+    expect(document.querySelector('.privacy').textContent).toMatch(/inteligência artificial, não com uma pessoa/);
+  });
+
   it('o rodapé liga os Termos de Uso e a Privacidade', () => {
     const { document } = abrirPagina('index.html');
     expect(document.querySelector('.footer a[href="/termos"]')).not.toBeNull();

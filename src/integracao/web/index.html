@@ -207,6 +207,7 @@
   .msg .texto:empty { display: none; }
   .msg .etapa + .texto:not(:empty) { margin-top: 8px; }
   .msg .cite { font-size: 11px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+  .msg .origem-ia { margin-top: 6px; font-size: 12px; color: var(--muted); }
   .msg .caixa { margin-top: 8px; padding: 8px 12px; border-radius: 10px; font-size: 13px; }
   .msg .caixa.aviso { background: #f6ecd9; border: 1px solid #e2cfa9; }
   .msg .caixa.erro { background: #f8e3dc; border: 1px solid #e3b6a6; color: #6b2a14; }
@@ -482,7 +483,7 @@
 
       <div class="privacy">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-        Este é um espaço para suas dúvidas. Evite compartilhar dados sensíveis.
+        Você está conversando com uma inteligência artificial, não com uma pessoa. Evite compartilhar dados sensíveis.
       </div>
     </section>
 
@@ -558,7 +559,8 @@
   const BALOES = {
     entrada: {
       titulo: 'Sua privacidade',
-      texto: `<p>Para responder, a Lexo.AI usa o texto que você escreve. Não pedimos cadastro e não guardamos a
+      texto: `<p><strong>A Lexo.AI é uma inteligência artificial:</strong> quem responde é um modelo de linguagem, não
+          uma pessoa. Para responder, ela usa o texto que você escreve. Não pedimos cadastro e não guardamos a
           pergunta, a resposta nem o seu IP. Antes de responder, retiramos os dados pessoais e sensíveis (saúde,
           religião, orientação sexual, raça, opinião política) que reconhecemos. Guardamos só esta aprovação, que
           você pode revogar na <a href="/privacidade#revogar" target="_blank" rel="noopener">Política</a>.</p>`,
@@ -801,6 +803,9 @@
       else if (ev.tipo === 'final') {
         bruto = ev.texto; b.texto.innerHTML = formatar(bruto);
         mostrarFontes(b, ev.fontes, ev.status);
+        b.appendChild(el('p', ev.modelo
+          ? `Resposta gerada por inteligência artificial (modelo ${ev.modelo}). Confira as fontes.`
+          : 'Resposta automática da Lexo.AI, de um texto fixo, sem modelo de IA.', 'origem-ia'));
         etapa(b, `Resposta concluída em ${Math.round(ev.segundos)} s.`, false);
         if (ev.avaliacao) mostrarAvaliacao(ev.avaliacao);
       } else if (ev.tipo === 'erro') { etapa(b, '', false); caixa(b, 'erro', ev.mensagem); }

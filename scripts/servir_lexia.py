@@ -35,6 +35,9 @@ Configuração por variáveis de ambiente (nenhuma chave fica no código nem no 
                             lexia_aprovacoes no mesmo banco), memoria (some ao reiniciar; só para testar) ou 0 (não pede)
   LEXIA_CONVITES_API        convites de uso único para /contratar (padrão .env.convites_api.json; scripts/chaves_api.py
                             convidar)
+  LEXIA_PODAR_EMAILS        1: uma vez por dia, manda para a lixeira do Gmail os e-mails "[Lexo.AI]" (avaliações e
+                            alertas) com mais de LEXIA_RETENCAO_DIAS (scripts/podar_emails.py). Padrão 0
+  LEXIA_GUARDA_APROVACOES_ANOS  anos de guarda das aprovações, chaves e convites depois de deixarem de valer (5)
   LEXIA_METRICAS_TOKEN      liga GET /metrics para o Prometheus, com este token (docs/observabilidade.md)
   LEXIA_OTLP_URL            manda os traces por OTLP/HTTP (ex.: http://127.0.0.1:4318, o Jaeger do
                             compose.observabilidade.yaml); sem ela, os spans não saem do processo
@@ -84,6 +87,7 @@ import json
 import os
 import sys
 import threading
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -321,6 +325,29 @@ def main():
     elif modo_aprovacoes == 'memoria':
         aprovacoes = ap.AprovacoesMemoria()
     convites = Convites(Path(os.environ.get('LEXIA_CONVITES_API') or ROOT / '.env.convites_api.json'))
+    # Prazos de guarda (docs/lgpd.md): aprovações, chaves revogadas e convites usados saem 5 anos depois de deixarem
+    # de valer; convites vencidos sem uso saem na hora. Roda a cada partida do serviço, como a poda dos registros.
+    from src.integracao import chaves_api as ca
+    anos = int(os.environ.get('LEXIA_GUARDA_APROVACOES_ANOS') or ap.ANOS_GUARDA)
+    saem = dict(aprovacoes=aprovacoes.podar(anos) if aprovacoes else 0, convites=convites.podar(anos),
+                chaves=ca.podar(caminho_chaves, anos) if caminho_chaves.exists() else 0)
+    if any(saem.values()):
+        print('prazo de guarda: ' + ', '.join(f'{n} {k}' for k, n in saem.items() if n) + ' apagados', flush=True)
+    if os.environ.get('LEXIA_PODAR_EMAILS') == '1' and enviador is not None:
+        from scripts.podar_emails import podar as podar_emails
+
+        def podar_todo_dia():
+            dias = int(os.environ.get('LEXIA_RETENCAO_DIAS') or 90)
+            while True:
+                try:
+                    n = podar_emails(os.environ['LEXIA_SMTP_USUARIO'], os.environ['LEXIA_SMTP_SENHA'], dias, True)
+                    if n:
+                        print(f'prazo de guarda: {n} e-mails com mais de {dias} dias para a lixeira', flush=True)
+                except Exception as erro:
+                    print(f'poda dos e-mails falhou ({type(erro).__name__}); tento de novo amanhã', flush=True)
+                time.sleep(86400)
+        threading.Thread(target=podar_todo_dia, daemon=True, name='podar-emails').start()
+        print('prazo de guarda: limpeza diária dos e-mails "[Lexo.AI]" ligada', flush=True)
     if chaves and motor != 'agentes':
         modo_api = 'desligada (precisa do motor de agentes)'
     app = criar_app(servico, chaves=chaves, aprovacoes=aprovacoes, convites=convites if chaves else None,
@@ -345,7 +372,9 @@ def main():
           f'{"no Postgres" if modo_aprovacoes == "postgres" else "na memória" if aprovacoes else "desligada"} '
           f'({aprovacoes.versao if aprovacoes else "-"})', flush=True)
     try:
-        uvicorn.run(app, host=args.host, port=args.port)
+        # Sem log de acesso: o do uvicorn tem o IP de cada pedido e iria para o log do contêiner, sem prazo
+        # (Política de Privacidade: o IP não é gravado). Erros continuam no log.
+        uvicorn.run(app, host=args.host, port=args.port, access_log=False)
     finally:
         rec.fechar()
         if aprovacoes:

@@ -59,7 +59,9 @@ class TestTextos(unittest.TestCase):
         texto = (WEB / 'privacidade.html').read_text(encoding='utf-8')
         for item in ('art. 7º, I', 'art. 11, I', 'art. 33, VIII', 'art. 7º, IX', 'art. 18', 'art. 48', 'art. 14',
                      'Groq', 'Estados Unidos', 'DataJud', 'Google Fonts', 'localStorage', 'Revogar a minha aprovação',
-                     '90 dias', 'só a sua aprovação', 'ANPD', 'digital.forensics.tracing@gmail.com'):
+                     '90 dias', 'só a sua aprovação', 'ANPD', 'digital.forensics.tracing@gmail.com',
+                     'Treino de modelos de inteligência artificial', 'reconhecimento facial', 'dado biométrico',
+                     'não guardam nenhum dado sensível'):
             self.assertIn(item, texto, item)
         self.assertNotIn('não usa cookies nem guarda o histórico da conversa no seu navegador: ao fechar a aba, a '
                          'conversa some. As fontes', texto)    # a frase velha, que ignorava o localStorage
@@ -68,7 +70,7 @@ class TestTextos(unittest.TestCase):
         texto = (WEB / 'termos.html').read_text(encoding='utf-8')
         for item in ('Responsabilidade pelo conteúdo que você envia', 'Remoção de conteúdo e suspensão pelo serviço',
                      'suspender ou revogar uma chave', 'não é consultoria jurídica', 'art. 49', 'art. 101, I',
-                     '/cancelar', 'nova análise'):
+                     '/cancelar', 'nova análise', 'não é usado para treinar'):
             self.assertIn(item, texto, item)
 
     def test_pagina_principal_liga_termos_e_privacidade(self):
@@ -216,9 +218,80 @@ class TestAprovacao(unittest.TestCase):
             self.assertFalse(banco.valida(linha['id']))
             self.assertFalse(banco.revogar(linha['id']))
             self.assertIsNone(banco.acrescentar(linha['id'], 'consulta_processual'))
+            self.assertIsInstance(banco.podar(), int)          # o DELETE com intervalo roda no Postgres
             banco._executar('DELETE FROM lexia_aprovacoes WHERE id = %s', (linha['id'],))
         finally:
             banco.fechar()
+
+
+class TestPrincipiosIA(unittest.TestCase):
+    """Art. 6º: necessidade (prazo de guarda de cada coisa) e transparência (você fala com uma IA, que modelo, treino)."""
+
+    def test_politica_diz_que_e_ia_qual_modelo_e_os_prazos(self):
+        texto = (WEB / 'privacidade.html').read_text(encoding='utf-8')
+        for item in ('Você está conversando com uma inteligência artificial', 'qwen/qwen3.8-27b', 'openai/gpt-oss-120b',
+                     'Usado em treino?', 'também podem ser dados pessoais', 'Prazos de guarda', '2 dias',
+                     'nem no log do servidor', 'mais 5 anos', 'art. 27'):
+            self.assertIn(item, texto, item)
+        self.assertNotIn('algumas horas', texto)
+        self.assertNotIn('não são apagados pelo prazo', texto)
+        self.assertIn('inteligência artificial</strong>: você conversa', (WEB / 'termos.html').read_text(encoding='utf-8'))
+
+    def test_pagina_avisa_que_e_ia(self):
+        html = (WEB / 'index.html').read_text(encoding='utf-8')
+        self.assertIn('Você está conversando com uma inteligência artificial, não com uma pessoa', html)
+        self.assertIn('A Lexo.AI é uma inteligência artificial:', html)
+        self.assertIn('Resposta gerada por inteligência artificial (modelo', html)
+
+    def test_servidor_sem_log_de_acesso_e_conteineres_com_teto(self):
+        self.assertIn('access_log=False', Path('scripts/servir_lexia.py').read_text(encoding='utf-8'))
+        for arquivo in ('compose.servico.yaml', 'compose.worker.yaml'):
+            texto = Path(arquivo).read_text(encoding='utf-8')
+            self.assertEqual(texto.count('max-size: 10m'), texto.count('restart: unless-stopped'), arquivo)
+
+    def test_traces_com_prazo_de_48_horas(self):
+        import yaml
+        conf = yaml.safe_load(Path('observabilidade/jaeger/jaeger.yml').read_text(encoding='utf-8'))
+        badger = conf['extensions']['jaeger_storage']['backends']['rastros']['badger']
+        self.assertEqual((badger['ttl']['spans'], badger['ephemeral']), ('48h', False))
+        self.assertIn('/etc/jaeger/jaeger.yml', Path('compose.observabilidade.yaml').read_text(encoding='utf-8'))
+
+    def test_aprovacao_sai_5_anos_depois_de_deixar_de_valer(self):
+        from datetime import datetime, timedelta, timezone
+        agora = datetime(2026, 12, 12, tzinfo=timezone.utc)
+        relogio = [agora - timedelta(days=6 * 365)]
+        banco = ap.AprovacoesMemoria(relogio=lambda: relogio[0])
+        velha_revogada = banco.registrar('uso_pagina', FINALIDADES_ENTRADA)['id']
+        banco.revogar(velha_revogada)
+        velha_substituida = banco.registrar('uso_pagina', FINALIDADES_ENTRADA)['id']
+        contrato_ativo = banco.registrar('contratacao_api', ('api_escritorios',))['id']
+        relogio[0] = agora - timedelta(days=365)
+        recente_revogada = banco.registrar('uso_pagina', FINALIDADES_ENTRADA)['id']
+        banco.revogar(recente_revogada)
+        banco.documentos = dict(banco.documentos, versao='termos-2032-01-01.politica-2032-01-01')
+        self.assertEqual(banco.podar(5, agora=agora), 2)
+        self.assertIsNone(banco.obter(velha_revogada))
+        self.assertIsNone(banco.obter(velha_substituida))
+        self.assertIsNotNone(banco.obter(contrato_ativo))          # contratação ativa fica
+        self.assertIsNotNone(banco.obter(recente_revogada))        # revogada há 1 ano: ainda é prova
+
+    def test_chaves_e_convites_saem_no_prazo(self):
+        from datetime import date
+        from src.integracao import chaves_api as ca
+        with tempfile.TemporaryDirectory() as d:
+            caminho = Path(d) / 'chaves.json'
+            _, velha = ca.criar(caminho, 'Antigo', hoje=date(2019, 1, 1))
+            ca.revogar(caminho, velha['id'], hoje=date(2020, 1, 1))
+            _, ativa = ca.criar(caminho, 'Ativo', hoje=date(2019, 1, 1))
+            _, recente = ca.criar(caminho, 'Recente', hoje=date(2025, 1, 1))
+            ca.revogar(caminho, recente['id'], hoje=date(2025, 6, 1))
+            self.assertEqual(ca.podar(caminho, 5, hoje=date(2026, 12, 12)), 1)
+            self.assertEqual({c['id'] for c in ca.listar(caminho)}, {ativa['id'], recente['id']})
+            convites = ct.Convites(Path(d) / 'convites.json')
+            convites.criar('Vencido', 'piloto', dias=14, hoje=date(2026, 11, 1))
+            _, valido = convites.criar('Válido', 'piloto', dias=14, hoje=date(2026, 12, 10))
+            self.assertEqual(convites.podar(5, hoje=date(2026, 12, 12)), 1)
+            self.assertEqual([c['id'] for c in convites.listar()], [valido['id']])
 
 
 class TestDadosSensiveis(unittest.TestCase):

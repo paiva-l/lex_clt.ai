@@ -48,6 +48,10 @@ AVALIACOES = Counter('lexia_avaliacoes_total', 'Votos do balão "ajudou?".', ['v
 DADOS_SENSIVEIS = Counter('lexia_dados_sensiveis_total', 'Perguntas com dado sensível retirado (LGPD, art. 5º, II), '
                           'por categoria fixa de dados_sensiveis.CATEGORIAS; nunca o termo.', ['categoria'],
                           registry=REGISTRO)
+CASOS = ('suicidio', 'violencia', 'trabalho_escravo', 'trabalho_infantil', 'assedio_sexual', 'acidente')
+CASOS_SENSIVEIS = Counter('lexia_casos_sensiveis_total', 'Casos sensíveis reconhecidos pela Triagem (risco imediato e '
+                          'casos graves). Só esta contagem: o registro técnico não guarda o tipo do caso (LGPD, art. '
+                          '11: dado de saúde não cabe no legítimo interesse dos registros).', ['caso'], registry=REGISTRO)
 APROVACOES = Counter('lexia_aprovacoes_total', 'Aprovações dos Termos e da Política: dadas, revogadas e pedidos '
                      'recusados por falta delas (428).', ['tipo', 'acao'], registry=REGISTRO)
 EM_ANDAMENTO = Gauge('lexia_perguntas_em_andamento', 'Perguntas sendo respondidas agora.', registry=REGISTRO)
@@ -88,6 +92,11 @@ def observar_registro(reg: dict):
             LLM_TOKENS.labels(modelo, 'saida').inc(llm['tokens_saida'])
         if llm.get('espera_429'):
             LLM_ESPERA.labels(modelo).inc(llm['espera_429'])
+
+
+def contar_casos_sensiveis(casos):
+    for c in casos or []:
+        CASOS_SENSIVEIS.labels(c if c in CASOS else 'outro').inc()
 
 
 def observar_abuso(reg: dict):

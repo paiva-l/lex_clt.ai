@@ -1,0 +1,47 @@
+# Jaeger v2 (docs/observabilidade.md). Traces em disco (Badger) com prazo de vida: cada trace é apagado sozinho
+# 48 h depois de chegar (Política de Privacidade, "O que guardamos": rastros de desempenho por até 2 dias).
+# Os traces não têm texto de pergunta nem IP: só etapas, tempos, modelo, tokens e o id da chave da API.
+service:
+  extensions: [jaeger_storage, jaeger_query, healthcheckv2]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [jaeger_storage_exporter]
+  telemetry:
+    logs:
+      level: info
+
+extensions:
+  healthcheckv2:
+    use_v2: true
+    http:
+      endpoint: 0.0.0.0:13133
+  jaeger_query:
+    storage:
+      traces: rastros
+    ui:
+      config_file: ""
+  jaeger_storage:
+    backends:
+      rastros:
+        badger:
+          directories:
+            keys: /badger/keys
+            values: /badger/values
+          ephemeral: false
+          ttl:
+            spans: 48h
+
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch:
+
+exporters:
+  jaeger_storage_exporter:
+    trace_storage: rastros

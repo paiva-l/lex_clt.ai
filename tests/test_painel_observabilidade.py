@@ -29,7 +29,7 @@ class TestPainel(unittest.TestCase):
                              llm=dict(espera_429=2.5)), dict(de='validacao', ms=10, reprovadas={'0': 'prazo: sem fonte'})]),
                 dict(base, acao='responder', status='resposta_segura', segundos=40.0, tokens=6000, erro='x'),
                 dict(base, acao='institucional', status='fixa', segundos=0.0),
-                dict(base, acao='risco_imediato', status='fixa', segundos=0.0, casos_sensiveis=['suicidio']),
+                dict(base, acao='caso_sensivel', status='fixa', segundos=0.0),
                 dict(base, data='2026-11-01', status='aprovada', segundos=99.0),   # fora do período
                 'linha quebrada',
             ]),
@@ -53,8 +53,8 @@ class TestPainel(unittest.TestCase):
         self.assertEqual(dia['perguntas'], 4)
         self.assertEqual(dia['status'], {'aprovada': 1, 'resposta_segura': 1, 'fixa': 2})
         self.assertEqual(dia['erros'], 1)
-        self.assertEqual(dia['acoes']['risco imediato'], 1)
-        self.assertEqual(dia['casos_sensiveis'], {'suicidio': 1})
+        self.assertEqual(dia['acoes']['caso sensível'], 1)
+        self.assertNotIn('casos_sensiveis', dia)
 
     def test_latencia_ignora_respostas_fixas(self):
         [dia] = self.p['perguntas']

@@ -20,13 +20,17 @@ import hashlib
 import re
 import secrets
 import threading
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 WEB = Path(__file__).with_name('web')
 TERMOS = WEB / 'termos.html'
 POLITICA = WEB / 'privacidade.html'
 TIPOS = ('uso_pagina', 'contratacao_api', 'cancelamento_api')
+# Prazo de guarda depois que a aprovação deixa de valer (revogada, ou da página e substituída por versão nova): o
+# necessário para comprovar o consentimento (art. 8º, § 2º) e responder a uma reclamação de consumo (CDC, art. 27:
+# 5 anos). A conferir pelo advogado revisor (docs/lgpd.md, "Prazos de guarda").
+ANOS_GUARDA = 5
 FINALIDADES = ('responder_perguntas', 'ler_documentos', 'consulta_processual', 'transferencia_internacional',
                'dados_saude_trabalho', 'api_escritorios')
 _META_VERSAO = re.compile(r'<meta\s+name="versao"\s+content="([^"]+)"', re.I)
@@ -114,8 +118,25 @@ class AprovacoesMemoria:
                 linha['finalidades'].append(finalidade)
             return list(linha['finalidades'])
 
+    def podar(self, anos: int = ANOS_GUARDA, agora=None) -> int:
+        """Apaga as aprovações que deixaram de valer há mais de `anos`. Devolve quantas saíram."""
+        agora = agora or self.relogio()
+        limite = agora - timedelta(days=365 * anos + anos // 4)
+        with self.trava:
+            saem = [i for i, l in self.linhas.items() if _venceu(l, limite, self.versao)]
+            for i in saem:
+                del self.linhas[i]
+        return len(saem)
+
     def fechar(self):
         pass
+
+
+def _venceu(linha, limite, versao_atual):
+    if linha['revogado_em'] is not None:
+        return linha['revogado_em'] < limite
+    # da página, substituída por uma versão nova dos textos; contratação ativa só sai depois do cancelamento
+    return linha['tipo'] == 'uso_pagina' and linha['versao'] != versao_atual and linha['criado_em'] < limite
 
 
 CRIAR_TABELA = """
@@ -193,6 +214,12 @@ class AprovacoesPostgres(AprovacoesMemoria):
     def revogar(self, id_aprovacao):
         return self._executar('UPDATE lexia_aprovacoes SET revogado_em = now() WHERE id = %s AND revogado_em IS NULL',
                               (id_aprovacao,)) == 1
+
+    def podar(self, anos: int = ANOS_GUARDA, agora=None) -> int:
+        return self._executar(
+            "DELETE FROM lexia_aprovacoes WHERE (revogado_em IS NOT NULL AND revogado_em < now() - make_interval(years => %s)) "
+            "OR (revogado_em IS NULL AND tipo = 'uso_pagina' AND versao <> %s "
+            "AND criado_em < now() - make_interval(years => %s))", (anos, self.versao, anos))
 
     def fechar(self):
         if self.conexao is not None:

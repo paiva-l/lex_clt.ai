@@ -1,7 +1,8 @@
 """Painel de observabilidade da Lexo.AI, a partir dos registros locais (sem texto de pergunta nem IP).
 
 Junta, por dia e por versão do motor:
-  - **uso:** perguntas, ações da Triagem (responder, resposta fixa, risco imediato…), casos sensíveis;
+  - **uso:** perguntas, ações da Triagem (responder, resposta fixa, caso sensível…). O tipo do caso sensível não fica
+    no registro (LGPD, art. 11; docs/lgpd.md): a contagem por tipo está só no Grafana (lexia_casos_sensiveis_total);
   - **qualidade (eval online):** aprovadas, resposta segura, frases reprovadas por motivo, erros;
   - **latência:** p50 e p95 do tempo total e de cada etapa (pesquisa, análise, comunicação, validação), espera por
     limite por minuto do provedor (429), perguntas que foram ao modelo de reserva (transbordo), chamadas por modelo;
@@ -35,7 +36,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ETAPAS = ('pesquisa', 'analise', 'comunicacao', 'validacao')
 NOMES_ACAO = {'responder': 'respondida', 'orientar_sem_aconselhar': 'caso concreto', 'institucional': 'sobre o app',
               'consulta_individual': 'consulta individual', 'fora_escopo': 'fora do escopo',
-              'outra_jurisdicao': 'outro país', 'risco_imediato': 'risco imediato'}
+              'outra_jurisdicao': 'outro país', 'risco_imediato': 'risco imediato',
+              'caso_sensivel': 'caso sensível'}
 
 
 def ler(caminho, inicio):
@@ -89,7 +91,6 @@ def resumir_perguntas(regs, limite_tokens_dia=0):
             acoes=dict(Counter(NOMES_ACAO.get(r.get('acao'), r.get('acao') or '?') for r in rs)),
             status=dict(Counter(r.get('status') or '?' for r in rs)),
             erros=sum(1 for r in rs if r.get('erro')),
-            casos_sensiveis=dict(Counter(c for r in rs for c in r.get('casos_sensiveis') or [])),
             latencia=dict(p50=pct([r.get('segundos') for r in rs if r.get('status') != 'fixa'], 50),
                           p95=pct([r.get('segundos') for r in rs if r.get('status') != 'fixa'], 95)),
             etapas={e: dict(p50=pct(v, 50), p95=pct(v, 95)) for e, v in etapas.items()},
@@ -163,8 +164,7 @@ def texto(p):
                    f"  ações: {_contagem(ultimo['acoes'])}",
                    f"  chamadas por modelo: {_contagem(ultimo['modelos'])}; perguntas com transbordo: {ultimo['transbordo']}",
                    f"  etapas (p50/p95 s): " + (', '.join(f"{e} {_s(v['p50'])}/{_s(v['p95'])}" for e, v in ultimo['etapas'].items()) or '—'),
-                   f"  frases reprovadas: {_contagem(ultimo['reprovacoes'])}",
-                   f"  casos sensíveis: {_contagem(ultimo['casos_sensiveis'])}"]
+                   f"  frases reprovadas: {_contagem(ultimo['reprovacoes'])}"]
     linhas += ['', 'Avaliação do público (por versão)']
     for versao, a in p['avaliacoes'].items():
         linhas.append(f"  {versao}: {a['sim']} sim, {a['nao']} não ({a['ajudou']:.0%} ajudou); motivos do não: {_contagem(a['motivos'])}")
@@ -201,9 +201,9 @@ def pagina(p):
             ['Data', 'Total', 'Perguntas com LLM', 'Mediana', 'Maior', 'Do limite diário'],
             [[d['data'], d['tokens']['total'], d['tokens']['com_llm'], d['tokens']['mediana'], d['tokens']['maior'],
               f"{d['tokens']['fracao_limite']:.0%}" if d['tokens']['fracao_limite'] is not None else '—'] for d in dias])),
-        ('Triagem e casos sensíveis', tabela(
-            ['Data', 'Ações', 'Casos sensíveis', 'Frases reprovadas (motivos)'],
-            [[d['data'], _contagem(d['acoes']), _contagem(d['casos_sensiveis']), _contagem(d['reprovacoes'])] for d in dias])),
+        ('Triagem', tabela(
+            ['Data', 'Ações', 'Frases reprovadas (motivos)'],
+            [[d['data'], _contagem(d['acoes']), _contagem(d['reprovacoes'])] for d in dias])),
         ('Avaliação do público', tabela(
             ['Versão', 'Sim', 'Não', 'Ajudou', 'Motivos do não'],
             [[v, a['sim'], a['nao'], f"{a['ajudou']:.0%}", _contagem(a['motivos'])] for v, a in p['avaliacoes'].items()])),

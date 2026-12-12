@@ -219,7 +219,7 @@ Desde 2026-12-11, no motor de agentes (`src/agentes/casos_sensiveis.py`, chamado
 | Assédio sexual | "Meu chefe me assedia sexualmente" | Boletim de ocorrência, Central de Atendimento à Mulher 180, sindicato, MPT, 190 |
 | Acidente de trabalho | "Sofri um acidente e a empresa não quer emitir a CAT" | SAMU 192; CAT emitida pelo próprio trabalhador, dependentes, sindicato, médico ou autoridade pública (art. 22, § 2º, da Lei 8.213/1991), pelo Meu INSS ou pelo 135; denúncia ao Ministério do Trabalho e Emprego e ao MPT |
 
-- **Registro:** guarda só o rótulo do caso (`casos_sensiveis`, por exemplo `risco_imediato` ou `acidente`), sem o texto, junto com o hash da pergunta.
+- **Registro:** desde 2026-12-12, não guarda o tipo do caso, que é dado de saúde (LGPD, art. 11). No risco imediato, a ação fica só `caso_sensivel`. A contagem por tipo (`suicidio`, `acidente`…) existe só somada, na métrica `lexia_casos_sensiveis_total` do Grafana, sem ligação com uma pergunta.
 - **Conferência:** nas 100 perguntas da curadoria, nos 20 casos da guarda de entrada e nas 20 do `externo_01`, nenhuma foi desviada para o risco imediato. Só uma ganha encaminhamento, a de demissão depois de afastamento por acidente de trabalho, que recebe os canais de acidente. Testes em `tests/test_agentes.py` (`TestCasosSensiveis`).
 - **Limites:**
   - o reconhecimento é por expressões, então um relato escrito de outro jeito pode não ser reconhecido;

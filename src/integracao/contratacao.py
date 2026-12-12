@@ -90,6 +90,18 @@ class Convites:
                     return True
         return False
 
+    def podar(self, anos: int = 5, hoje=None) -> int:
+        """Convites vencidos sem uso saem na hora; os usados, `anos` depois do uso (prova da contratação)."""
+        hoje = hoje or date.today()
+        limite = (hoje - timedelta(days=365 * anos + anos // 4)).isoformat()
+        with self.trava:
+            convites = self._ler()
+            ficam = [c for c in convites if (c.get('usado') and c['usado'] >= limite) or
+                     (not c.get('usado') and c['expira'] >= hoje.isoformat())]
+            if len(ficam) != len(convites):
+                self._gravar(ficam)
+        return len(convites) - len(ficam)
+
     def listar(self) -> list[dict]:
         with self.trava:
             return [{k: v for k, v in c.items() if k != 'sha256'} for c in self._ler()]

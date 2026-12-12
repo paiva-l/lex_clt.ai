@@ -29,7 +29,7 @@ A Triagem reconhece, por expressões, risco imediato e casos graves (`src/agente
 - **Risco imediato** (ideação suicida, violência ou ameaça física): vira a ação `risco_imediato`, com resposta fixa e canais de emergência, sem busca e sem LLM, antes de qualquer outra regra.
 - **Casos graves** (trabalho escravo, trabalho infantil, assédio sexual, acidente de trabalho): seguem a rota normal, e a resposta final ganha o encaminhamento fixo com os canais oficiais, depois do validador.
 
-O registro tem `casos_sensiveis`, só com o rótulo. Os detalhes e os canais estão em [sobre_lexo_ai.md](sobre_lexo_ai.md#casos-sensíveis).
+O registro não guarda o tipo do caso, que é dado de saúde (LGPD, art. 11): no risco imediato, a `acao` vira `caso_sensivel`, e a contagem por tipo fica só na métrica `lexia_casos_sensiveis_total` ([lgpd.md](lgpd.md)). Os detalhes e os canais estão em [sobre_lexo_ai.md](sobre_lexo_ai.md#casos-sensíveis).
 
 ## Reforço da norma central (2026-12-11)
 

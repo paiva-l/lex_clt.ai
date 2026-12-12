@@ -106,6 +106,69 @@ Se o Postgres não abre, o serviço não sobe. Ele não segue sem a aprovação.
 
 **Limite:** o reconhecimento é por expressões. Um dado escrito de outro jeito passa, e por isso a página continua pedindo que a pessoa não escreva dados sensíveis.
 
+## Registros e casos sensíveis
+
+Os registros técnicos usam legítimo interesse (art. 7º, IX), e essa base não serve para dado sensível (art. 11). Por isso, desde 2026-12-12, nenhum registro tem dado sensível:
+- **Tipo do caso:** o risco imediato (ideação suicida, violência) e os casos graves (trabalho escravo, trabalho infantil, assédio sexual, acidente) não ficam mais no `logs/lexia_registro.jsonl`. No risco imediato, a `acao` gravada é só `caso_sensivel`.
+- **Contagem:** cada tipo vira só uma contagem somada, na métrica `lexia_casos_sensiveis_total{caso}`, sem hash, data por pergunta nem trace. Ela aparece no Grafana, na linha "Privacidade (LGPD)".
+- **Painel local:** `scripts/painel_observabilidade.py` não mostra mais os casos por tipo.
+
+## Treino de modelos
+
+Treinar ou fazer fine-tuning de modelos com dados de quem usa o serviço é outra finalidade, com base própria. A Lexo.AI **não faz isso**:
+- **Não teria como:** o texto das perguntas, das respostas e dos documentos não é guardado.
+- **O que ajusta os modelos:** o ajuste no Kaggle usa só a base própria do projeto (leis, súmulas e decisões públicas).
+- **Onde isso está escrito:**
+  - na Política (seção "Treino de modelos", e no resumo);
+  - nos Termos (cláusula 7, e na 8 para a API).
+- **Se um dia mudar:** só com nova base legal (consentimento destacado, ou legítimo interesse com teste de legítimo interesse documentado), aviso, nova versão dos textos e novo aceite. Dado sensível, nunca sem consentimento específico.
+
+## Fotos e biometria
+
+A leitura de fotos só reconhece as letras do documento:
+- não há reconhecimento facial nem análise de rosto ou de digital;
+- uma foto da carteira de trabalho ou do RG mostra um rosto, mas nada é extraído dele;
+- nenhum dado biométrico é gerado (art. 5º, II). A Política diz isso na seção do documento.
+
+## Princípios do art. 6º aplicados à IA
+
+### Finalidade e necessidade: guardar só o necessário
+
+O texto da pergunta e o da resposta são dados pessoais quando identificam alguém. Por isso, nenhum dos dois é gravado. A Política diz isso em "O que acontece com a sua pergunta".
+
+| O quê | Onde | Prazo | Como é apagado |
+|---|---|---|---|
+| Texto da pergunta e da resposta | memória do processo | enquanto a resposta é escrita | não é gravado |
+| IP | memória (limites por hora) | até 1 h | não é gravado. O **log de acesso do uvicorn está desligado** (`access_log=False`), porque ele punha o IP de cada pedido no log do contêiner |
+| Documento | Redis | 10 min na fila; resultado 5 min | TTL do Redis |
+| Registros técnicos (`logs/*.jsonl`) | disco | 90 dias (`LEXIA_RETENCAO_DIAS`) | poda diária do `Registrador` |
+| Cópia dos registros no Loki | volume `loki_dados` | 90 dias (`retention_period: 2160h`) | compactador do Loki |
+| Métricas no Prometheus | volume `prometheus_dados` | 90 dias (`--storage.tsdb.retention.time`) | o próprio Prometheus |
+| Traces no Jaeger | volume `jaeger_dados` | **48 h** | TTL do Badger |
+| Log dos contêineres (erros) | Docker | até 30 MB por contêiner (3 arquivos de 10 MB) | rotação do `json-file` |
+| E-mails de avaliação e de alerta | Gmail | 90 dias | `scripts/podar_emails.py --apagar`, ou todo dia com `LEXIA_PODAR_EMAILS=1` (vão para a lixeira, que o Gmail esvazia em 30 dias) |
+| Aprovações | Postgres | enquanto valer, mais 5 anos depois de revogada ou substituída | poda na partida do serviço (`LEXIA_GUARDA_APROVACOES_ANOS`) |
+| Chaves revogadas e convites usados | `.env.chaves_api.json`, `.env.convites_api.json` | 5 anos depois do cancelamento ou do uso; convite vencido sem uso sai na hora | poda na partida do serviço |
+
+Os e-mails não têm dado pessoal: só o voto, o motivo, as fontes e o hash da pergunta, ou os números do alerta. Mesmo assim, têm prazo.
+
+Os 5 anos vêm de dois pontos: comprovar o consentimento (art. 8º, § 2º) e o prazo do CDC para a reclamação de consumo (art. 27). O advogado precisa conferir.
+
+### Transparência: a pessoa sabe que fala com uma IA
+
+- **Na página:**
+  - a faixa de baixo diz "Você está conversando com uma inteligência artificial, não com uma pessoa";
+  - o balão de entrada começa com "A Lexo.AI é uma inteligência artificial";
+  - cada resposta termina com "Resposta gerada por inteligência artificial (modelo …)". O nome do modelo vem do evento final, então muda sozinho se o modelo mudar. Uma resposta fixa diz que não veio de um modelo.
+- **Na Política:** a seção "Você está conversando com uma inteligência artificial" tem uma tabela de **qual dado vai para qual modelo**, e se ele é usado em treino:
+  - pergunta: busca local (BGE-M3 e o reordenador) e resposta pelo qwen/qwen3.8-27b no Groq, com a reserva gpt-oss-120b;
+  - documento: nenhum modelo de linguagem;
+  - número do processo: DataJud.
+- **Nos Termos:** a cláusula 1 diz que a Lexo.AI é uma IA e que nenhum humano revisa a resposta antes.
+- **Na API:** o campo `modelo` vem em toda resposta.
+
+**Ao trocar de modelo:** atualizar a tabela da Política e mudar a versão dela, porque o destino dos dados mudou.
+
 ## Termos de Uso
 
 [termos.html](../src/integracao/web/termos.html) tem 13 cláusulas:
@@ -172,7 +235,8 @@ Para o advogado revisor:
 6. **Lista de dados sensíveis:** o que sai e o que fica. Em especial, deficiência e sindicato, que ficam.
 7. **Termos:** a limitação de responsabilidade (cláusula 10) frente ao CDC, art. 25 e art. 51, I, e o foro (cláusula 12).
 8. **Planos:** o texto de arrependimento e de cancelamento antes de um plano pago. No pago, faltam o meio de pagamento, a nota fiscal e o reembolso proporcional.
-9. **Google Fonts:** a página carrega as fontes do Google antes do aceite, o que leva o IP ao Google. A Política diz isso. A alternativa é servir as fontes do próprio servidor.
+9. **Treino pelo provedor de IA:** conferir nos termos da API do Groq se ele usa os dados enviados para treinar os modelos dele. A Política só afirma o que a Lexo.AI faz.
+10. **Google Fonts:** a página carrega as fontes do Google antes do aceite, o que leva o IP ao Google. A Política diz isso. A alternativa é servir as fontes do próprio servidor.
 
 Técnicas:
 - **Docker e Oracle:** montar `.env.convites_api.json` e o arquivo de chaves no contêiner. A tabela de aprovações usa o mesmo `LEXIA_DATABASE_URL`.

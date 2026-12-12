@@ -67,7 +67,12 @@ services:
   jaeger:
     image: jaegertracing/jaeger:2.1.0
     restart: unless-stopped
-    # Traces na memória (os últimos; somem ao reiniciar). Para guardar, trocar por um armazenamento (docs).
+    # Traces em disco (Badger), apagados sozinhos 48 h depois de chegar (observabilidade/jaeger/jaeger.yml).
+    command: [--config, /etc/jaeger/jaeger.yml]
+    user: "0"                      # o volume nomeado nasce do root; o Badger precisa escrever nele
+    volumes:
+      - ./observabilidade/jaeger/jaeger.yml:/etc/jaeger/jaeger.yml:ro
+      - jaeger_dados:/badger
     ports:
       - 127.0.0.1:16686:16686      # interface
       - 127.0.0.1:4318:4318        # OTLP/HTTP (o serviço manda os traces aqui)
@@ -99,3 +104,4 @@ volumes:
   loki_dados:
   alloy_dados:
   grafana_dados:
+  jaeger_dados:

@@ -15,6 +15,9 @@ services:
     build: .
     image: lexia-servico:v3.6
     restart: unless-stopped
+    logging:                     # log do contêiner com teto (LGPD: prazo de guarda; docs/lgpd.md)
+      driver: json-file
+      options: {max-size: 10m, max-file: "3"}
     depends_on:
       postgres:
         condition: service_healthy
@@ -36,6 +39,9 @@ services:
     profiles: [ollama]
     image: ollama/ollama:0.40.16             # a versão das medições no Kaggle
     restart: unless-stopped
+    logging:                     # log do contêiner com teto (LGPD: prazo de guarda; docs/lgpd.md)
+      driver: json-file
+      options: {max-size: 10m, max-file: "3"}
     environment:
       OLLAMA_KEEP_ALIVE: "-1"
       OLLAMA_NUM_PARALLEL: "2"               # mantém o cache do prefixo da escolha e da redação (servir_lexia.py)

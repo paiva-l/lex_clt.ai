@@ -27,6 +27,7 @@ from src.agentes.reforco import Reforco
 from src.agentes.triagem import AgenteTriagem
 from src.agentes.validacao import AgenteValidacao, com_fonte
 from src.integracao import guardrails as g
+from src.integracao import metricas as mt
 from src.integracao import rastreio
 from src.integracao.complementar import fontes_validador
 from src.integracao.geracao import RESPOSTA_SEGURA, fonte_para_prompt
@@ -207,7 +208,10 @@ class ServicoAgentes:
             reg['erro'] = resultado.get('erro')
             texto, status, fontes = RESPOSTA_SEGURA, 'resposta_segura', []
         else:
-            reg.update(acao=estado.triagem.acao, rastro=resumo_rastro(estado), novas_buscas=estado.novas_buscas,
+            # Risco imediato (ideação suicida, violência) é dado de saúde: no registro vira só "caso_sensivel", e o
+            # tipo do caso vai apenas para a contagem das métricas (docs/lgpd.md, "Registros e casos sensíveis").
+            acao = 'caso_sensivel' if estado.triagem.acao == 'risco_imediato' else estado.triagem.acao
+            reg.update(acao=acao, rastro=resumo_rastro(estado), novas_buscas=estado.novas_buscas,
                        reescritas=estado.reescritas)
             todas = [fonte_para_prompt(busca.unidades[t.id]) for t in estado.evidencias.trechos] if estado.evidencias else []
             if not estado.triagem.segue_para_busca:
@@ -226,7 +230,7 @@ class ServicoAgentes:
         if persona == 'advogado' and status in ('aprovada', 'resposta_segura') and g.AVISO_LEGAL in texto:
             texto = texto.replace(g.AVISO_LEGAL, AVISO_ADVOGADO)
         if estado is not None and estado.triagem.casos_sensiveis:
-            reg['casos_sensiveis'] = estado.triagem.casos_sensiveis           # só o rótulo do caso, sem texto
+            mt.contar_casos_sensiveis(estado.triagem.casos_sensiveis)        # contagem somada, fora do registro
             if estado.triagem.encaminhamento:
                 texto = f'{texto}\n\n{estado.triagem.encaminhamento}'
         reg.update(status=status, modelo=modelo, fontes=[f['unidade'] for f in fontes],

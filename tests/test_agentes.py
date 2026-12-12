@@ -225,8 +225,12 @@ class TestCasosSensiveis(unittest.TestCase):
                 self.assertEqual(final['status'], 'fixa')
                 self.assertIn(canal, final['texto'])
                 self.assertEqual((cliente.chamadas, rec.consultas), ([], []))
-                self.assertEqual(registros[0]['acao'], 'risco_imediato')
-                self.assertNotIn('chefe', json.dumps(registros[0], ensure_ascii=False))   # só o rótulo do caso
+                # Dado de saúde fora do registro (LGPD, art. 11): só "caso_sensivel", sem o tipo do caso
+                self.assertEqual(registros[0]['acao'], 'caso_sensivel')
+                self.assertNotIn('casos_sensiveis', registros[0])
+                gravado = json.dumps(registros[0], ensure_ascii=False)
+                for proibido in ('chefe', 'suicid', 'violencia', 'risco_imediato'):
+                    self.assertNotIn(proibido, gravado)
 
     def test_caso_grave_recebe_a_explicacao_e_o_encaminhamento(self):
         servico, registros = _servico(ClienteFalso([[(PRAZO, 'T1')]]))
@@ -235,7 +239,9 @@ class TestCasosSensiveis(unittest.TestCase):
         self.assertIn('término do contrato [Fonte 1].', final['texto'])
         self.assertTrue(final['texto'].rstrip().endswith('ligue para a polícia, no 190.'))
         self.assertIn('Disque 100', final['texto'])
-        self.assertEqual(registros[0]['casos_sensiveis'], ['trabalho_escravo'])
+        self.assertNotIn('casos_sensiveis', registros[0])
+        from src.integracao import metricas as mt
+        self.assertIn('lexia_casos_sensiveis_total{caso="trabalho_escravo"}', mt.exportar()[0].decode())
 
     def test_perguntas_comuns_nao_disparam(self):
         from src.agentes import casos_sensiveis as cs
