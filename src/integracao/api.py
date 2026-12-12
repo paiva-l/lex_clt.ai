@@ -40,12 +40,15 @@ API dos escritórios (2026-12-11, piloto fechado; docs/api_advogados.md; só com
                        → JSON {versao, status, texto, publico, fontes (estruturadas, com o trecho), modelo, segundos}.
                        Cotas por chave (perguntas e tokens por hora, janela deslizante), em vez das do IP; 401 sem
                        chave válida; o uso vai para `registrar_api` (id da chave, status, tokens; sem texto).
+Observabilidade (2026-12-12; docs/observabilidade.md): GET /metrics para o Prometheus, só com `metricas_token`
+(cabeçalho `Authorization: Bearer <token>`; sem token configurado, 404), e um span `gateway` por pedido (rastreio.py).
 O endereço IP só fica na memória, para o limite; não é gravado. O registro de cada pergunta (servico.py) não tem o
 texto da pergunta nem da resposta.
 """
 from __future__ import annotations
 
 import hashlib
+import hmac
 import inspect
 import json
 import threading
@@ -54,11 +57,13 @@ from collections import defaultdict, deque
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
 from . import guardrails as g
+from . import metricas as mt
+from . import rastreio
 from .abuso import RegistroAbuso
 from .avaliacao import MOTIVOS, VOTOS, Avaliacoes
 from .servico import VERSAO
@@ -163,7 +168,7 @@ def _ip(request, confiar_proxy):
 def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=1500, confiar_proxy=False, consulta=None,
               max_corpo=MAX_CORPO, abuso: RegistroAbuso | None = None, documentos=None, max_documento=MAX_DOCUMENTO,
               tokens_por_hora=0, avaliacoes: Avaliacoes | None = None, registrar_avaliacao=None, enviador=None,
-              avaliacoes_por_hora=60, chaves=None, registrar_api=None):
+              avaliacoes_por_hora=60, chaves=None, registrar_api=None, metricas_token: str | None = None):
     versao = getattr(servico, 'versao', VERSAO)
     app = FastAPI(title='LexIA', version=versao, docs_url=None, redoc_url=None)
     limite = LimitePorHora(limite_por_hora)
@@ -197,6 +202,41 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
                 return JSONResponse({'detail': f'Pedido grande demais (máximo de {teto}).'}, status_code=413)
         return await call_next(request)
 
+    mt.INFO.labels(versao, getattr(servico, 'versao', '').startswith('agentes') and 'agentes' or 'v36').set(1)
+
+    @app.middleware('http')
+    async def medir(request: Request, call_next):
+        """Métrica e span `gateway` de cada pedido. Rótulo pela rota do FastAPI, nunca pelo caminho bruto."""
+        inicio = time.perf_counter()
+        with rastreio.tracer().start_as_current_span('gateway', kind=rastreio.trace.SpanKind.SERVER) as s:
+            s.set_attribute('http.request.method', request.method)
+            codigo = 500
+            try:
+                resposta = await call_next(request)
+                codigo = resposta.status_code
+                return resposta
+            finally:
+                rota = mt.rota_de(request)
+                s.update_name(f'gateway {request.method} {rota}')
+                s.set_attribute('http.route', rota)
+                s.set_attribute('http.response.status_code', codigo)
+                if codigo >= 500:
+                    s.set_status(rastreio.trace.Status(rastreio.trace.StatusCode.ERROR))
+                if rota != '/metrics':
+                    mt.REQUISICOES.labels(rota, str(codigo)).inc()
+                    mt.DURACAO_HTTP.labels(rota).observe(time.perf_counter() - inicio)
+
+    @app.get('/metrics', include_in_schema=False)
+    def metricas(request: Request):
+        if not metricas_token:
+            raise HTTPException(404, 'Not Found')
+        enviado = (request.headers.get('authorization') or '')[7:].strip()
+        if not request.headers.get('authorization', '').lower().startswith('bearer ') or \
+                not hmac.compare_digest(enviado.encode(), metricas_token.encode()):
+            raise HTTPException(401, 'Não autorizado.', headers={'WWW-Authenticate': 'Bearer'})
+        corpo, tipo = mt.exportar()
+        return Response(corpo, media_type=tipo)
+
     @app.get('/')
     def pagina():
         return FileResponse(PAGINA, media_type='text/html; charset=utf-8')
@@ -221,10 +261,11 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
             recusar(request, 400, 'tamanho_invalido', f'A pergunta deve ter de 3 a {max_caracteres} caracteres.',
                     caracteres=len(pergunta))
         ip = _ip(request, confiar_proxy)
-        if not orcamento.disponivel(ip):
-            recusar(request, 429, 'limite_tokens', 'Você atingiu o limite de uso desta hora. Tente de novo mais tarde.')
-        if not limite.permitir(ip):
-            recusar(request, 429, 'limite_hora', f'Limite de {limite_por_hora} perguntas por hora atingido. Tente mais tarde.')
+        with rastreio.span('auth.limites', tipo='ip'):
+            if not orcamento.disponivel(ip):
+                recusar(request, 429, 'limite_tokens', 'Você atingiu o limite de uso desta hora. Tente de novo mais tarde.')
+            if not limite.permitir(ip):
+                recusar(request, 429, 'limite_hora', f'Limite de {limite_por_hora} perguntas por hora atingido. Tente mais tarde.')
         if not vagas.acquire(blocking=False):
             recusar(request, 503, 'ocupado', 'Muitas perguntas ao mesmo tempo. Tente de novo em instantes.')
         sinais = g.verificar_entrada(pergunta).sinais  # só para o registro; o motor faz a própria triagem
@@ -234,6 +275,7 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
 
         def eventos():
             cobrado = False
+            mt.EM_ANDAMENTO.inc()
             try:
                 for evento in servico.responder(pergunta):
                     if evento.get('tipo') == 'final':
@@ -253,6 +295,7 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
             finally:
                 if not cobrado:
                     orcamento.gastar(ip, TOKENS_SEM_FINAL)
+                mt.EM_ANDAMENTO.dec()
                 vagas.release()
 
         return StreamingResponse(eventos(), media_type='text/event-stream',
@@ -264,7 +307,11 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
             raise HTTPException(404, 'Not Found')
         if not aceita_publico:
             raise HTTPException(501, 'A API dos escritórios precisa do motor de agentes.')
-        cliente = chaves.autenticar(request.headers.get('authorization'))
+        with rastreio.span('auth.chave') as s:
+            cliente = chaves.autenticar(request.headers.get('authorization'))
+            s.set_attribute('autenticado', cliente is not None)
+            if cliente is not None:
+                s.set_attribute('chave', cliente['id'])        # detalhe no trace, nunca em rótulo de métrica
         if cliente is None:
             abuso.anotar('chave_invalida', _ip(request, confiar_proxy), request.url.path)
             raise HTTPException(401, 'Chave da API ausente, inválida ou revogada.', headers={'WWW-Authenticate': 'Bearer'})
@@ -274,15 +321,17 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
         if not 3 <= len(pergunta) <= max_caracteres:
             recusar(request, 400, 'tamanho_invalido', f'A pergunta deve ter de 3 a {max_caracteres} caracteres.',
                     caracteres=len(pergunta), chave=id_chave)
-        if not orcamento_chaves.disponivel(id_chave, cliente['tokens_por_hora']):
-            recusar(request, 429, 'limite_tokens', 'Cota de tokens desta hora atingida.', chave=id_chave)
-        if not limite_chaves.permitir(id_chave, cliente['perguntas_por_hora']):
-            recusar(request, 429, 'limite_hora', f"Cota de {cliente['perguntas_por_hora']} perguntas por hora atingida.",
-                    chave=id_chave)
+        with rastreio.span('auth.limites', tipo='chave', chave=id_chave):
+            if not orcamento_chaves.disponivel(id_chave, cliente['tokens_por_hora']):
+                recusar(request, 429, 'limite_tokens', 'Cota de tokens desta hora atingida.', chave=id_chave)
+            if not limite_chaves.permitir(id_chave, cliente['perguntas_por_hora']):
+                recusar(request, 429, 'limite_hora', f"Cota de {cliente['perguntas_por_hora']} perguntas por hora atingida.",
+                        chave=id_chave)
         if not vagas.acquire(blocking=False):
             recusar(request, 503, 'ocupado', 'Muitas perguntas ao mesmo tempo. Tente de novo em instantes.',
                     chave=id_chave)
         final, tokens = None, TOKENS_SEM_FINAL
+        mt.EM_ANDAMENTO.inc()
         try:
             try:
                 for evento in servico.responder(pergunta, publico=dados.publico):
@@ -294,7 +343,10 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
                 raise HTTPException(500, 'Não foi possível responder agora. Tente de novo em instantes.')
             tokens = final.get('tokens') or 0
         finally:
-            orcamento_chaves.gastar(id_chave, tokens, sempre=True)
+            # pagamentos.cota: onde a cobrança por escritório vai entrar; hoje só desconta a cota de tokens.
+            with rastreio.span('pagamentos.cota', chave=id_chave, tokens=tokens):
+                orcamento_chaves.gastar(id_chave, tokens, sempre=True)
+            mt.EM_ANDAMENTO.dec()
             vagas.release()
         if registrar_api:
             try:

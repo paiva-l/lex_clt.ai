@@ -163,6 +163,7 @@ Ainda não está aberto ao público. Ele roda localmente para testes, em Docker:
 - **Perguntas da curadoria:** 111 perguntas com resposta de referência, protegidas e não publicadas, mais o conjunto externo `externo_01`, de 20 perguntas.
 - **Juiz automático:** um modelo maior (Gemma 3 27B) confere se cada afirmação está apoiada nas fontes.
 - **Revisão humana:** um advogado revisa as respostas.
+- **Monitoramento:** Prometheus, Grafana, Loki e Jaeger, com SLOs (99% sem erro, 95% em até 60 s, 85% aprovadas) e alertas por e-mail a partir de 5% de erros ([observabilidade.md](observabilidade.md)).
 - **No uso real:** o painel `scripts/painel_observabilidade.py` mostra, por dia, a taxa de aprovação pelo validador, os motivos das frases cortadas, o tempo (p50/p95, por etapa), os tokens e os votos do público. Usa só os registros locais, sem texto de pergunta ([servico_producao.md](servico_producao.md#observabilidade)).
 
 Uma versão nova só entra no ar se não bloquear mais respostas que a atual e se passar pela revisão. Resultados em [estado_integracao.md](estado_integracao.md) e [resultados_multiagentes.md](resultados_multiagentes.md).

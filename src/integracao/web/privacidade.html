@@ -63,6 +63,12 @@
     <tr><td>Registro técnico das perguntas</td>
         <td>Data, um código da pergunta (hash, do qual não dá para recuperar o texto), as fontes usadas, o modelo, o tempo, os tokens gastos, o resultado das conferências e, quando houver, o tipo de caso sensível (por exemplo, "risco imediato" ou "acidente"), sem o texto</td>
         <td>Texto da pergunta e da resposta, IP</td></tr>
+    <tr><td>Monitoramento técnico (métricas, cópia dos registros e rastros de desempenho)</td>
+        <td>Contagens e tempos (perguntas por minuto, erros, tempo de cada etapa, tokens), uma cópia dos registros
+            acima para consulta e, por algumas horas, o caminho de cada pergunta entre as etapas, com um código que
+            liga esse caminho à linha do registro. Fica no próprio servidor, sem acesso pela internet, e as cópias são
+            apagadas em 90 dias</td>
+        <td>Texto da pergunta e da resposta, IP</td></tr>
     <tr><td>Registro da consulta processual</td>
         <td>Data, tribunal, o resultado da consulta e o número do processo só como código (hash)</td>
         <td>Número do processo em texto, IP</td></tr>

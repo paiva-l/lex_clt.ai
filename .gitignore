@@ -152,3 +152,4 @@ Desktop.ini
 
 # Testes da página (npm)
 node_modules/
+/observabilidade/segredos/

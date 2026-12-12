@@ -1,0 +1,34 @@
+# Prometheus da Lexo.AI (docs/observabilidade.md). Coleta /metrics do serviço a cada 15 s, com o token de
+# observabilidade/segredos/metricas_token (criado por scripts/preparar_observabilidade.py, fora do Git).
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    servico: lexo-ai
+
+rule_files:
+  - /etc/prometheus/regras.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['alertmanager:9093']
+
+scrape_configs:
+  - job_name: lexia
+    metrics_path: /metrics
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/segredos/metricas_token
+    # O alvo vem do arquivo montado pelo compose: local.json (serviço no Windows, host.docker.internal:8000) ou
+    # servico.json (contêiner `lexia` do compose.servico.yaml). LEXIA_ALVO_METRICAS escolhe.
+    file_sd_configs:
+      - files: ['/etc/prometheus/alvos/*.json']
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: alertmanager
+    static_configs:
+      - targets: ['alertmanager:9093']

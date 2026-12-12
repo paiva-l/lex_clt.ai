@@ -27,6 +27,7 @@ from src.agentes.reforco import Reforco
 from src.agentes.triagem import AgenteTriagem
 from src.agentes.validacao import AgenteValidacao, com_fonte
 from src.integracao import guardrails as g
+from src.integracao import rastreio
 from src.integracao.complementar import fontes_validador
 from src.integracao.geracao import RESPOSTA_SEGURA, fonte_para_prompt
 from src.integracao.servico import MENSAGENS, fontes_publicas, rotulo_fonte
@@ -168,19 +169,35 @@ class ServicoAgentes:
 
         orq, busca = self.montar(ao_chamar)
         resultado: dict = {}
+        # O span da pergunta: filho do 'gateway' (o contexto de quem chamou) e pai dos agentes, que rodam noutra
+        # thread. Não vira o span "atual" aqui, porque um gerador pode continuar noutra thread do servidor.
+        pedido = rastreio.tracer().start_span('pedidos.agentes', context=rastreio.contexto_atual(),
+                                              attributes=dict(publico=persona, versao=self.versao))
+        if (trace_id := rastreio.id_do_trace(pedido)):
+            reg['trace_id'] = trace_id                  # liga a linha do registro (log) ao trace no Jaeger
 
         def rodar():
             try:
-                resultado['estado'] = orq.responder(pergunta, persona=persona)
+                with rastreio.no_contexto(rastreio.contexto_com(pedido)):
+                    resultado['estado'] = orq.responder(pergunta, persona=persona)
             except Exception as ex:  # rede, crédito da API, saída fora do contrato nos dois modelos
                 resultado['erro'] = f'{type(ex).__name__}: {str(ex)[:300]}'
             finally:
                 eventos.put(None)
 
         threading.Thread(target=rodar, daemon=True).start()
-        while (ev := eventos.get()) is not None:
-            yield ev
-        yield self._final(reg, resultado, busca, inicio, persona)
+        try:
+            while (ev := eventos.get()) is not None:
+                yield ev
+            final = self._final(reg, resultado, busca, inicio, persona)
+            pedido.set_attribute('status', final['status'])
+            if final.get('tokens'):
+                pedido.set_attribute('tokens', final['tokens'])
+            if reg.get('erro'):
+                pedido.set_status(rastreio.trace.Status(rastreio.trace.StatusCode.ERROR, reg['erro'][:120]))
+            yield final
+        finally:
+            pedido.end()
 
     def _final(self, reg: dict, resultado: dict, busca: BuscadorRecuperador, inicio: float,
                persona: str = 'leigo') -> dict:

@@ -14,6 +14,7 @@ from contextlib import nullcontext
 
 from pydantic import BaseModel, Field
 
+from src.integracao import rastreio
 from src.agentes.base import Agente, Saida
 from src.agentes.contratos import EstadoTarefa, Evidencias, TrechoEvidencia
 from src.agentes.expansao import expandir
@@ -46,8 +47,9 @@ class BuscadorRecuperador:
         self.unidades: dict[str, dict] = {}
 
     def buscar(self, consulta: str) -> list[TrechoEvidencia]:
-        with self.trava or nullcontext():
+        with self.trava or nullcontext(), rastreio.span('bancos.pgvector', operacao='busca') as s:
             entregues, _ = self.recuperador.buscar(consulta, self.config)
+            s.set_attribute('trechos', len(entregues))
         return [self.registrar(u) for u in entregues]
 
     def registrar(self, u: dict) -> TrechoEvidencia:

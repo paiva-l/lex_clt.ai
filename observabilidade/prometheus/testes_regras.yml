@@ -1,0 +1,91 @@
+# Testes das regras de alerta (promtool test rules), com séries sintéticas:
+#   docker run --rm -v "$PWD/observabilidade/prometheus:/p" --entrypoint promtool prom/prometheus:v3.1.0 \
+#     test rules /p/testes_regras.yml
+rule_files:
+  - regras.yml
+
+evaluation_interval: 30s
+
+tests:
+  # 100 perguntas por minuto, 6 com erro do motor (6%): dispara depois de 5 min acima de 5%.
+  - interval: 1m
+    input_series:
+      - series: 'lexia_requisicoes_total{rota="/api/perguntar", codigo="200"}'
+        values: '0+100x30'
+      - series: 'lexia_respostas_total{motor="agentes", status="erro", publico="leigo"}'
+        values: '0+6x30'
+      - series: 'lexia_respostas_total{motor="agentes", status="aprovada", publico="leigo"}'
+        values: '0+94x30'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: LexiaTaxaDeErrosAcimaDe5PorCento
+        exp_alerts: []                      # ainda dentro do "for: 5m"
+      - eval_time: 20m
+        alertname: LexiaTaxaDeErrosAcimaDe5PorCento
+        exp_alerts:
+          - exp_labels: {severidade: critica}
+            exp_annotations:
+              resumo: "Mais de 5% das perguntas com erro nos últimos 10 minutos (6%)"
+              acao: "Ver o painel (Taxa de erros) e os logs com status erro no Loki; o trace_id leva ao Jaeger."
+
+  # 4% de erros: abaixo do limite, não dispara.
+  - interval: 1m
+    input_series:
+      - series: 'lexia_requisicoes_total{rota="/api/perguntar", codigo="200"}'
+        values: '0+100x30'
+      - series: 'lexia_respostas_total{motor="agentes", status="erro", publico="leigo"}'
+        values: '0+4x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: LexiaTaxaDeErrosAcimaDe5PorCento
+        exp_alerts: []
+
+  # Um erro isolado com pouco movimento (1 pergunta, 1 erro) não dispara: exige 2 erros em 10 min.
+  - interval: 1m
+    input_series:
+      - series: 'lexia_requisicoes_total{rota="/api/perguntar", codigo="200"}'
+        values: '0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1'
+      - series: 'lexia_respostas_total{motor="agentes", status="erro", publico="leigo"}'
+        values: '0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: LexiaTaxaDeErrosAcimaDe5PorCento
+        exp_alerts: []
+
+  # 429 (limite de propósito) não conta como erro.
+  - interval: 1m
+    input_series:
+      - series: 'lexia_requisicoes_total{rota="/api/perguntar", codigo="200"}'
+        values: '0+10x30'
+      - series: 'lexia_requisicoes_total{rota="/api/perguntar", codigo="429"}'
+        values: '0+50x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: LexiaTaxaDeErrosAcimaDe5PorCento
+        exp_alerts: []
+
+  # Cota diária: 170.000 tokens em 24 h num modelo (85% de 200.000) dispara o aviso.
+  - interval: 10m
+    input_series:
+      - series: 'lexia_llm_tokens_total{modelo="qwen/qwen3.8-27b", tipo="entrada"}'
+        values: '0+1200x144'
+    alert_rule_test:
+      - eval_time: 24h
+        alertname: LexiaCotaDiariaDeTokens
+        exp_alerts:
+          - exp_labels: {severidade: aviso, modelo: "qwen/qwen3.8-27b"}
+            exp_annotations:
+              resumo: "O modelo qwen/qwen3.8-27b já gastou 172.8k tokens em 24 h (80% da cota diária de 200.000)"
+
+  # Serviço fora: o Prometheus não lê o /metrics por 2 min.
+  - interval: 1m
+    input_series:
+      - series: 'up{job="lexia", instance="lexia:8000"}'
+        values: '1 1 0 0 0 0'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: LexiaServicoFora
+        exp_alerts:
+          - exp_labels: {severidade: critica, job: lexia, instance: "lexia:8000"}
+            exp_annotations:
+              resumo: "O Prometheus não consegue ler as métricas do serviço há 2 minutos"

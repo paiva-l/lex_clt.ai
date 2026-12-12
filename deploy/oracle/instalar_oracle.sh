@@ -185,6 +185,8 @@ $SENHA_BLOCO
         Permissions-Policy "camera=(), microphone=(), geolocation=()"
         -Server
     }
+    # Métricas só para o Prometheus da rede interna (docs/observabilidade.md): nunca pela internet.
+    respond /metrics 404
     encode gzip
     reverse_proxy 127.0.0.1:8000
 }

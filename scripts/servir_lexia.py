@@ -31,6 +31,9 @@ Configuração por variáveis de ambiente (nenhuma chave fica no código nem no 
   LEXIA_CHAVES_API          arquivo das chaves dos escritórios (padrão .env.chaves_api.json, criado por
                             scripts/chaves_api.py); com ele, liga POST /v1/perguntar (docs/api_advogados.md)
   LEXIA_REGISTRO_API        uso da API dos escritórios (padrão logs/api_uso.jsonl): id da chave, status, tokens
+  LEXIA_METRICAS_TOKEN      liga GET /metrics para o Prometheus, com este token (docs/observabilidade.md)
+  LEXIA_OTLP_URL            manda os traces por OTLP/HTTP (ex.: http://127.0.0.1:4318, o Jaeger do
+                            compose.observabilidade.yaml); sem ela, os spans não saem do processo
   LEXIA_REGISTRO            arquivo JSONL do registro técnico (padrão logs/lexia_registro.jsonl); sem texto das perguntas
   LEXIA_CONFIAR_PROXY       '1' atrás de um proxy reverso (nginx, Caddy): usa o X-Forwarded-For para o limite por IP
   DATAJUD_API_KEY           chave pública do DataJud: liga o campo Consulta processual (docs/consulta_processual.md);
@@ -232,7 +235,11 @@ def main():
             with trava_busca:
                 return super().buscar(*a, **k)
 
-    registrar = registrador(os.environ.get('LEXIA_REGISTRO', ROOT / 'logs/lexia_registro.jsonl'))
+    from src.integracao import metricas as mt
+    from src.integracao import rastreio
+    traces = rastreio.configurar(os.environ.get('LEXIA_OTLP_URL'), ambiente=os.environ.get('LEXIA_AMBIENTE', 'local'))
+    registrar = mt.com_metricas(mt.observar_registro,
+                                registrador(os.environ.get('LEXIA_REGISTRO', ROOT / 'logs/lexia_registro.jsonl')))
     motor = os.environ.get('LEXIA_MOTOR') or 'v36'
     if motor not in ('v36', 'agentes'):
         raise SystemExit(f'LEXIA_MOTOR deve ser v36 ou agentes (veio {motor!r})')
@@ -300,17 +307,22 @@ def main():
     app = criar_app(servico, chaves=chaves,
                     registrar_api=registrador(os.environ.get('LEXIA_REGISTRO_API', ROOT / 'logs/api_uso.jsonl')),
                     limite_por_hora=int(os.environ.get('LEXIA_LIMITE_POR_HORA', 20)),
-                    registrar_avaliacao=registrador(os.environ.get('LEXIA_REGISTRO_AVALIACOES', ROOT / 'logs/avaliacoes.jsonl')),
+                    registrar_avaliacao=mt.com_metricas(mt.observar_avaliacao, registrador(
+                        os.environ.get('LEXIA_REGISTRO_AVALIACOES', ROOT / 'logs/avaliacoes.jsonl'))),
+                    metricas_token=os.environ.get('LEXIA_METRICAS_TOKEN') or None,
                     enviador=enviador,
                     tokens_por_hora=int(os.environ.get('LEXIA_TOKENS_POR_HORA', 30000)),
                     max_simultaneas=int(os.environ.get('LEXIA_MAX_SIMULTANEAS', 4)),
                     confiar_proxy=os.environ.get('LEXIA_CONFIAR_PROXY') == '1', consulta=consulta, documentos=documentos,
-                    abuso=RegistroAbuso(registrador(os.environ.get('LEXIA_REGISTRO_ABUSO', ROOT / 'logs/abuso.jsonl')),
+                    abuso=RegistroAbuso(mt.com_metricas(mt.observar_abuso, registrador(
+                        os.environ.get('LEXIA_REGISTRO_ABUSO', ROOT / 'logs/abuso.jsonl'))),
                                         alerta_por_dia=int(os.environ.get('LEXIA_ALERTA_ABUSO', 30))))
     print(f'LexIA {servico.versao} em http://{args.host}:{args.port} · modelo {principal.modelo} · fallback '
           f'{descrever_fallback(principal, fallback)} · consulta processual '
           f'{"ligada" if consulta else "desligada (sem DATAJUD_API_KEY)"} · leitura de documentos '
-          f'{modo_documentos} · avaliações {modo_avaliacao} · API dos escritórios {modo_api}', flush=True)
+          f'{modo_documentos} · avaliações {modo_avaliacao} · API dos escritórios {modo_api} · métricas '
+          f'{"em /metrics" if os.environ.get("LEXIA_METRICAS_TOKEN") else "desligadas"} · traces '
+          f'{"para " + os.environ["LEXIA_OTLP_URL"] if traces else "desligados"}', flush=True)
     try:
         uvicorn.run(app, host=args.host, port=args.port)
     finally:

@@ -20,6 +20,7 @@ from __future__ import annotations
 import dataclasses
 from contextlib import nullcontext
 
+from src.integracao import rastreio
 from src.integracao import busca_ferramenta as bf
 from src.integracao.complementar import BuscaComplementar, fontes_validador, normas_faltantes
 from src.integracao.geracao import fonte_para_prompt
@@ -70,7 +71,7 @@ class Reforco:
         s = sinais(fontes, pergunta)
         vistas = {u['unidade'] for u in unidades}
         novas, registro = [], []
-        with self.trava or nullcontext():
+        with self.trava or nullcontext(), rastreio.span('bancos.pgvector', operacao='reforco'):
             for falta in s['citados']:
                 if len(novas) >= MAX_REFORCOS:
                     break

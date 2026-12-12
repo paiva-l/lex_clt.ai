@@ -156,6 +156,8 @@ No modo `objeto`, o esquema vai escrito no prompt de sistema e o Pydantic confer
 
 ## Observabilidade
 
+**Pilha completa (2026-12-12):** Prometheus, Alertmanager, Loki, Jaeger e Grafana, com SLOs, alertas, traces e logs, em [observabilidade.md](observabilidade.md). O script abaixo continua servindo para uma leitura rápida sem a pilha.
+
 `python scripts/painel_observabilidade.py --dias 7 --limite-tokens-dia N` (2026-12-11) lê os quatro registros locais (técnico, avaliações, documentos e abuso). Mostra o resultado no terminal e grava `logs/painel.html`, uma página sem nada carregado de fora; `--sem-html` só mostra no terminal.
 
 O painel junta, por dia:

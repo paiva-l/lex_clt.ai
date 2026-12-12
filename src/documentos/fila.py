@@ -52,6 +52,11 @@ class FilaDocumentos:
         self.fila = Queue(FILA, connection=redis)
 
     def enviar(self, dados: bytes) -> str:
+        from src.integracao import rastreio
+        with rastreio.span('bancos.redis', operacao='enfileirar', bytes=len(dados)):
+            return self._enviar(dados)
+
+    def _enviar(self, dados: bytes) -> str:
         from rq import Worker
         if self.exigir_worker and Worker.count(queue=self.fila) == 0:
             raise SemWorker

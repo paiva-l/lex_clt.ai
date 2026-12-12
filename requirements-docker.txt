@@ -16,3 +16,7 @@ tiktoken==0.14.0
 # (Dockerfile.worker, requirements-worker.txt).
 redis==8.2.0
 rq==3.1.0
+# Observabilidade (docs/observabilidade.md): métricas para o Prometheus e traces OTLP para o Jaeger.
+prometheus_client==0.26.0
+opentelemetry-sdk==1.46.1
+opentelemetry-exporter-otlp-proto-http==1.46.1

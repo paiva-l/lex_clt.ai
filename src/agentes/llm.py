@@ -13,6 +13,7 @@ import re
 from typing import Protocol, TypeVar
 
 from pydantic import BaseModel, ValidationError
+from src.integracao import rastreio
 
 M = TypeVar('M', bound=BaseModel)
 # num_ctx como na v3.6 (geracao.OPCOES_GERACAO): a Análise leva até 9 trechos; o cliente da API ignora o num_ctx.
@@ -70,7 +71,11 @@ class LLMEstruturada:
                      dict(role='user', content=usuario)]
         esquema, erro = esquema_estrito(formato), None
         for _ in range(2):  # saída fora do contrato → refaz uma vez
-            texto, info = cliente.chat(mensagens, dict(OPCOES), formato=esquema)
+            with rastreio.span('llm', modelo=cliente.modelo, formato=formato.__name__) as s:
+                texto, info = cliente.chat(mensagens, dict(OPCOES), formato=esquema)
+                for k in ('prompt_tokens', 'tokens_saida', 'espera_429'):
+                    if (info or {}).get(k) is not None:
+                        s.set_attribute(k, info[k])
             uso['tentativas'] += 1
             uso['prompt_tokens'] += (info or {}).get('prompt_tokens') or 0
             uso['tokens_saida'] += (info or {}).get('tokens_saida') or 0
@@ -95,6 +100,9 @@ class LLMEstruturada:
             if self.fallback is None:
                 raise
             uso['erro_principal'] = f'{type(ex).__name__}: {str(ex)[:200]}'
+            rastreio.tracer().start_span('llm.desvio', attributes=dict(
+                de=self.principal.modelo, para=self.fallback.modelo, motivo=type(ex).__name__,
+                transbordo=getattr(ex, 'code', None) == 429)).end()
             if getattr(ex, 'code', None) == 429:
                 uso['transbordo'] = True   # principal no limite por minuto: a pergunta foi ao modelo de reserva
             uso['modelo'] = self.fallback.modelo

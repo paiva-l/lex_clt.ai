@@ -1,0 +1,154 @@
+# SLOs e alertas da Lexo.AI (docs/observabilidade.md).
+#
+# SLOs (janela de 28 dias):
+#   disponibilidade  99% das perguntas sem erro (HTTP 5xx ou resposta com erro do motor). 4xx (limites, pedido
+#                    inválido) não contam: são recusas de propósito.
+#   latência         95% das respostas com modelo em até 60 s.
+#   qualidade        85% das respostas que chegam ao modelo aprovadas pelo validador (eval online).
+# SLIs gravados em várias janelas (5m, 30m, 1h, 6h, 28d) para os alertas de queima do orçamento de erros.
+
+groups:
+  - name: lexia_sli
+    interval: 30s
+    rules:
+      - record: lexia:pedidos:taxa5m
+        expr: sum(rate(lexia_requisicoes_total{rota=~"/api/perguntar|/v1/perguntar", codigo!~"4.."}[5m]))
+
+      # --- disponibilidade: fração de erros ---
+      - record: lexia:sli_erros:razao5m
+        expr: |
+          (
+            (sum(rate(lexia_requisicoes_total{rota=~"/api/perguntar|/v1/perguntar", codigo=~"5.."}[5m])) or vector(0))
+            + (sum(rate(lexia_respostas_total{status="erro"}[5m])) or vector(0))
+          )
+          / clamp_min(sum(rate(lexia_requisicoes_total{rota=~"/api/perguntar|/v1/perguntar", codigo!~"4.."}[5m])), 1e-9)
+      - record: lexia:sli_erros:razao30m
+        expr: |
+          ((sum(rate(lexia_requisicoes_total{rota=~"/api/perguntar|/v1/perguntar", codigo=~"5.."}[30m])) or vector(0))
+           + (sum(rate(lexia_respostas_total{status="erro"}[30m])) or vector(0)))
+          / clamp_min(sum(rate(lexia_requisicoes_total{rota=~"/api/perguntar|/v1/perguntar", codigo!~"4.."}[30m])), 1e-9)
+      - record: lexia:sli_erros:razao1h
+        expr: |
+          ((sum(rate(lexia_requisicoes_total{rota=~"/api/perguntar|/v1/perguntar", codigo=~"5.."}[1h])) or vector(0))
+           + (sum(rate(lexia_respostas_total{status="erro"}[1h])) or vector(0)))
+          / clamp_min(sum(rate(lexia_requisicoes_total{rota=~"/api/perguntar|/v1/perguntar", codigo!~"4.."}[1h])), 1e-9)
+      - record: lexia:sli_erros:razao6h
+        expr: |
+          ((sum(rate(lexia_requisicoes_total{rota=~"/api/perguntar|/v1/perguntar", codigo=~"5.."}[6h])) or vector(0))
+           + (sum(rate(lexia_respostas_total{status="erro"}[6h])) or vector(0)))
+          / clamp_min(sum(rate(lexia_requisicoes_total{rota=~"/api/perguntar|/v1/perguntar", codigo!~"4.."}[6h])), 1e-9)
+      - record: lexia:sli_erros:razao28d
+        expr: |
+          ((sum(increase(lexia_requisicoes_total{rota=~"/api/perguntar|/v1/perguntar", codigo=~"5.."}[28d])) or vector(0))
+           + (sum(increase(lexia_respostas_total{status="erro"}[28d])) or vector(0)))
+          / clamp_min(sum(increase(lexia_requisicoes_total{rota=~"/api/perguntar|/v1/perguntar", codigo!~"4.."}[28d])), 1e-9)
+      - record: lexia:slo_disponibilidade:orcamento_restante
+        expr: 1 - (lexia:sli_erros:razao28d / 0.01)
+
+      # --- latência: fração das respostas com modelo em até 60 s ---
+      - record: lexia:sli_latencia:razao1h
+        expr: |
+          sum(rate(lexia_resposta_segundos_bucket{le="60.0"}[1h]))
+          / clamp_min(sum(rate(lexia_resposta_segundos_count[1h])), 1e-9)
+      - record: lexia:sli_latencia:razao28d
+        expr: |
+          sum(increase(lexia_resposta_segundos_bucket{le="60.0"}[28d]))
+          / clamp_min(sum(increase(lexia_resposta_segundos_count[28d])), 1e-9)
+      - record: lexia:resposta_segundos:p95_15m
+        expr: histogram_quantile(0.95, sum by (le) (rate(lexia_resposta_segundos_bucket[15m])))
+      - record: lexia:resposta_segundos:p50_15m
+        expr: histogram_quantile(0.50, sum by (le) (rate(lexia_resposta_segundos_bucket[15m])))
+
+      # --- qualidade (eval online): aprovadas entre as que chegaram ao modelo ---
+      - record: lexia:sli_qualidade:razao1h
+        expr: |
+          sum(rate(lexia_respostas_total{status="aprovada"}[1h]))
+          / clamp_min(sum(rate(lexia_respostas_total{status=~"aprovada|resposta_segura"}[1h])), 1e-9)
+      - record: lexia:sli_qualidade:razao28d
+        expr: |
+          sum(increase(lexia_respostas_total{status="aprovada"}[28d]))
+          / clamp_min(sum(increase(lexia_respostas_total{status=~"aprovada|resposta_segura"}[28d])), 1e-9)
+
+      # --- custo: tokens do modelo nas últimas 24 h (cota do Groq gratuito: 200.000 por modelo e por dia) ---
+      - record: lexia:tokens_24h:por_modelo
+        expr: sum by (modelo) (increase(lexia_llm_tokens_total[24h]))
+
+  - name: lexia_alertas
+    rules:
+      # Dispara com 5% de erros, antes de a reclamação chegar. Exige ao menos 2 erros em 10 min para não acordar
+      # ninguém por um erro isolado com pouco movimento.
+      - alert: LexiaTaxaDeErrosAcimaDe5PorCento
+        expr: |
+          (
+            ((sum(rate(lexia_requisicoes_total{rota=~"/api/perguntar|/v1/perguntar", codigo=~"5.."}[10m])) or vector(0))
+             + (sum(rate(lexia_respostas_total{status="erro"}[10m])) or vector(0)))
+            / clamp_min(sum(rate(lexia_requisicoes_total{rota=~"/api/perguntar|/v1/perguntar", codigo!~"4.."}[10m])), 1e-9)
+          ) > 0.05
+          and
+          ((sum(increase(lexia_requisicoes_total{rota=~"/api/perguntar|/v1/perguntar", codigo=~"5.."}[10m])) or vector(0))
+           + (sum(increase(lexia_respostas_total{status="erro"}[10m])) or vector(0))) >= 2
+        for: 5m
+        labels: {severidade: critica}
+        annotations:
+          resumo: "Mais de 5% das perguntas com erro nos últimos 10 minutos ({{ $value | humanizePercentage }})"
+          acao: "Ver o painel (Taxa de erros) e os logs com status erro no Loki; o trace_id leva ao Jaeger."
+
+      # Queima do orçamento de erros (SLO de 99%): rápida = 2% do orçamento do mês em 1 h; lenta = 5% em 6 h.
+      - alert: LexiaQueimaRapidaDoOrcamentoDeErros
+        expr: lexia:sli_erros:razao1h > (14.4 * 0.01) and lexia:sli_erros:razao5m > (14.4 * 0.01)
+        for: 2m
+        labels: {severidade: critica}
+        annotations:
+          resumo: "O orçamento de erros do mês está sendo gasto 14 vezes mais rápido que o permitido"
+      - alert: LexiaQueimaLentaDoOrcamentoDeErros
+        expr: lexia:sli_erros:razao6h > (6 * 0.01) and lexia:sli_erros:razao30m > (6 * 0.01)
+        for: 15m
+        labels: {severidade: aviso}
+        annotations:
+          resumo: "O orçamento de erros do mês está sendo gasto 6 vezes mais rápido que o permitido"
+
+      - alert: LexiaLatenciaP95Alta
+        expr: lexia:resposta_segundos:p95_15m > 60
+        for: 10m
+        labels: {severidade: aviso}
+        annotations:
+          resumo: "95% das respostas estão levando mais de 60 s ({{ $value | humanizeDuration }})"
+          acao: "Ver o tempo por etapa no painel e a espera por 429 (limite por minuto do provedor)."
+
+      - alert: LexiaQualidadeBaixa
+        expr: |
+          lexia:sli_qualidade:razao1h < 0.70
+          and sum(increase(lexia_respostas_total{status=~"aprovada|resposta_segura"}[1h])) >= 5
+        for: 15m
+        labels: {severidade: aviso}
+        annotations:
+          resumo: "Menos de 70% das respostas aprovadas pelo validador na última hora"
+
+      - alert: LexiaCotaDiariaDeTokens
+        expr: lexia:tokens_24h:por_modelo > 160000
+        labels: {severidade: aviso}
+        annotations:
+          resumo: "O modelo {{ $labels.modelo }} já gastou {{ $value | humanize }} tokens em 24 h (80% da cota diária de 200.000)"
+
+      - alert: LexiaTransbordoFrequente
+        expr: |
+          sum(rate(lexia_llm_chamadas_total{resultado="transbordo"}[15m]))
+          / clamp_min(sum(rate(lexia_llm_chamadas_total[15m])), 1e-9) > 0.30
+        for: 15m
+        labels: {severidade: aviso}
+        annotations:
+          resumo: "Mais de 30% das chamadas ao modelo foram para o modelo de reserva (o principal está no limite)"
+
+      - alert: LexiaServicoFora
+        expr: up{job="lexia"} == 0
+        for: 2m
+        labels: {severidade: critica}
+        annotations:
+          resumo: "O Prometheus não consegue ler as métricas do serviço há 2 minutos"
+
+      - alert: LexiaRecusasEmExcesso
+        expr: sum(increase(lexia_recusas_total[10m])) > 50
+        labels: {severidade: aviso}
+        annotations:
+          resumo: "Mais de 50 recusas ou sinais de abuso em 10 minutos ({{ $value | humanize }})"
+          acao: "Ver logs/abuso.jsonl no Loki (arquivo=abuso) e scripts/resumo_abuso.py."

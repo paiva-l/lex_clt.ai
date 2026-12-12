@@ -1,0 +1,101 @@
+# Pilha de observabilidade da Lexo.AI (docs/observabilidade.md): Prometheus (métricas, SLOs e regras de alerta),
+# Alertmanager (e-mail), Loki + Alloy (logs: os registros JSONL de logs/), Jaeger (traces por OTLP) e Grafana (painel).
+#
+# Antes da 1ª vez:  python scripts/preparar_observabilidade.py   (segredos em observabilidade/segredos/, fora do Git)
+# Local (serviço rodando no Windows):
+#   docker compose -f compose.observabilidade.yaml up -d
+#   e no .env.servico.local: LEXIA_OTLP_URL=http://127.0.0.1:4318 (o preparar já põe LEXIA_METRICAS_TOKEN)
+# Junto com o serviço em contêiner: LEXIA_ALVO_METRICAS=servico docker compose -f compose.servico.yaml \
+#   -f compose.observabilidade.yaml up -d   (e LEXIA_OTLP_URL=http://jaeger:4318 no serviço)
+#
+# Todas as portas só em 127.0.0.1: nada disso fica aberto na internet. Grafana: http://localhost:3000 (usuário admin,
+# senha em observabilidade/segredos/grafana_senha).
+name: lex_cltai_observabilidade
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=90d
+      - --web.enable-lifecycle
+    volumes:
+      - ./observabilidade/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./observabilidade/prometheus/regras.yml:/etc/prometheus/regras.yml:ro
+      - ./observabilidade/prometheus/alvos/${LEXIA_ALVO_METRICAS:-local}.json:/etc/prometheus/alvos/alvo.json:ro
+      - ./observabilidade/segredos/metricas_token:/etc/prometheus/segredos/metricas_token:ro
+      - prometheus_dados:/prometheus
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    ports:
+      - 127.0.0.1:9090:9090
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+    volumes:
+      - ./observabilidade/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./observabilidade/segredos/smtp_senha:/etc/alertmanager/segredos/smtp_senha:ro
+      - alertmanager_dados:/alertmanager
+    ports:
+      - 127.0.0.1:9093:9093
+
+  loki:
+    image: grafana/loki:3.3.2
+    restart: unless-stopped
+    command: -config.file=/etc/loki/loki.yml
+    volumes:
+      - ./observabilidade/loki/loki.yml:/etc/loki/loki.yml:ro
+      - loki_dados:/loki
+    ports:
+      - 127.0.0.1:3100:3100
+
+  alloy:
+    image: grafana/alloy:v1.5.1
+    restart: unless-stopped
+    command: run --storage.path=/var/lib/alloy/data /etc/alloy/config.alloy
+    volumes:
+      - ./observabilidade/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - ./logs:/logs:ro
+      - alloy_dados:/var/lib/alloy/data
+    depends_on: [loki]
+
+  jaeger:
+    image: jaegertracing/jaeger:2.1.0
+    restart: unless-stopped
+    # Traces na memória (os últimos; somem ao reiniciar). Para guardar, trocar por um armazenamento (docs).
+    ports:
+      - 127.0.0.1:16686:16686      # interface
+      - 127.0.0.1:4318:4318        # OTLP/HTTP (o serviço manda os traces aqui)
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/segredos/grafana_senha
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/paineis/lexo_ai.json
+      GF_DEFAULT_LOCALE: pt-BR
+    volumes:
+      - ./observabilidade/grafana/provisionamento:/etc/grafana/provisioning:ro
+      - ./observabilidade/grafana/paineis:/var/lib/grafana/paineis:ro
+      - ./observabilidade/segredos/grafana_senha:/run/segredos/grafana_senha:ro
+      - grafana_dados:/var/lib/grafana
+    depends_on: [prometheus, loki, jaeger, alertmanager]
+    ports:
+      - 127.0.0.1:3000:3000
+
+volumes:
+  prometheus_dados:
+  alertmanager_dados:
+  loki_dados:
+  alloy_dados:
+  grafana_dados:

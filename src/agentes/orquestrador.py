@@ -13,6 +13,7 @@ from collections.abc import Callable
 from src.agentes.base import Agente, Saida
 from src.agentes.contratos import EstadoTarefa, RespostaVerificada, Versoes
 from src.integracao import guardrails as g
+from src.integracao import rastreio
 
 MAX_PASSOS = 12
 PROXIMO = {'pesquisa': 'analise', 'analise': 'comunicacao', 'comunicacao': 'validacao'}
@@ -34,7 +35,9 @@ class Orquestrador:
         r.registrar('orquestrador', nome, 'pedido', pedido)
         self.ao_chamar(nome, estado)
         t0 = time.perf_counter()
-        saida = self.agentes[nome].executar(estado)
+        with rastreio.span(f'pedidos.{nome}', agente=nome) as s:
+            saida = self.agentes[nome].executar(estado)
+            s.set_attribute('saida', saida.tipo)
         ms = round((time.perf_counter() - t0) * 1000, 1)
         if saida.tipo == 'devolucao':
             r.registrar(nome, saida.devolver_para, 'devolucao', saida.resumo, dados=saida.dados, ms=ms,

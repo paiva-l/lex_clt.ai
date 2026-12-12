@@ -1,0 +1,44 @@
+// Grafana Alloy: lê os registros JSONL da Lexo.AI (logs/*.jsonl, sem texto de pergunta nem IP) e manda ao Loki.
+// Rótulos poucos e fixos (arquivo e status): o resto do detalhe (hash da pergunta, trace_id, tokens) fica na linha.
+local.file_match "registros" {
+  path_targets = [{"__path__" = "/logs/*.jsonl"}]
+}
+
+// arquivo = nome do registro: lexia_registro, avaliacoes, documentos, abuso, api_uso, consulta_processual…
+discovery.relabel "registros" {
+  targets = local.file_match.registros.targets
+  rule {
+    source_labels = ["__path__"]
+    regex         = ".*/([a-z_]+)\\.jsonl"
+    target_label  = "arquivo"
+  }
+}
+
+loki.source.file "registros" {
+  targets       = discovery.relabel.registros.output
+  forward_to    = [loki.process.registros.receiver]
+  tail_from_end = false
+}
+
+loki.process "registros" {
+  stage.json {
+    expressions = {status = "status", evento = "evento"}
+  }
+  stage.template {
+    source   = "status"
+    template = "{{ if .status }}{{ .status }}{{ else if .evento }}{{ .evento }}{{ else }}-{{ end }}"
+  }
+  stage.labels {
+    values = {status = ""}
+  }
+  stage.label_drop {
+    values = ["filename"]
+  }
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
