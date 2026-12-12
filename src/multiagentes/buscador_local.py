@@ -309,7 +309,12 @@ class BuscadorLocal:
         reutilizado = vetores is not None
         if vetores is None:
             vetores = self._codificar([f['conteudo'] for f in fontes])
-            self._salvar_cache(arquivo, identidade, fontes, vetores)
+            try:
+                self._salvar_cache(arquivo, identidade, fontes, vetores)
+            except PermissionError:
+                # Windows: outro processo está com o cache aberto. O índice já está na memória; o cache é só
+                # economia de tempo e será gravado numa próxima vez.
+                pass
         self._fontes, self._vetores, self._identidade = fontes, vetores, identidade
         self._diagnostico = dict(
             quantidade_artigos=len(fontes), cache_reutilizado=reutilizado,

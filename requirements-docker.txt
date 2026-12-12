@@ -20,3 +20,7 @@ rq==3.1.0
 prometheus_client==0.26.0
 opentelemetry-sdk==1.46.1
 opentelemetry-exporter-otlp-proto-http==1.46.1
+# Contas da página (src/integracao/contas.py): senha com Argon2id e QR code do segundo fator (2FA).
+argon2-cffi==25.1.0
+qrcode==8.2
+cryptography==51.0.0

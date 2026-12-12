@@ -168,7 +168,10 @@ class TestPacoteKaggle(unittest.TestCase):
     def test_symlink_de_runtime_nao_empacota_arquivo_externo(self):
         fora = Path(self.tempo.name) / 'fora.py'
         fora.write_text('credencial externa')
-        (self.root / 'src/multiagentes/atalho.py').symlink_to(fora)
+        try:
+            (self.root / 'src/multiagentes/atalho.py').symlink_to(fora)
+        except OSError as erro:      # Windows sem "Modo de desenvolvedor" nem administrador não cria atalho simbólico
+            self.skipTest(f'sem permissão para criar atalho simbólico neste sistema ({erro.winerror if hasattr(erro, "winerror") else erro.errno})')
         with self.assertRaisesRegex(ValueError, 'não regular'):
             self._preparar()
 

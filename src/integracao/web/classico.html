@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LexIA · Direito do Trabalho em linguagem simples</title>
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<link rel="icon" href="/marca/icone-192.png" type="image/png" sizes="192x192" />
+<link rel="apple-touch-icon" href="/marca/apple-touch-icon.png" />
+<link rel="manifest" href="/marca/site.webmanifest" />
 <style>
   :root {
     --fundo: #f6f5f1; --papel: #ffffff; --tinta: #1d2125; --suave: #5b636b; --linha: #dcd9d1;
@@ -298,6 +302,23 @@ function mostrarExplicacao(d) {
   }
 }
 
+// Esta página não pede aprovação própria: usa a que a pessoa deu na página principal (o mesmo código, guardado
+// no navegador). Sem ela, o servidor responde 428 e mandamos a pessoa aceitar lá, sem enviar nada.
+function cabecalhos() {
+  const h = {'Content-Type': 'application/json'};
+  try {
+    const ap = JSON.parse(localStorage.getItem('lexo_aprovacao') || 'null');
+    if (ap && typeof ap.id === 'string') h['X-Aprovacao'] = ap.id;
+  } catch (_) {}
+  return h;
+}
+const SEM_APROVACAO = 'Para usar, aceite primeiro os Termos de Uso e a Política de Privacidade na página principal ' +
+                      '(endereço "/"). Depois volte aqui.';
+function erroDe(r, d, padrao) {
+  if (r.status === 428) return new Error(SEM_APROVACAO);
+  return new Error(typeof d.detail === 'string' ? d.detail : padrao);
+}
+
 formProc.addEventListener('submit', async (e) => {
   e.preventDefault();
   const numero = $('numero').value.trim();
@@ -309,10 +330,10 @@ formProc.addEventListener('submit', async (e) => {
   }
   botaoProc.disabled = true; resultadoProc.textContent = 'Consultando o DataJud…';
   try {
-    const r = await fetch('/api/consultar_processo', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    const r = await fetch('/api/consultar_processo', {method: 'POST', headers: cabecalhos(),
                                                       body: JSON.stringify({numero, tipo: $('tipo').value})});
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.detail || 'Não foi possível consultar agora.');
+    if (!r.ok) throw erroDe(r, d, 'Não foi possível consultar agora.');
     resultadoProc.textContent = d.texto;
     mostrarExplicacao(d);
   } catch (err) {
@@ -332,11 +353,11 @@ form.addEventListener('submit', async (e) => {
   botao.disabled = true; bruto = ''; resposta.innerHTML = ''; fontes.innerHTML = ''; avisos.innerHTML = '';
   mostrarEtapa('Enviando…', true);
   try {
-    const r = await fetch('/api/perguntar', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    const r = await fetch('/api/perguntar', {method: 'POST', headers: cabecalhos(),
                                              body: JSON.stringify({pergunta})});
     if (!r.ok) {
       const d = await r.json().catch(() => ({}));
-      throw new Error(d.detail || 'Não foi possível enviar a pergunta.');
+      throw erroDe(r, d, 'Não foi possível enviar a pergunta.');
     }
     const leitor = r.body.getReader(), dec = new TextDecoder();
     let resto = '';

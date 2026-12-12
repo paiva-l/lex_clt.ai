@@ -25,7 +25,9 @@ from collections import Counter
 from datetime import datetime
 
 RECUSAS = {'limite_hora', 'limite_tokens', 'ocupado', 'pedido_grande', 'sem_tamanho', 'tamanho_invalido', 'formato_invalido',
-           'chave_invalida', 'convite_invalido'}
+           'chave_invalida', 'convite_invalido',
+           'conta_limite', 'conta_outra_origem', 'conta_senha_errada',    # contas da página (contas_rotas.py)
+           'armadilha_caminho', 'armadilha_chave'}                       # honeytokens (armadilhas.py)
 SINAIS = {'instrucao_suspeita', 'dados_pessoais'}
 
 

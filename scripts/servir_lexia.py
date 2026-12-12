@@ -33,6 +33,19 @@ Configuração por variáveis de ambiente (nenhuma chave fica no código nem no 
   LEXIA_REGISTRO_API        uso da API dos escritórios (padrão logs/api_uso.jsonl): id da chave, status, tokens
   LEXIA_APROVACOES          onde guardar a aprovação dos Termos e da Política (docs/lgpd.md): postgres (padrão, tabela
                             lexia_aprovacoes no mesmo banco), memoria (some ao reiniciar; só para testar) ou 0 (não pede)
+  LEXIA_CONTAS              contas da página (cadastro, código por e-mail, entrada, redefinição de senha;
+                            src/integracao/contas.py): postgres (tabelas lexia_contas* no mesmo banco), memoria (some
+                            ao reiniciar) ou 0 (padrão: desligado; o botão "Entrar" some). Precisa do SMTP acima, que
+                            manda os códigos e os links. Antes de ir ao público, a Política de Privacidade precisa
+                            contar os dados da conta
+  LEXIA_URL_PUBLICA         endereço do site no link de redefinição de senha (padrão http://127.0.0.1:<porta>); nunca
+                            vem do cabeçalho Host do pedido. Começando com https://, as contas exigem HTTPS
+  LEXIA_EXIGIR_HTTPS        1: as rotas das contas recusam pedido sem TLS (menos em 127.0.0.1/localhost), o cookie
+                            vai sempre com Secure e as respostas em HTTPS levam Strict-Transport-Security
+  LEXIA_CHAVE_CONTAS        chave AES-256 (64 hex) que cifra o segredo da verificação em duas etapas no banco; sem ela,
+                            a 2FA fica indisponível. Guardar fora do repositório (.env.servico.local)
+  LEXIA_ISCA_CHAVE          chave-isca (honeytoken, src/integracao/armadilhas.py): aparece só no /.env falso; quem a usa
+                            recebe 401 e o contato recebe um alerta por e-mail. Guardar fora do repositório
   LEXIA_CONVITES_API        convites de uso único para /contratar (padrão .env.convites_api.json; scripts/chaves_api.py
                             convidar)
   LEXIA_PODAR_EMAILS        1: uma vez por dia, manda para a lixeira do Gmail os e-mails "[Lexo.AI]" (avaliações e
@@ -341,6 +354,38 @@ def main():
                 chaves=ca.podar(caminho_chaves, anos) if caminho_chaves.exists() else 0)
     if any(saem.values()):
         print('prazo de guarda: ' + ', '.join(f'{n} {k}' for k, n in saem.items() if n) + ' apagados', flush=True)
+    # Contas da página: desligadas por padrão até a Política de Privacidade contar os dados da conta
+    from src.integracao import contas as cn
+    modo_contas = os.environ.get('LEXIA_CONTAS') or '0'
+    if modo_contas not in ('postgres', 'memoria', '0'):
+        raise SystemExit(f'LEXIA_CONTAS deve ser postgres, memoria ou 0 (veio {modo_contas!r})')
+    contas = None
+    if modo_contas != '0':
+        if enviador is None:
+            raise SystemExit('LEXIA_CONTAS precisa do SMTP (LEXIA_SMTP_USUARIO e LEXIA_SMTP_SENHA) para mandar os códigos.')
+        try:
+            armazenamento = cn.ContasPostgres(url_banco) if modo_contas == 'postgres' else cn.ContasMemoria()
+        except Exception as erro:
+            raise SystemExit(f'não deu para abrir as tabelas de contas no Postgres ({type(erro).__name__}). '
+                             'Confira o banco ou use LEXIA_CONTAS=memoria só para testar.') from None
+
+        def enviar_conta(destino, assunto, corpo):          # em segundo plano: o tempo da resposta não denuncia nada
+            threading.Thread(target=enviador.enviar_para, args=(destino, assunto, corpo), daemon=True).start()
+
+        cifra_contas = None
+        if os.environ.get('LEXIA_CHAVE_CONTAS'):
+            from src.documentos.cifra import Cifra
+            try:
+                cifra_contas = Cifra(bytes.fromhex(os.environ['LEXIA_CHAVE_CONTAS']))
+            except ValueError:
+                raise SystemExit('LEXIA_CHAVE_CONTAS deve ter 64 caracteres hexadecimais (32 bytes).') from None
+        contas = cn.Contas(armazenamento, enviar_conta,
+                           os.environ.get('LEXIA_URL_PUBLICA') or f'http://127.0.0.1:{args.port}',
+                           versao_documentos=lambda: aprovacoes.versao if aprovacoes else ap.documentos_vigentes()['versao'],
+                           cifra=cifra_contas)
+        podadas = contas.podar()
+        if podadas:
+            print(f'prazo de guarda: {podadas} contas não confirmadas, códigos ou sessões vencidos apagados', flush=True)
     if os.environ.get('LEXIA_PODAR_EMAILS') == '1' and enviador is not None:
         from scripts.podar_emails import podar as podar_emails
 
@@ -364,7 +409,10 @@ def main():
                     registrar_avaliacao=mt.com_metricas(mt.observar_avaliacao, registrador(
                         os.environ.get('LEXIA_REGISTRO_AVALIACOES', ROOT / 'logs/avaliacoes.jsonl'))),
                     metricas_token=os.environ.get('LEXIA_METRICAS_TOKEN') or None,
-                    enviador=enviador,
+                    enviador=enviador, contas=contas, url_publica=os.environ.get('LEXIA_URL_PUBLICA') or None,
+                    chave_isca=os.environ.get('LEXIA_ISCA_CHAVE') or None,
+                    exigir_https=os.environ.get('LEXIA_EXIGIR_HTTPS') == '1'
+                    or (os.environ.get('LEXIA_URL_PUBLICA') or '').startswith('https://'),
                     tokens_por_hora=int(os.environ.get('LEXIA_TOKENS_POR_HORA', 30000)),
                     max_simultaneas=int(os.environ.get('LEXIA_MAX_SIMULTANEAS', 4)),
                     confiar_proxy=os.environ.get('LEXIA_CONFIAR_PROXY') == '1', consulta=consulta, documentos=documentos,
@@ -378,7 +426,9 @@ def main():
           f'{"em /metrics" if os.environ.get("LEXIA_METRICAS_TOKEN") else "desligadas"} · traces '
           f'{"para " + os.environ["LEXIA_OTLP_URL"] if traces else "desligados"} · aprovação LGPD '
           f'{"no Postgres" if modo_aprovacoes == "postgres" else "na memória" if aprovacoes else "desligada"} '
-          f'({aprovacoes.versao if aprovacoes else "-"})', flush=True)
+          f'({aprovacoes.versao if aprovacoes else "-"}) · contas '
+          f'{"no Postgres" if modo_contas == "postgres" else "na memória" if contas else "desligadas"}'
+          f'{" (2FA ligada)" if contas and contas.dois_fatores_disponivel else ""}', flush=True)
     if os.environ.get('LEXIA_MLFLOW_URI'):
         os.environ.setdefault('MLFLOW_DISABLE_AGENT_HINT', '1')
         from src.integracao.mlflow_lexia import conferir_em_uso
@@ -391,6 +441,8 @@ def main():
         rec.fechar()
         if aprovacoes:
             aprovacoes.fechar()
+        if contas:
+            contas.db.fechar()
 
 
 if __name__ == '__main__':

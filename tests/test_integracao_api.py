@@ -33,7 +33,7 @@ class TestApi(unittest.TestCase):
         self.assertIn('/api/consultar_processo', pagina)
         self.assertIn('LexIA', c.get('/classico').text)
         self.assertEqual(c.get('/saude').json(), dict(ok=True, versao='v3.6', consulta_processual=False,
-                                                     documentos=False))
+                                                     documentos=False, contas=False))
 
     def test_eventos_sse(self):
         r = TestClient(criar_app(ServicoFalso())).post('/api/perguntar', json=dict(pergunta='Tenho direito a férias?'))

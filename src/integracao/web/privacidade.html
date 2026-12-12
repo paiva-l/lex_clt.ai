@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="versao" content="2026-12-12" />
+<meta name="versao" content="2026-12-12e" />
 <title>Política de Privacidade · Lexo.AI</title>
 <style>
   :root { --fundo: #faf8f4; --tinta: #1f2a24; --suave: #5b665f; --borda: #e4e0d8; --destaque: #2f5d4a; }
@@ -31,16 +31,17 @@
 <main>
   <h1>Política de Privacidade</h1>
   <p class="sub">Como a Lexo.AI trata os seus dados, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018, a
-     LGPD). Versão de 12/12/2026. Leia junto com os <a href="/termos">Termos de Uso</a>.</p>
+     LGPD). Versão 2026-12-12e, de 12/12/2026, que deixa de usar o Google Fonts (a página não chama nenhum terceiro ao abrir) e acrescenta a conta opcional (cadastro), a verificação em duas etapas, as proteções da entrada na conta e o controle dos dados da conta (editar, avisos por e-mail, baixar e excluir). Leia junto com os <a href="/termos">Termos de Uso</a>.</p>
 
   <nav class="indice">Nesta página: <a href="#resumo">resumo</a> · <a href="#ia">você fala com uma IA</a> · <a href="#pergunta">pergunta</a> ·
-    <a href="#sensiveis">dados sensíveis</a> · <a href="#documento">documento</a> · <a href="#guardamos">o que guardamos</a> ·
+    <a href="#sensiveis">dados sensíveis</a> · <a href="#documento">documento</a> · <a href="#conta">conta (opcional)</a> · <a href="#guardamos">o que guardamos</a> ·
     <a href="#bases">bases legais</a> · <a href="#treino">treino de modelos</a> · <a href="#compartilhamento">com quem compartilhamos</a> ·
     <a href="#direitos">seus direitos</a> · <a href="#revogar">revogar a aprovação</a> · <a href="#responsavel">contato</a></nav>
 
   <h2 id="resumo">Em resumo</h2>
   <ul>
-    <li>Não pedimos cadastro, nome nem e-mail.</li>
+    <li>Para usar a Lexo.AI, <strong>não é preciso criar conta</strong>. A conta é opcional. Se você criar uma,
+        guardamos só o seu nome, o seu e-mail e a senha em forma de código (hash), nunca a senha em si.</li>
     <li>Não guardamos o texto das suas perguntas nem das respostas.</li>
     <li>Não guardamos o seu endereço IP.</li>
     <li>Não guardamos o documento que você envia (PDF ou foto), nem o texto dele.</li>
@@ -49,8 +50,9 @@
         modelo que a escreveu.</li>
     <li>Retiramos da pergunta os dados sensíveis que reconhecemos (saúde, religião, orientação sexual, raça,
         opinião política e outros) antes de enviá-la ao provedor de IA.</li>
-    <li>No banco de dados, guardamos <strong>só a sua aprovação</strong> destes textos: um código sorteado, a data, a
-        versão aceita e as finalidades. Nada que diga quem você é.</li>
+    <li>Sem conta, guardamos no banco de dados <strong>só a sua aprovação</strong> destes textos: um código sorteado,
+        a data, a versão aceita e as finalidades. Nada que diga quem você é.</li>
+    <li>A conta não fica ligada às suas perguntas: com ou sem conta, o texto delas não é gravado.</li>
     <li>Mesmo assim, <strong>não escreva dados pessoais</strong> na pergunta. Para entender a regra, não é preciso
         dizer quem você é.</li>
   </ul>
@@ -138,14 +140,74 @@
   <p>Se você pedir a explicação da lei sobre os pedidos, vai para o modelo de linguagem só uma pergunta geral
      (por exemplo, "O que a legislação trabalhista diz sobre horas extras?"), sem nada do seu caso.</p>
 
+  <h2 id="conta">Conta (opcional)</h2>
+  <p>Você pode usar a Lexo.AI sem conta. Se quiser criar uma, pelo botão "Entrar", pedimos só:</p>
+  <ul>
+    <li><strong>nome</strong>, para cumprimentar você na página e nos e-mails;</li>
+    <li><strong>e-mail</strong>, para confirmar que ele é seu, entrar na conta e recuperar a senha;</li>
+    <li><strong>senha</strong>, guardada só como um código (hash Argon2id, com um valor aleatório próprio de cada conta),
+        do qual não dá para voltar à senha. Ninguém da Lexo.AI consegue ver a sua senha.</li>
+  </ul>
+  <p>Também guardamos a data de criação, a data em que o e-mail foi confirmado e a versão destes textos e dos
+     Termos de Uso que você aceitou ao criar a conta.</p>
+  <p><strong>Confirmação do e-mail:</strong> enviamos um código de 6 dígitos para o e-mail informado. Ele vale por
+     15 minutos e aceita até 5 tentativas. A conta só passa a valer depois da confirmação. Se ela não for confirmada
+     em 7 dias, é apagada automaticamente.</p>
+  <p><strong>Esqueci a senha:</strong> enviamos ao e-mail um link para criar uma senha nova. Ele vale por 30 minutos e
+     só pode ser usado uma vez. Quando a senha muda, quem estava conectado à conta com a senha antiga é desconectado.
+     A resposta na tela é a mesma exista ou não uma conta com o e-mail informado, para ninguém descobrir quem tem
+     conta.</p>
+  <p>O banco guarda os códigos de confirmação e os links de redefinição só como código (hash), e eles são apagados
+     quando vencem. Os e-mails com o código ou com o link saem da conta de e-mail de quem mantém a Lexo.AI (Gmail),
+     e a cópia enviada fica nela por até 90 dias.</p>
+  <p><strong>Verificação em duas etapas (opcional):</strong> na sua conta, você pode ligar um segundo passo na entrada:
+     além da senha, um código de 6 dígitos de um aplicativo autenticador no seu celular. Para isso, guardamos um
+     segredo compartilhado com o aplicativo, <strong>cifrado</strong> (AES-256), e 10 códigos de recuperação de uso
+     único, só como código (hash), para o caso de você perder o celular. Desligar a verificação apaga o segredo e os
+     códigos.</p>
+  <p><strong>Proteção da entrada:</strong> para impedir que alguém teste muitas senhas, contamos, só na memória do
+     servidor e por até 1 hora, as senhas erradas digitadas para cada e-mail e de cada origem. Depois de 3 erros, o
+     seu navegador resolve um pequeno cálculo antes de cada nova tentativa (feito pela própria Lexo.AI, sem serviço de
+     terceiros e sem imagem para decifrar). Depois de 10 erros, a entrada naquele e-mail fica bloqueada por 15 minutos.
+     Nada disso é gravado.</p>
+  <p><strong>Sessão:</strong> ao entrar, o seu navegador recebe um cookie de sessão (veja "Seu navegador"). Na sua
+     conta, você vê quantos dispositivos estão conectados e pode desconectar todos os outros. Ligar a verificação em
+     duas etapas ou trocar a senha também desconecta os outros dispositivos.</p>
+  <p><strong>Controle da conta:</strong> em "Sua conta", você pode, a qualquer momento:</p>
+  <ul>
+    <li><strong>editar o nome</strong>;</li>
+    <li><strong>trocar o e-mail</strong>: enviamos um código para o e-mail novo, e a troca só vale depois que você o
+        digita. Enquanto isso, o e-mail novo fica guardado como "pendente". O e-mail antigo recebe um aviso da troca;</li>
+    <li><strong>trocar a senha</strong>, digitando a atual. Os outros dispositivos são desconectados, e o e-mail da
+        conta recebe um aviso;</li>
+    <li><strong>escolher os avisos por e-mail</strong>: o aviso de entrada nova na conta (com a data e a hora, sem IP
+        nem aparelho) vem ligado e pode ser desligado. Os e-mails essenciais (código de confirmação, redefinição de
+        senha, aviso de troca de senha ou de e-mail) sempre são enviados. Não mandamos propaganda;</li>
+    <li><strong>baixar os seus dados</strong>: uma cópia em arquivo (JSON) do que a conta guarda (LGPD, art. 18, II e
+        V);</li>
+    <li>ver a versão dos Termos e desta Política que você aceitou e, em <a href="/direitos">Seus direitos</a>,
+        revogar a aprovação ou fazer outros pedidos sobre os seus dados.</li>
+  </ul>
+  <p><strong>Excluir a conta:</strong> a qualquer momento, pelo botão com o seu nome, em "Excluir a minha conta",
+     confirmando com a senha (e com o código do aplicativo, se a verificação em duas etapas estiver ligada). Nome, e-mail, senha, códigos e sessões saem do banco na hora.</p>
+  <p>A conta não muda o que acontece com as suas perguntas: elas continuam sem o texto gravado, e o registro técnico
+     não diz de quem é a pergunta.</p>
+
   <h2 id="guardamos">O que guardamos, e por quanto tempo</h2>
   <table>
     <tr><th>Registro</th><th>O que tem</th><th>O que não tem</th></tr>
     <tr><td>Aprovação dos Termos e desta Política (banco de dados)</td>
-        <td>Um código sorteado, a data, a versão dos textos aceitos e o código (hash) deles, as finalidades
+        <td>Um código sorteado, a data e a hora do aceite e de cada autorização dada depois, a versão dos textos aceitos e o código (hash) deles, as finalidades
             autorizadas (na entrada, na consulta processual e na leitura de documento) e, se for o caso, a data da revogação. Na API dos escritórios, também o código da chave e,
             no cancelamento, o protocolo</td>
         <td>Nome, e-mail, IP, perguntas, respostas</td></tr>
+    <tr><td>Conta (só se você criar uma; banco de dados)</td>
+        <td>Nome, e-mail, a senha como código (hash), as datas de criação e de confirmação, a versão dos textos
+            aceitos, o código (hash) do código de confirmação ou do link de redefinição enquanto valem e o código
+            (hash) de cada sessão aberta, com a data do último uso, a escolha sobre o aviso de entrada por e-mail e, durante uma troca, o e-mail novo
+            ainda não confirmado. Se você ligar a verificação em duas etapas, também
+            o segredo dela (cifrado) e os códigos de recuperação como código (hash)</td>
+        <td>A senha em si, IP, perguntas, respostas</td></tr>
     <tr><td>Registro técnico das perguntas</td>
         <td>Data, um código da pergunta (hash, do qual não dá para recuperar o texto), as fontes usadas, o modelo, o
             tempo, os tokens gastos, o resultado das conferências e o tipo de resposta (por exemplo, "resposta fixa"
@@ -189,7 +251,18 @@
             monitoramento</td><td>90 dias, apagados automaticamente</td></tr>
     <tr><td>Contagens do monitoramento (métricas)</td><td>90 dias</td></tr>
     <tr><td>Caminho de cada pergunta entre as etapas (rastros de desempenho)</td><td>2 dias, apagados automaticamente</td></tr>
-    <tr><td>E-mails das avaliações e dos alertas técnicos</td><td>90 dias</td></tr>
+    <tr><td>E-mails das avaliações e dos alertas técnicos, e a cópia dos e-mails de código e de redefinição de
+            senha</td><td>90 dias</td></tr>
+    <tr><td>Conta (nome, e-mail e senha como código)</td><td>Enquanto você mantiver a conta. Apagada na hora quando
+            você a exclui. Conta não confirmada: 7 dias</td></tr>
+    <tr><td>Código de confirmação e link de redefinição de senha</td><td>15 minutos (código) e 30 minutos (link), ou
+            até serem usados</td></tr>
+    <tr><td>Sessão aberta (entrou na conta)</td><td>Até você sair, ou 30 dias; antes, se ficar 7 dias sem uso</td></tr>
+    <tr><td>Contagem de senhas erradas na entrada (por e-mail e por origem)</td><td>Só na memória, por até 1 hora.
+            Bloqueio temporário: 15 minutos. Não é gravada</td></tr>
+    <tr><td>Passo do código da verificação em duas etapas, depois da senha</td><td>5 minutos, ou até ser usado</td></tr>
+    <tr><td>E-mail novo ainda não confirmado (troca de e-mail) e o código dele</td><td>15 minutos (código), ou até
+            a troca ser confirmada ou pedida de novo</td></tr>
     <tr><td>Aprovação destes textos e das autorizações</td><td>Enquanto valer. Depois de revogada ou substituída por
             uma versão nova, mais 5 anos, para comprovar que ela existiu (LGPD, art. 8º, § 2º, e art. 16, I) e
             responder a uma reclamação de consumo (Código de Defesa do Consumidor, art. 27). Depois, apagada
@@ -220,6 +293,17 @@
         <td>Comprovar o consentimento (art. 8º, § 2º) e cumprir a lei (art. 7º, II)</td></tr>
     <tr><td>API dos escritórios: contratação, cotas e cancelamento</td>
         <td>Execução de contrato (art. 7º, V)</td></tr>
+    <tr><td>Criar e manter a sua conta, confirmar o e-mail, deixar você conectado e recuperar a senha, quando você
+            pede a conta</td>
+        <td>Execução de contrato e procedimentos preliminares a pedido do titular (art. 7º, V)</td></tr>
+    <tr><td>Limitar tentativas de entrar na conta e de pedir códigos, pedir o desafio e bloquear por 15 minutos,
+            contra invasão e envio em massa</td>
+        <td>Legítimo interesse (art. 7º, IX), só na memória e sem guardar o IP</td></tr>
+    <tr><td>Editar os dados da conta, mandar os avisos de segurança por e-mail e entregar a cópia dos seus
+            dados</td>
+        <td>Execução de contrato a pedido do titular (art. 7º, V) e cumprimento dos seus direitos (art. 18)</td></tr>
+    <tr><td>Verificação em duas etapas, quando você a liga</td>
+        <td>Execução de contrato a pedido do titular (art. 7º, V)</td></tr>
   </table>
   <p>Dados sensíveis só são tratados com o seu consentimento específico (art. 11, I). Os registros técnicos, feitos
      por legítimo interesse, não guardam nenhum dado sensível: nem o dado retirado da pergunta nem o tipo de caso
@@ -243,12 +327,11 @@
     <tr><td>Conselho Nacional de Justiça (DataJud)</td>
         <td>Consulta processual, quando você pede</td>
         <td>Só o número do processo</td></tr>
-    <tr><td>Google (Google Fonts)</td>
-        <td>Carregar as fontes de letra da página</td>
-        <td>O seu IP e dados técnicos do navegador, como em qualquer site que usa essas fontes</td></tr>
     <tr><td>Google (Gmail)</td>
-        <td>Levar as avaliações e os alertas técnicos à caixa de e-mail de quem mantém a Lexo.AI</td>
-        <td>O conteúdo da avaliação descrito acima, sem texto e sem IP</td></tr>
+        <td>Levar as avaliações e os alertas técnicos à caixa de e-mail de quem mantém a Lexo.AI e, se você criar
+            conta, enviar ao seu e-mail o código de confirmação e o link de redefinição de senha</td>
+        <td>O conteúdo da avaliação descrito acima, sem texto e sem IP; na conta, o seu nome, o seu e-mail e o
+            código ou o link</td></tr>
     <tr><td>Provedor de nuvem que hospeda o servidor</td>
         <td>Guardar os registros e o banco de dados</td>
         <td>Os registros descritos acima</td></tr>
@@ -268,20 +351,33 @@
      Mostramos apenas processos públicos da Justiça do Trabalho; processos com sigilo não são exibidos.</p>
 
   <h2>Seu navegador</h2>
-  <p>A página não usa cookies nem guarda o histórico da conversa no seu navegador: ao fechar a aba, a conversa
-     some. Ela guarda no armazenamento local do navegador (localStorage) só o código da sua aprovação e a versão
+  <p>A página não guarda o histórico da conversa no seu navegador: ao fechar a aba, a conversa some. Sem conta,
+     ela não usa cookies. Se você entrar na sua conta, o navegador recebe <strong>um cookie de sessão</strong>
+     (<code>lexo_sessao</code>), necessário para manter você conectado: é um código sorteado, que o JavaScript da página
+     não consegue ler, só vai para o próprio site da Lexo.AI, só viaja em conexão cifrada (HTTPS), vale até você sair, por 30 dias ou até ficar 7 dias sem uso, e não é usado para
+     publicidade nem para acompanhar você em outros sites. Ela também guarda no armazenamento local do navegador (localStorage) só o código da sua aprovação e a versão
      aceita, para não perguntar de novo a cada visita. Esse código é sorteado e não diz quem você é. Ele vai junto
      com cada pergunta para o servidor conferir que a aprovação vale. Para apagá-lo, use o botão abaixo, em
      "Revogar a aprovação", ou limpe os dados do site no navegador.</p>
-  <p>As fontes de letra da página vêm do Google Fonts, e por isso o seu navegador se conecta aos servidores do
-     Google ao abrir a página.</p>
+  <p><strong>Sem rastreadores:</strong> a página não usa ferramentas de análise de audiência, publicidade, pixels
+     nem redes sociais. As fontes de letra são servidas pelo próprio site da Lexo.AI: ao abrir a página, o seu
+     navegador não se conecta a nenhum serviço de terceiros. Os provedores da tabela acima só recebem algo depois
+     da sua aprovação e só para o uso que você autorizou.</p>
 
   <h2 id="seguranca">Segurança</h2>
   <p>Medidas que usamos para proteger os dados (LGPD, art. 46):</p>
   <ul>
-    <li><strong>Criptografia:</strong> a conexão com a Lexo.AI é cifrada (HTTPS). O documento que você envia e o
+    <li><strong>Criptografia:</strong> a conexão com a Lexo.AI é cifrada (HTTPS), e a criação da conta, a entrada e a
+        sessão só funcionam em conexão cifrada; o navegador é instruído a usar sempre HTTPS no site (HSTS). O documento que você envia e o
         resultado da leitura ficam cifrados (AES-256) enquanto esperam na fila, e só na memória, sem ir para o
         disco. As chaves da API dos escritórios são guardadas só como código (hash), nunca como texto.</li>
+    <li><strong>Senhas e códigos da conta:</strong> a senha é guardada só como hash Argon2id (o método
+        recomendado pela OWASP), com um valor aleatório próprio de cada conta. Os códigos de confirmação, os links de
+        redefinição, os códigos de recuperação e as sessões também são guardados só como código (hash), com validade
+        curta, e o link de redefinição só pode ser usado uma vez. O segredo da verificação em duas etapas fica cifrado
+        (AES-256), e cada código do aplicativo só vale uma vez. Há limite de tentativas de entrada e de pedidos de
+        código por e-mail e por origem, desafio progressivo depois de senhas erradas e bloqueio temporário de 15
+        minutos. O cookie da sessão é HttpOnly, Secure e SameSite, e pedidos vindos de outros sites são recusados.</li>
     <li><strong>Controle de acesso:</strong> o banco, a fila e o painel técnico não ficam abertos na internet e
         exigem senha; o painel só é acessado por um túnel cifrado. A API dos escritórios exige chave própria, com
         limite de uso.</li>
@@ -325,7 +421,9 @@
      Respondemos em até 15 dias (art. 19, II). O pedido chega por e-mail e fica guardado por 5 anos, para provar que
      foi atendido. Como não guardamos o texto das
      perguntas nem o IP, não temos como encontrar uma pergunta sua específica nos registros; a sua aprovação pode ser
-     encontrada pelo código guardado no seu navegador. Você também pode reclamar à ANPD (gov.br/anpd).</p>
+     encontrada pelo código guardado no seu navegador. Se você tiver conta, os dados dela são encontrados pelo seu
+     e-mail; você pode excluí-la a qualquer momento pelo botão com o seu nome, e pedir a correção do nome ou do
+     e-mail pela página Seus direitos. Você também pode reclamar à ANPD (gov.br/anpd).</p>
 
   <h2 id="revogar">Revogar a aprovação</h2>
   <p>Você pode retirar a sua aprovação quando quiser. A revogação vale na hora para as próximas perguntas e não
@@ -337,7 +435,8 @@
   <h2>Mudanças nesta política</h2>
   <p>Se esta política mudar de um jeito que afete o tratamento dos seus dados, a versão muda e a página pede a sua
      aprovação de novo antes da próxima pergunta. A versão anterior fica guardada e pode ser lida depois em
-     <code>/privacidade/AAAA-MM-DD</code> (a data da versão); a página <a href="/direitos">Seus direitos</a> mostra
+     <code>/privacidade/AAAA-MM-DD</code> (a data da versão, com uma letra no fim quando houve mais de uma versão no
+     mesmo dia, como <code>/privacidade/2026-12-12e</code>); a página <a href="/direitos">Seus direitos</a> mostra
      o link exato das versões que você aceitou.</p>
 
   <h2 id="responsavel">Responsável e contato</h2>

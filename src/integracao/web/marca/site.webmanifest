@@ -1,0 +1,14 @@
+{
+  "name": "Lexo.AI",
+  "short_name": "Lexo.AI",
+  "description": "Tire dúvidas sobre os seus direitos trabalhistas, em linguagem simples.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1E1513",
+  "theme_color": "#1E1513",
+  "lang": "pt-BR",
+  "icons": [
+    {"src": "/marca/icone-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/marca/icone-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}

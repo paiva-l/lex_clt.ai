@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>API para advogados e escritórios · Lexo.AI</title>
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<link rel="icon" href="/marca/icone-192.png" type="image/png" sizes="192x192" />
+<link rel="apple-touch-icon" href="/marca/apple-touch-icon.png" />
+<link rel="manifest" href="/marca/site.webmanifest" />
+<meta name="theme-color" content="#1E1513" />
+<meta name="description" content="Leve a Lexo.AI para o seu escritório: atualização do PJe, suporte técnico fundamentado e síntese de documentos." />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Lexo.AI" />
+<meta property="og:locale" content="pt_BR" />
+<meta property="og:title" content="API da Lexo.AI para advogados e escritórios" />
+<meta property="og:description" content="Leve a Lexo.AI para o seu escritório: atualização do PJe, suporte técnico fundamentado e síntese de documentos." />
+<meta property="og:url" content="/advogados" />
+<meta property="og:image" content="/marca/og.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Lexo.AI" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="stylesheet" href="/fontes/fontes.css" />
+<style>
+  /* Mesmo design da página principal (index.html): moldura marrom, quadro bege, Fraunces + Inter */
+  :root {
+    --bg: #f9f4eb;
+    --surface: #fffdf9;
+    --border: #e6dccd;
+    --frame: #1E1513;
+    --caramel: #885122;
+    --chocolate: #56392E;
+    --warm: #683E1C;
+    --deep: #372219;
+    --straw: #8E7E67;
+    --text: #2A1B14;
+    --muted: #6E5F4D;
+    --on-dark: #F4EADD;
+    --on-dark-muted: #B3A48E;
+    --accent: var(--caramel);
+    --grad-card: linear-gradient(150deg, var(--caramel) 0%, var(--chocolate) 100%);
+    --grad-btn: linear-gradient(135deg, var(--warm) 0%, var(--deep) 100%);
+    --radius-lg: 28px;
+    --radius-md: 16px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { min-height: 100%; }
+  body {
+    font-family: "Inter", system-ui, sans-serif;
+    background: var(--frame);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    padding: 16px;
+  }
+  a { color: inherit; }
+
+  .quadro {
+    background: var(--frame);   /* o topo some na moldura; o bege vem do conteúdo e do rodapé */
+    border-radius: var(--radius-lg);
+    min-height: calc(100vh - 32px);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Faixa de ponta a ponta no marrom da lateral da página principal (--frame), só com o topo e a apresentação */
+  .faixa { background: var(--frame); color: var(--on-dark); padding-bottom: 44px; }
+  .faixa .marca { color: var(--on-dark); }
+  .faixa .voltar { background: transparent; border-color: #5A4038; color: var(--on-dark); }
+  .faixa .voltar:hover { background: #2F2118; }
+  .faixa .eyebrow { color: #D9B48A; }
+  .faixa .hero h1 { color: var(--on-dark); }
+  .faixa .hero p { color: var(--on-dark-muted); }
+  .topbar { display: flex; justify-content: space-between; align-items: center; padding: 18px 28px; }
+  .marca { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; text-decoration: none; color: var(--warm); }
+  .voltar {
+    display: flex; align-items: center; gap: 6px;
+    border: 1px solid var(--border); background: var(--surface);
+    border-radius: 999px; padding: 8px 16px; font-size: 13px; text-decoration: none;
+    transition: background .2s;
+  }
+  .voltar:hover { background: #f3eadc; }
+
+  .conteudo, .footer { background: var(--bg); }
+  .conteudo { border-radius: var(--radius-lg) var(--radius-lg) 0 0; }   /* o bege arredonda em cima também */
+  .conteudo, .footer { margin: 0 56px; }                               /* o quadro bege um pouco mais estreito */
+  .footer { border-radius: 0 0 var(--radius-lg) var(--radius-lg); margin-bottom: 0; }
+  .conteudo { flex: 1; padding: 24px 24px 40px; display: flex; justify-content: center; }
+  .interno { width: 100%; max-width: 760px; }
+
+  .hero { text-align: center; margin: 2vh auto 8px; max-width: 640px; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent);
+  }
+  .hero h1 {
+    font-family: "Fraunces", Georgia, serif; font-weight: 400;
+    font-size: clamp(34px, 4.6vw, 52px); line-height: 1.08; letter-spacing: -0.02em;
+    margin: 18px 0 14px;
+    color: var(--warm);
+  }
+  .hero p { color: var(--muted); font-size: 15px; line-height: 1.6; }
+
+  h2 {
+    font-family: "Fraunces", Georgia, serif; font-weight: 500; font-size: 22px;
+    margin: 36px 0 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .selo {
+    font-family: "Inter", system-ui, sans-serif; font-size: 10px; font-weight: 600; letter-spacing: .06em;
+    color: var(--accent); border: 1px solid #DCC6AA; border-radius: 6px; padding: 2px 6px;
+  }
+  .bloco { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 18px 22px; }
+  .bloco li { margin: 6px 0; font-size: 14.5px; line-height: 1.55; }
+  .bloco .intro { font-family: "Fraunces", Georgia, serif; font-size: 17px; margin-bottom: 10px; }
+  .bloco strong { font-weight: 600; color: var(--warm); }
+  ul, ol { padding-left: 20px; }
+  .nota { font-size: 13px; color: var(--muted); margin: -4px 0 14px; }
+
+  .grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  .funcao {
+    background: var(--grad-card); color: var(--on-dark); border-radius: var(--radius-md); padding: 18px;
+    border: 1px solid rgba(255, 235, 210, .08);
+    box-shadow: 0 12px 26px -12px rgba(30, 21, 19, .5);
+  }
+  .funcao h3 { font-size: 15px; font-weight: 500; line-height: 1.35; }
+  .funcao p { font-size: 13px; color: #E6D3BE; margin-top: 8px; line-height: 1.5; }
+
+  .acoes { margin-top: 16px; }
+  .botao {
+    display: inline-flex; align-items: center; gap: 10px; padding: 15px 28px; border-radius: 14px;
+    background: var(--grad-btn); color: var(--on-dark); text-decoration: none; font-size: 16px; font-weight: 500;
+    transition: filter .2s, transform .2s, box-shadow .2s;
+  }
+  .botao:hover { filter: brightness(1.15); transform: translate(4px, -2px); box-shadow: 0 16px 32px -10px rgba(30, 21, 19, .7); }
+
+  /* Balão de termos e condições: mesmo marrom do botão "+ Nova conversa" da página principal */
+  .condicoes {
+    margin-top: 36px;
+    background: linear-gradient(135deg, #4A3226, #3D2A20);
+    border: 1px solid #5A4038;
+    border-radius: 14px;
+    padding: 22px 24px;
+    color: var(--on-dark);
+  }
+  .condicoes .rotulo { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--on-dark-muted); }
+  .condicoes .oferta {
+    font-family: "Fraunces", Georgia, serif; font-size: 21px; line-height: 1.3; margin: 8px 0 12px; color: var(--on-dark);
+  }
+  .condicoes li { margin: 5px 0; font-size: 13.5px; line-height: 1.5; color: #E6D3BE; }
+  .condicoes .letras { margin-top: 14px; font-size: 12px; color: var(--on-dark-muted); line-height: 1.5; }
+  .condicoes a { color: var(--on-dark); }
+
+  /* Balão marrom de termos: mesmo movimento dos balões da página principal ao passar o cursor */
+  .condicoes { transition: transform .2s, box-shadow .2s; }
+  .condicoes:hover { transform: translate(4px, -2px); box-shadow: 0 16px 32px -10px rgba(30, 21, 19, .7); }
+
+  /* Cartões de "O que vem por aí": ficam parados, mas a borda brilha ao passar o cursor, como o botão de cadastro */
+  .funcao { transition: border-color .2s, box-shadow .2s, filter .2s; }
+  .funcao:hover {
+    border-color: rgba(236, 200, 150, .75);
+    box-shadow: 0 0 0 1px rgba(236, 200, 150, .35), 0 0 18px rgba(217, 180, 138, .45), 0 12px 26px -12px rgba(30, 21, 19, .5);
+    filter: brightness(1.1);
+  }
+  @media (prefers-reduced-motion: reduce) { .condicoes, .funcao, .botao { transition: none; } }
+
+  .footer {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 18px;
+    padding: 14px 28px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--border);
+  }
+  .footer nav { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+
+  @media (max-width: 700px) {
+    body { padding: 0; }
+    .quadro { border-radius: 0; min-height: 100vh; }
+    .topbar { padding: 14px 18px; }
+    .footer { flex-direction: column; text-align: center; }
+    .conteudo, .footer { margin: 0; }
+  }
+
+  /* ---------- Microinterações (mesmas da página principal) ---------- */
+  button:not(:disabled):active, a.botao:active { transform: scale(.97); transition-duration: .06s; }
+  @keyframes pulsar {
+    0%   { transform: scale(1);    box-shadow: 0 0 0 0 rgba(136, 81, 34, .5); }
+    35%  { transform: scale(1.05); }
+    100% { transform: scale(1);    box-shadow: 0 0 0 14px rgba(136, 81, 34, 0); }
+  }
+  .pulsar { animation: pulsar .36s ease-out; }
+  html { overscroll-behavior-y: none; }
+  body.elastico > * { translate: 0 var(--elastico, 0px); }
+  body.elastico.voltando > * { transition: translate .5s cubic-bezier(.34, 1.45, .64, 1); }
+  @media (prefers-reduced-motion: reduce) { .pulsar { animation: none; } body.elastico.voltando > * { transition: none; } }
+  /* Entrada em sequência, números rolando e rolagem com encaixe (no celular, os cards viram uma fila) */
+  @keyframes chegar { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  .seq { animation: chegar .45s cubic-bezier(.2, .8, .3, 1) both; animation-delay: calc(var(--i, 0) * 90ms); }
+  .numero { font-variant-numeric: tabular-nums; }
+  .antes { opacity: 0; }
+  @media (max-width: 600px) {
+    .grade { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; padding-bottom: 6px;
+             scrollbar-width: none; overscroll-behavior-x: contain; }
+    .grade > * { flex: 0 0 86%; scroll-snap-align: center; }
+  }
+  @media (prefers-reduced-motion: reduce) { .seq { animation: none; } }
+</style>
+</head>
+<body>
+<div class="quadro">
+  <section class="faixa">
+  <header class="topbar">
+    <a class="marca" href="/">Lexo.AI</a>
+    <a class="voltar" href="/"><span>‹</span> Voltar ao início</a>
+  </header>
+
+      <div class="hero">
+        <span class="eyebrow">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg>
+          Para advogados e escritórios
+        </span>
+        <h1>API da Lexo.AI</h1>
+        <p>Leve a Lexo.AI para dentro do sistema do seu escritório.</p>
+      </div>
+  </section>
+
+  <main class="conteudo">
+    <div class="interno">
+
+      <h2>O que a Lexo.AI faz hoje</h2>
+      <div class="bloco">
+        <p class="intro">Traduza o "juridiquês" em tempo real com inteligência jurídica.</p>
+        <ul>
+          <li><strong>Atualização direta do PJe:</strong> Explica o andamento do processo em linguagem simples e
+              acessível para o seu cliente, sem termos técnicos desnecessários.</li>
+          <li><strong>Suporte técnico fundamentado:</strong> Responde a dúvidas de clientes e advogados associados sobre
+              o caso, citando exatamente as leis, jurisprudências e precedentes utilizados nas teses ou decisões
+              judiciais.</li>
+          <li><strong>Leitura e síntese de documentos:</strong> Analisa, resume e explica o conteúdo de qualquer
+              documento jurídico, seja em arquivo PDF ou foto.</li>
+        </ul>
+      </div>
+
+      <h2>O que vem por aí <span class="selo">EM DESENVOLVIMENTO</span></h2>
+      <p class="nota">Estas funções ainda não estão disponíveis na API. Quem participa do piloto é avisado quando
+         cada uma entrar.</p>
+      <div class="grade" id="funcionalidades">
+        <div class="funcao">
+          <h3>Teses que ninguém tinha pensado</h3>
+          <p>Cruza os fatos do caso com a lei e os precedentes do TST e aponta argumentos que podem passar despercebidos.</p>
+        </div>
+        <div class="funcao">
+          <h3>Contradições à vista</h3>
+          <p>Compara depoimentos, documentos e petições e mostra onde uma versão contradiz a outra.</p>
+        </div>
+        <div class="funcao">
+          <h3>Dossiês organizados</h3>
+          <p>Reúne documentos, fatos, prazos e fontes de cada caso num dossiê em ordem.</p>
+        </div>
+        <div class="funcao">
+          <h3>Cliente sempre atualizado</h3>
+          <p>Avisa o cliente, em linguagem simples, a cada nova movimentação do processo.</p>
+        </div>
+      </div>
+
+      <h2>Como se cadastrar</h2>
+      <div class="bloco">
+        <ol>
+          <li>Receba da Lexo.AI o seu código de convite (começa com <code>cv_</code>). O piloto é fechado.</li>
+          <li>Na página de contratação, leia as condições do plano, cole o convite e marque o aceite.</li>
+          <li>Receba a sua chave de acesso e use-a no sistema do escritório.</li>
+        </ol>
+        <div class="acoes">
+          <a class="botao" href="/contratar">Cadastrar com o meu convite <span>→</span></a>
+        </div>
+      </div>
+
+      <section class="condicoes" id="termosCondicoes" aria-labelledby="condicoesTitulo">
+        <span class="rotulo" id="condicoesTitulo">Termos e condições</span>
+        <p class="oferta">Aproveite a oferta de lançamento: teste grátis por 15 dias.</p>
+        <ul>
+          <li>Instruções e acompanhamento da implantação da sua API.</li>
+          <li>Acesso por convite, enquanto durar o piloto: até 60 perguntas e 120.000 tokens por hora em cada chave.</li>
+          <li><strong>Sem renovação automática e sem cartão:</strong> ao fim dos 15 dias o teste termina sozinho,
+              sem nenhuma cobrança.</li>
+          <li>Cancele quando quiser, em um clique, sem multa e com efeito imediato, em
+              <a href="/cancelar">Cancelar a API</a>. Você também pode desistir em até 7 dias
+              (art. 49 do Código de Defesa do Consumidor).</li>
+          <li>Se um plano pago for criado, ele só valerá com uma nova contratação, com novo aviso de preço e novo
+              aceite.</li>
+        </ul>
+        <p class="letras">Ao contratar, você aceita os <a href="/termos" target="_blank" rel="noopener">Termos de Uso</a>
+           e a <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>. As condições completas
+           estão na <a href="/contratar">página de contratação</a>.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <span>A Lexo.AI apoia o trabalho do advogado e não substitui a análise do advogado sobre o caso concreto.</span>
+    <nav>
+      <a href="/termos" target="_blank" rel="noopener">Termos de Uso</a>
+      <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>
+      <a href="/cancelar">Cancelar a API</a>
+      <a href="mailto:digital.forensics.tracing@gmail.com?subject=Contato%20Lexo.AI">Contato</a>
+    </nav>
+  </footer>
+</div>
+<script>
+  // Microinterações: pulso de "deu certo" e fim da página elástico (estica um pouco e volta)
+  (() => {
+    const reduzir = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.pulsar = botao => {
+      if (!botao || reduzir) return Promise.resolve();
+      botao.classList.remove('pulsar'); void botao.offsetWidth; botao.classList.add('pulsar');
+      return new Promise(ok => setTimeout(() => { botao.classList.remove('pulsar'); ok(); }, 300));
+    };
+    if (reduzir) return;
+    const raiz = document.scrollingElement || document.documentElement, corpo = document.body, MAX = 46;
+    corpo.classList.add('elastico');
+    let puxado = 0, volta = null, yToque = null;
+    const rola = () => raiz.scrollHeight > window.innerHeight + 1;
+    const noTopo = () => raiz.scrollTop <= 0, noFim = () => raiz.scrollTop + window.innerHeight >= raiz.scrollHeight - 1;
+    const mostrar = () => {
+      const d = Math.sign(puxado) * MAX * (1 - Math.exp(-Math.abs(puxado) / 220));
+      corpo.classList.remove('voltando'); corpo.style.setProperty('--elastico', `${-d}px`);
+    };
+    const soltar = () => { clearTimeout(volta); puxado = 0; corpo.classList.add('voltando'); corpo.style.setProperty('--elastico', '0px'); };
+    window.addEventListener('wheel', e => {
+      if (!rola()) return;
+      if ((e.deltaY < 0 && noTopo()) || (e.deltaY > 0 && noFim())) {
+        puxado += e.deltaY; mostrar(); clearTimeout(volta); volta = setTimeout(soltar, 120);
+      }
+    }, {passive: true});
+    window.addEventListener('touchstart', e => { yToque = e.touches[0].clientY; }, {passive: true});
+    window.addEventListener('touchmove', e => {
+      if (yToque === null || !rola()) return;
+      const dy = yToque - e.touches[0].clientY;
+      if ((dy < 0 && noTopo()) || (dy > 0 && noFim())) { puxado = dy * 2; mostrar(); }
+    }, {passive: true});
+    window.addEventListener('touchend', () => { yToque = null; if (puxado) soltar(); }, {passive: true});
+
+    if (!('animate' in Element.prototype) || !window.IntersectionObserver) return;
+    // Números rolando: os números das condições contam até o valor quando a seção aparece
+    const rolar = (alvo, valor) => {
+      const inicio = performance.now(), ms = 700, milhar = alvo.dataset.milhar === '1';
+      const passo = agora => {
+        const t = Math.min(1, (agora - inicio) / ms), v = Math.round(valor * (1 - Math.pow(1 - t, 3)));
+        alvo.textContent = milhar ? v.toLocaleString('pt-BR') : String(v);
+        if (t < 1) requestAnimationFrame(passo);
+      };
+      requestAnimationFrame(passo);
+    };
+    const condicoes = document.getElementById('termosCondicoes');
+    const numeros = [];
+    if (condicoes) {
+      const andar = document.createTreeWalker(condicoes, NodeFilter.SHOW_TEXT);
+      const textos = [];
+      while (andar.nextNode()) if (/\b\d{1,3}(\.\d{3})*\b/.test(andar.currentNode.nodeValue)) textos.push(andar.currentNode);
+      for (const no of textos) {
+        if (no.parentElement.closest('a, code')) continue;
+        const pedacos = no.nodeValue.split(/(\b\d{1,3}(?:\.\d{3})*\b)/);
+        const frag = document.createDocumentFragment();
+        pedacos.forEach((p, i) => {
+          if (i % 2 && !/art\.\s*$/i.test(pedacos[i - 1])) {   // número de artigo de lei não é quantidade: não rola
+            const s = document.createElement('span');
+            s.className = 'numero'; s.textContent = p; s.dataset.valor = p.replace(/\./g, '');
+            if (p.includes('.')) s.dataset.milhar = '1';
+            frag.appendChild(s); numeros.push(s);
+          } else if (p) frag.appendChild(document.createTextNode(p));
+        });
+        no.replaceWith(frag);
+      }
+    }
+    // Entrada em sequência: os cards do que vem por aí chegam um depois do outro
+    const cards = [...document.querySelectorAll('#funcionalidades > *')];
+    cards.forEach(c => c.classList.add('antes'));
+    const ver = new IntersectionObserver(entradas => entradas.forEach(e => {
+      if (!e.isIntersecting) return;
+      ver.unobserve(e.target);
+      if (e.target === condicoes) numeros.forEach(n => rolar(n, Number(n.dataset.valor)));
+      else cards.forEach((c, i) => {
+        c.style.setProperty('--i', i); c.classList.replace('antes', 'seq');
+        c.addEventListener('animationend', () => c.classList.remove('seq'), {once: true});
+      });
+    }), {threshold: .35});
+    if (condicoes && numeros.length) ver.observe(condicoes);
+    if (cards.length) ver.observe(document.getElementById('funcionalidades'));
+  })();
+</script>
+</body>
+</html>

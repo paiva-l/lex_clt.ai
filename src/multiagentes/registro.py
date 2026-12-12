@@ -54,9 +54,10 @@ def salvar_execucao(estado, diretorio, *, diagrama=None):
         },
     }
     destino.mkdir(parents=True, exist_ok=False, mode=0o700)
+    # newline="\n": o Windows não troca as quebras de linha por \r\n, e o hash do manifesto continua batendo
     for nome, conteudo in artefatos.items():
-        (destino / nome).write_text(conteudo, encoding="utf-8")
+        (destino / nome).write_text(conteudo, encoding="utf-8", newline="\n")
     (destino / "manifesto.json").write_text(
-        json.dumps(manifesto, ensure_ascii=False, indent=2), encoding="utf-8",
+        json.dumps(manifesto, ensure_ascii=False, indent=2), encoding="utf-8", newline="\n",
     )
     return destino

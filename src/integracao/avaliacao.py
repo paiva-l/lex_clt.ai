@@ -123,5 +123,15 @@ class EnviadorEmail:
         msg.set_content(corpo)
         return self._mandar(msg, 'mensagem')
 
+    def enviar_para(self, destino: str, assunto: str, corpo: str) -> bool:
+        """E-mail para a própria pessoa (código de confirmação e redefinição de senha das contas)."""
+        if not self._vaga():
+            self.aviso(f'[conta] limite de {self.max_por_dia} e-mails no dia')
+            return False
+        msg = EmailMessage()
+        msg['Subject'], msg['From'], msg['To'] = assunto, self.remetente, destino
+        msg.set_content(corpo)
+        return self._mandar(msg, 'conta')
+
     def enviar_depois(self, reg: dict) -> None:
         threading.Thread(target=self.enviar, args=(dict(reg),), daemon=True).start()

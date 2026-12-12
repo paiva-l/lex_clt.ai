@@ -16,6 +16,12 @@ LGPD (2026-12-12; docs/lgpd.md), ligada com `aprovacoes` (src/integracao/aprovac
                                e `X-Aprovacao-Finalidade` (entrada, consulta_processual ou ler_documentos)
   Dados sensíveis (dados_sensiveis.py) saem da pergunta antes do motor; a página recebe um evento `dados_sensiveis`
   com as categorias (nunca o termo), e a API dos escritórios, o campo `dados_sensiveis_removidos`.
+  GET  /advogados      apresentação da API dos escritórios (aberta pelo balão "API" da página principal), com o
+                       caminho do cadastro, que segue em /contratar
+  GET  /calculadora    calculadora trabalhista (rescisão, aviso, férias, 13º, FGTS), aberta pelo botão ao lado do
+                       anexo; a conta é feita no navegador e nada é enviado ao servidor
+  /api/conta/*         contas da página (cadastro com código por e-mail, entrada, sessão por cookie, redefinição de
+                       senha, exclusão) e GET /redefinir: só com `contas` (src/integracao/contas_rotas.py)
   GET  /contratar      divulgação do plano (planos.json) antes do aceite; POST /api/contratacao com convite de uso
                        único (contratacao.Convites) cria a chave e guarda a aprovação `contratacao_api`
   GET  /cancelar       página; POST /v1/cancelar (Bearer) revoga a chave na hora e devolve o protocolo
@@ -77,7 +83,7 @@ from collections import defaultdict, deque
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
@@ -88,19 +94,26 @@ from . import metricas as mt
 from . import rastreio
 from .aprovacoes import FINALIDADES, documentos_vigentes
 from .abuso import RegistroAbuso
+from .armadilhas import Armadilhas, env_falso
 from .avaliacao import MOTIVOS, VOTOS, Avaliacoes
 from .servico import VERSAO
 
 PAGINA = Path(__file__).with_name('web') / 'index.html'
 PAGINA_CLASSICA = Path(__file__).with_name('web') / 'classico.html'
+FONTES = Path(__file__).with_name('web') / 'fontes'
+MARCA = Path(__file__).with_name('web') / 'marca'
+MARCA_ARQUIVO = re.compile(r'[a-z0-9-]+\.(png|ico)|site\.webmanifest')
+FONTE_ARQUIVO = re.compile(r'[a-z0-9-]+\.(woff2|css)|OFL-[A-Za-z]+\.txt')
 PAGINA_PRIVACIDADE = Path(__file__).with_name('web') / 'privacidade.html'
 PAGINA_TERMOS = Path(__file__).with_name('web') / 'termos.html'
 PAGINA_CONTRATAR = Path(__file__).with_name('web') / 'contratar.html'
 PAGINA_CANCELAR = Path(__file__).with_name('web') / 'cancelar.html'
 PAGINA_DIREITOS = Path(__file__).with_name('web') / 'direitos.html'
+PAGINA_ADVOGADOS = Path(__file__).with_name('web') / 'advogados.html'
+PAGINA_CALCULADORA = Path(__file__).with_name('web') / 'calculadora.html'
 VERSOES = Path(__file__).with_name('web') / 'versoes'
-DATA_VERSAO = re.compile(r'^\d{4}-\d{2}-\d{2}$')
-VERSAO_ACEITA = re.compile(r'^termos-(\d{4}-\d{2}-\d{2})\.politica-(\d{4}-\d{2}-\d{2})$')
+DATA_VERSAO = re.compile(r'^\d{4}-\d{2}-\d{2}[a-z]?$')        # letra no fim: outra versão no mesmo dia
+VERSAO_ACEITA = re.compile(r'^termos-(\d{4}-\d{2}-\d{2}[a-z]?)\.politica-(\d{4}-\d{2}-\d{2}[a-z]?)$')
 EMAIL = re.compile(r'^[^@\s<>]{1,64}@[^@\s<>]{1,190}\.[A-Za-z]{2,}$')
 # Direitos do titular (LGPD, art. 18). O prazo é o do art. 19, II (declaração completa em até 15 dias).
 PEDIDOS_TITULAR = {'acesso': 'Acesso aos meus dados', 'correcao': 'Correção de dados',
@@ -151,6 +164,7 @@ class PedidoTitular(BaseModel):
     mensagem: str = ''
     contato: str | None = None
     aprovacao: str | None = None
+    consentimento: bool = False
 
 
 class PedidoContratacao(BaseModel):
@@ -284,7 +298,8 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
               max_corpo=MAX_CORPO, abuso: RegistroAbuso | None = None, documentos=None, max_documento=MAX_DOCUMENTO,
               tokens_por_hora=0, avaliacoes: Avaliacoes | None = None, registrar_avaliacao=None, enviador=None,
               avaliacoes_por_hora=60, chaves=None, registrar_api=None, metricas_token: str | None = None,
-              aprovacoes=None, convites: ct.Convites | None = None, planos=ct.PLANOS, aprovacoes_por_hora=30):
+              aprovacoes=None, convites: ct.Convites | None = None, planos=ct.PLANOS, aprovacoes_por_hora=30,
+              contas=None, exigir_https=False, url_publica: str | None = None, chave_isca: str | None = None):
     versao = getattr(servico, 'versao', VERSAO)
     app = FastAPI(title='LexIA', version=versao, docs_url=None, redoc_url=None)
     limite = LimitePorHora(limite_por_hora)
@@ -351,6 +366,28 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
 
     mt.INFO.labels(versao, getattr(servico, 'versao', '').startswith('agentes') and 'agentes' or 'v36').set(1)
 
+    def _avisar_armadilha(assunto, corpo):
+        if enviador is not None:      # em segundo plano: quem caiu na isca não percebe demora diferente
+            threading.Thread(target=enviador.enviar_mensagem, args=(assunto, corpo), daemon=True).start()
+
+    armadilhas = Armadilhas(chave_isca, lambda evento, request: abuso.anotar(
+        evento, _ip(request, confiar_proxy), request.url.path[:80]), _avisar_armadilha)
+    app.state.armadilhas = armadilhas
+
+    @app.middleware('http')
+    async def armadilha(request: Request, call_next):
+        """Honeytokens (armadilhas.py): caminhos que só varredura pede e a chave-isca do /.env falso."""
+        if armadilhas.caminho_isca(request.url.path):
+            armadilhas.caiu_no_caminho(request)
+            if request.url.path == '/.env' and armadilhas.chave_isca:
+                return Response(env_falso(armadilhas.chave_isca), media_type='text/plain')
+            return JSONResponse({'detail': 'Not Found'}, status_code=404)
+        if armadilhas.chave_usada(request.headers.get('authorization')):
+            armadilhas.caiu_na_chave(request)
+            return JSONResponse({'detail': 'Chave da API ausente, inválida ou revogada.'}, status_code=401,
+                                headers={'WWW-Authenticate': 'Bearer'})
+        return await call_next(request)
+
     @app.middleware('http')
     async def medir(request: Request, call_next):
         """Métrica e span `gateway` de cada pedido. Rótulo pela rota do FastAPI, nunca pelo caminho bruto."""
@@ -384,9 +421,33 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
         corpo, tipo = mt.exportar()
         return Response(corpo, media_type=tipo)
 
+    def com_endereco(caminho: Path, request: Request, trocas=()) -> HTMLResponse:
+        """Página com o endereço completo nas etiquetas Open Graph (WhatsApp e redes sociais pedem URL absoluta).
+        O endereço vem de LEXIA_URL_PUBLICA; sem ela (uso local), do próprio pedido."""
+        base = (url_publica or str(request.base_url)).rstrip('/')
+        html = caminho.read_text(encoding='utf-8').replace('content="/', f'content="{base}/')
+        for antes, depois in trocas:
+            html = html.replace(antes, depois, 1)
+        return HTMLResponse(html, headers={'Cache-Control': 'no-cache'})
+
     @app.get('/')
-    def pagina():
-        return FileResponse(PAGINA, media_type='text/html; charset=utf-8')
+    def pagina(request: Request):
+        # com contas, o botão "Entrar" já vem visível: abre na hora, sem esperar o /saude
+        return com_endereco(PAGINA, request, [('id="entrarBtn" hidden', 'id="entrarBtn"')] if contas is not None else [])
+
+    @app.get('/favicon.ico')
+    def favicon():
+        return FileResponse(MARCA / 'favicon.ico', media_type='image/x-icon', headers={'Cache-Control': 'public, max-age=604800'})
+
+    @app.get('/marca/{arquivo}')
+    def marca(arquivo: str):
+        """Favicon, ícones do celular, imagem de compartilhamento (Open Graph) e manifesto."""
+        caminho = MARCA / arquivo
+        if not MARCA_ARQUIVO.fullmatch(arquivo) or not caminho.is_file():
+            raise HTTPException(404, 'Not Found')
+        tipo = {'png': 'image/png', 'ico': 'image/x-icon', 'webmanifest': 'application/manifest+json'}
+        return FileResponse(caminho, media_type=tipo[arquivo.rsplit('.', 1)[1]],
+                            headers={'Cache-Control': 'public, max-age=604800'})
 
     @app.get('/classico')
     def pagina_classica():
@@ -403,6 +464,24 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
     @app.get('/cancelar')
     def pagina_cancelar():
         return FileResponse(PAGINA_CANCELAR, media_type='text/html; charset=utf-8')
+
+    @app.get('/fontes/{arquivo}')
+    def fonte(arquivo: str):
+        """Fontes servidas pelo próprio site (sem Google Fonts: nenhum terceiro recebe o IP ao abrir a página)."""
+        caminho = FONTES / arquivo
+        if not FONTE_ARQUIVO.fullmatch(arquivo) or not caminho.is_file():
+            raise HTTPException(404, 'Not Found')
+        tipo = {'woff2': 'font/woff2', 'css': 'text/css; charset=utf-8', 'txt': 'text/plain; charset=utf-8'}
+        return FileResponse(caminho, media_type=tipo[arquivo.rsplit('.', 1)[1]],
+                            headers={'Cache-Control': 'public, max-age=2592000'})
+
+    @app.get('/advogados')
+    def pagina_advogados(request: Request):
+        return com_endereco(PAGINA_ADVOGADOS, request)
+
+    @app.get('/calculadora')
+    def pagina_calculadora(request: Request):
+        return com_endereco(PAGINA_CALCULADORA, request)
 
     @app.get('/direitos')
     def pagina_direitos():
@@ -440,6 +519,7 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
         return dict(id=linha['id'], tipo=linha['tipo'], versao=linha['versao'], finalidades=list(linha['finalidades']),
                     termos_sha256=linha['termos_sha256'], politica_sha256=linha['politica_sha256'],
                     criado_em=iso(linha['criado_em']), revogado_em=iso(linha['revogado_em']),
+                    finalidades_em={f: iso(d) for f, d in (linha.get('finalidades_em') or {}).items()},
                     vigente=linha['revogado_em'] is None and linha['versao'] == aprovacoes.versao,
                     termos=f'/termos/{datas.group(1)}' if datas else None,
                     politica=f'/privacidade/{datas.group(2)}' if datas else None)
@@ -449,6 +529,8 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
         """Pedido do titular (art. 18): vai por e-mail ao contato, com protocolo; nada fica no servidor."""
         if dados.tipo not in PEDIDOS_TITULAR or len(dados.mensagem) > 2000 or len(dados.aprovacao or '') > 64:
             raise HTTPException(400, 'Pedido inválido.')
+        if not dados.consentimento:
+            raise HTTPException(400, 'Marque a autorização para usarmos a mensagem e o e-mail só para responder ao pedido.')
         contato = (dados.contato or '').strip()
         if contato and (len(contato) > 254 or not EMAIL.match(contato)):
             raise HTTPException(400, 'O e-mail para resposta não parece válido.')
@@ -493,7 +575,7 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
     @app.get('/saude')
     def saude():
         estado = dict(ok=True, versao=versao, consulta_processual=consulta is not None,
-                      documentos=documentos is not None and documentos.disponivel())
+                      documentos=documentos is not None and documentos.disponivel(), contas=contas is not None)
         if aprovacoes is not None:
             estado['aprovacao'] = dict(exigida=True, versao=aprovacoes.versao, finalidades=list(FINALIDADES_ENTRADA),
                                        por_uso=list(FINALIDADES_POR_USO))
@@ -804,5 +886,9 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
         if estado is None:
             raise HTTPException(404, 'Leitura não encontrada: ela pode ter expirado. Envie o documento de novo.')
         return estado
+
+    if contas is not None:                       # cadastro, entrada e redefinição de senha (contas_rotas.py)
+        from .contas_rotas import instalar
+        instalar(app, contas, abuso, confiar_proxy, exigir_https=exigir_https)
 
     return app

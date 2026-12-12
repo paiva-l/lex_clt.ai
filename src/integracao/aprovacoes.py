@@ -78,9 +78,11 @@ class AprovacoesMemoria:
 
     def registrar(self, tipo: str, finalidades=(), referencia: str | None = None, id_aprovacao=None) -> dict:
         _conferir(tipo, finalidades)
+        agora = self.relogio()
         linha = dict(id=id_aprovacao or novo_id(tipo), tipo=tipo, versao=self.versao, termos_sha256=self.documentos['termos_sha256'],
                      politica_sha256=self.documentos['politica_sha256'], finalidades=list(finalidades),
-                     referencia=referencia, criado_em=self.relogio(), revogado_em=None)
+                     referencia=referencia, criado_em=agora, revogado_em=None,
+                     finalidades_em={f: agora.isoformat() for f in finalidades})
         with self.trava:
             self.linhas[linha['id']] = linha
         return dict(linha)
@@ -88,7 +90,7 @@ class AprovacoesMemoria:
     def obter(self, id_aprovacao: str) -> dict | None:
         with self.trava:
             linha = self.linhas.get(id_aprovacao)
-            return dict(linha) if linha else None
+            return dict(linha, finalidades_em=dict(linha['finalidades_em'])) if linha else None
 
     def revogar(self, id_aprovacao: str) -> bool:
         with self.trava:
@@ -116,6 +118,7 @@ class AprovacoesMemoria:
                 return None
             if finalidade not in linha['finalidades']:
                 linha['finalidades'].append(finalidade)
+                linha['finalidades_em'][finalidade] = self.relogio().isoformat()   # data e hora de cada autorização
             return list(linha['finalidades'])
 
     def podar(self, anos: int = ANOS_GUARDA, agora=None) -> int:
@@ -149,13 +152,16 @@ CREATE TABLE IF NOT EXISTS lexia_aprovacoes (
     finalidades     text[] NOT NULL DEFAULT '{}',
     referencia      text,
     criado_em       timestamptz NOT NULL DEFAULT now(),
-    revogado_em     timestamptz
+    revogado_em     timestamptz,
+    finalidades_em  jsonb NOT NULL DEFAULT '{}'
 );
+-- data e hora em que cada finalidade foi autorizada (a de entrada é a de criado_em; as outras, quando a pessoa autoriza)
+ALTER TABLE lexia_aprovacoes ADD COLUMN IF NOT EXISTS finalidades_em jsonb NOT NULL DEFAULT '{}';
 COMMENT ON TABLE lexia_aprovacoes IS
     'Só a aprovação dos Termos e da Política (LGPD): sem IP, sem pergunta, sem nome. docs/lgpd.md';
 """
 COLUNAS = ('id', 'tipo', 'versao', 'termos_sha256', 'politica_sha256', 'finalidades', 'referencia', 'criado_em',
-           'revogado_em')
+           'revogado_em', 'finalidades_em')
 
 
 class AprovacoesPostgres(AprovacoesMemoria):
@@ -192,10 +198,12 @@ class AprovacoesPostgres(AprovacoesMemoria):
     def registrar(self, tipo, finalidades=(), referencia=None, id_aprovacao=None):
         _conferir(tipo, finalidades)
         linha = self._executar(
-            'INSERT INTO lexia_aprovacoes (id, tipo, versao, termos_sha256, politica_sha256, finalidades, referencia) '
-            f'VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING {", ".join(COLUNAS)}',
+            'INSERT INTO lexia_aprovacoes (id, tipo, versao, termos_sha256, politica_sha256, finalidades, referencia, '
+            'finalidades_em) VALUES (%s, %s, %s, %s, %s, %s, %s, '
+            "(SELECT coalesce(jsonb_object_agg(f, now()), '{}'::jsonb) FROM unnest(%s::text[]) AS f)) "
+            f'RETURNING {", ".join(COLUNAS)}',
             (id_aprovacao or novo_id(tipo), tipo, self.versao, self.documentos['termos_sha256'], self.documentos['politica_sha256'],
-             list(finalidades), referencia), uma=True)
+             list(finalidades), referencia, list(finalidades)), uma=True)
         return dict(zip(COLUNAS, linha))
 
     def obter(self, id_aprovacao):
@@ -206,9 +214,11 @@ class AprovacoesPostgres(AprovacoesMemoria):
     def acrescentar(self, id_aprovacao, finalidade):
         _conferir('uso_pagina', [finalidade])
         linha = self._executar(
-            'UPDATE lexia_aprovacoes SET finalidades = CASE WHEN %s = ANY(finalidades) THEN finalidades '
+            'UPDATE lexia_aprovacoes SET finalidades_em = CASE WHEN %s = ANY(finalidades) THEN finalidades_em '
+            'ELSE finalidades_em || jsonb_build_object(%s::text, now()) END, '
+            'finalidades = CASE WHEN %s = ANY(finalidades) THEN finalidades '
             'ELSE array_append(finalidades, %s) END WHERE id = %s AND revogado_em IS NULL AND versao = %s '
-            'RETURNING finalidades', (finalidade, finalidade, id_aprovacao, self.versao), uma=True)
+            'RETURNING finalidades', (finalidade, finalidade, finalidade, finalidade, id_aprovacao, self.versao), uma=True)
         return list(linha[0]) if linha else None
 
     def revogar(self, id_aprovacao):

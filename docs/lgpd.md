@@ -47,6 +47,7 @@ Cada autorização é pedida uma vez. Ela vale até ser revogada ou até a vers�
 - **API dos escritórios:** `/v1/perguntar` não usa o cabeçalho. A aprovação do escritório é a da contratação.
 - **Versão:** vem da `<meta name="versao">` de `termos.html` e de `privacidade.html`, no formato `termos-AAAA-MM-DD.politica-AAAA-MM-DD`.
   - Mudou o texto de um jeito que afete o tratamento? Mude a data da meta. Todo mundo aprova de novo na próxima pergunta.
+  - Segunda versão no mesmo dia: a data com uma letra no fim (`2026-12-12b`, depois `c`…). Foi o caso da Política de 12/12/2026, que ganhou a conta opcional (`src/integracao/contas.py`) na versão `2026-12-12b`.
   - Correção de digitação não precisa mudar a versão. O SHA-256 gravado mostra qual texto exato a pessoa aceitou.
 - **Revogação:** o botão da Política chama `DELETE /api/aprovacao/{id}` e apaga o `localStorage`. Vale na hora (art. 8º, § 5º).
 
@@ -196,7 +197,7 @@ A página [direitos.html](../src/integracao/web/direitos.html) (`GET /direitos`)
 
 Cada versão dos Termos e da Política fica em `src/integracao/web/versoes/<nome>-<AAAA-MM-DD>.html` e é servida em `/termos/AAAA-MM-DD` e `/privacidade/AAAA-MM-DD`. A data vem da `<meta name="versao">`. A página `/direitos` mostra o link exato da versão que a pessoa aceitou.
 
-**Ao mudar um texto:** mudar a data da `meta`, editar e copiar o arquivo final para `versoes/`. O teste `test_toda_versao_vigente_tem_copia_guardada` falha se a cópia da versão vigente faltar ou for diferente. As cópias antigas nunca são editadas.
+**Ao mudar um texto:** mudar a data da `meta` (com uma letra no fim, se já houver versão no mesmo dia), editar e copiar o arquivo final para `versoes/`. O teste `test_toda_versao_vigente_tem_copia_guardada` falha se a cópia da versão vigente faltar ou for diferente. As cópias antigas nunca são editadas.
 
 ## Segurança
 

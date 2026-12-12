@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
+import { webcrypto } from 'node:crypto';
 
 const WEB = fileURLToPath(new URL('../../src/integracao/web/', import.meta.url));
 
@@ -50,6 +51,10 @@ export function abrirPagina(arquivo, rotas = {}, { localStorage = {} } = {}) {
       window.Element.prototype.scrollIntoView = () => {};
       window.TextDecoder = TextDecoder;
       window.TextEncoder = TextEncoder;
+      // SHA-256 do Node para o desafio da entrada (o jsdom não tem crypto.subtle); o resultado volta como
+      // ArrayBuffer da página, que roda noutro "realm"
+      const subtle = { digest: async (alg, dados) => window.Uint8Array.from(new Uint8Array(await webcrypto.subtle.digest(alg, dados))).buffer };
+      Object.defineProperty(window, 'crypto', { value: { subtle, getRandomValues: a => webcrypto.getRandomValues(a) }, configurable: true });
     },
   });
   return { window: dom.window, document: dom.window.document, chamadas };

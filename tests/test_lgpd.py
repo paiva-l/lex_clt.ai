@@ -1,6 +1,7 @@
 """LGPD (2026-12-12; docs/lgpd.md): Política e Termos, aprovação guardada sozinha no banco, retirada de dados
 sensíveis, contratação com divulgação do plano e cancelamento simples."""
 import json
+from datetime import datetime, timedelta, timezone
 import os
 import re
 import tempfile
@@ -48,20 +49,23 @@ class TestTextos(unittest.TestCase):
     def test_paginas_servidas_e_versionadas(self):
         c, _, _ = _app()
         for rota, trecho in (('/privacidade', 'Política de Privacidade'), ('/termos', 'Termos de Uso'),
-                             ('/cancelar', 'Cancelar a API')):
+                             ('/cancelar', 'Cancelar a API'), ('/advogados', 'href="/contratar"')):
             r = c.get(rota)
             self.assertEqual(r.status_code, 200, rota)
             self.assertIn(trecho, r.text)
         docs = ap.documentos_vigentes()
-        self.assertRegex(docs['versao'], r'^termos-\d{4}-\d{2}-\d{2}\.politica-\d{4}-\d{2}-\d{2}$')
+        self.assertRegex(docs['versao'], r'^termos-\d{4}-\d{2}-\d{2}[a-z]?\.politica-\d{4}-\d{2}-\d{2}[a-z]?$')
 
     def test_politica_cobre_o_que_a_lgpd_pede(self):
         texto = (WEB / 'privacidade.html').read_text(encoding='utf-8')
         for item in ('art. 7º, I', 'art. 11, I', 'art. 33, VIII', 'art. 7º, IX', 'art. 18', 'art. 48', 'art. 14',
-                     'Groq', 'Estados Unidos', 'DataJud', 'Google Fonts', 'localStorage', 'Revogar a minha aprovação',
+                     'Groq', 'Estados Unidos', 'DataJud', 'não se conecta a nenhum serviço de terceiros', 'localStorage', 'Revogar a minha aprovação',
                      '90 dias', 'só a sua aprovação', 'ANPD', 'digital.forensics.tracing@gmail.com',
                      'Treino de modelos de inteligência artificial', 'reconhecimento facial', 'dado biométrico',
-                     'não guardam nenhum dado sensível'):
+                     'não guardam nenhum dado sensível',
+                     # conta opcional (versão 2026-12-12b)
+                     'não é preciso criar conta', 'hash Argon2id', 'Sem rastreadores', 'data e a hora do aceite', 'trocar o e-mail', 'baixar os seus dados', 'Não mandamos propaganda', 'verificação em duas etapas', 'bloqueada por 15 minutos', 'HSTS', 'lexo_sessao', '15 minutos', '30 minutos',
+                     'só pode ser usado uma vez', 'Excluir a minha conta', 'art. 7º, V'):
             self.assertIn(item, texto, item)
         self.assertNotIn('não usa cookies nem guarda o histórico da conversa no seu navegador: ao fechar a aba, a '
                          'conversa some. As fontes', texto)    # a frase velha, que ignorava o localStorage
@@ -71,6 +75,15 @@ class TestTextos(unittest.TestCase):
         for item in ('Responsabilidade pelo conteúdo que você envia', 'Remoção de conteúdo e suspensão pelo serviço',
                      'suspender ou revogar uma chave', 'não é consultoria jurídica', 'art. 49', 'art. 101, I',
                      '/cancelar', 'nova análise', 'não é usado para treinar'):
+            self.assertIn(item, texto, item)
+
+    def test_pagina_dos_advogados_separa_o_que_existe_do_que_vem(self):
+        texto = (WEB / 'advogados.html').read_text(encoding='utf-8')
+        for item in ('O que a Lexo.AI faz hoje', 'Atualização direta do PJe', 'Suporte técnico fundamentado',
+                     'Leitura e síntese de documentos', 'EM DESENVOLVIMENTO', 'ainda não estão disponíveis',
+                     'Teses que ninguém tinha pensado', 'Contradições', 'Dossiês organizados',
+                     'Cliente sempre atualizado', 'não substitui a análise do advogado',
+                     'Termos e condições', 'teste grátis por 15 dias', 'acompanhamento da implantação', 'art. 49'):
             self.assertIn(item, texto, item)
 
     def test_pagina_principal_liga_termos_e_privacidade(self):
@@ -197,6 +210,46 @@ class TestAprovacao(unittest.TestCase):
         c, _, _ = _app(aprovacoes=Quebrado())
         self.assertEqual(c.post('/api/perguntar', json=dict(pergunta='Tenho direito a férias?'),
                                 headers={'X-Aprovacao': 'ap_x'}).status_code, 503)
+
+    def test_nenhuma_pagina_chama_terceiros_ao_abrir_e_todas_tem_contato(self):
+        c = TestClient(criar_app(ServicoFalso()))
+        for arquivo in WEB.glob('*.html'):
+            texto = arquivo.read_text(encoding='utf-8')
+            self.assertNotRegex(texto, r'<(link|script|img|iframe)[^>]+(src|href)="https?://', arquivo.name)
+        for pagina in ('/', '/advogados', '/contratar', '/direitos', '/cancelar', '/calculadora'):
+            self.assertIn('mailto:digital.forensics.tracing@gmail.com', c.get(pagina).text, pagina)
+            self.assertIn('>Contato</a>', c.get(pagina).text, pagina)
+        css = c.get('/fontes/fontes.css')
+        self.assertEqual(css.status_code, 200)
+        for fonte in re.findall(r'url\((/fontes/[^)]+)\)', css.text):
+            r = c.get(fonte)
+            self.assertEqual((r.status_code, r.headers['content-type']), (200, 'font/woff2'), fonte)
+        self.assertIn('Open Font License', c.get('/fontes/OFL-Inter.txt').text)
+        self.assertEqual(c.get('/fontes/..%2Fapi.py').status_code, 404)
+
+    def test_favicon_e_imagem_de_compartilhamento(self):
+        c = TestClient(criar_app(ServicoFalso(), url_publica='https://lexo.exemplo'))
+        self.assertEqual(c.get('/favicon.ico').headers['content-type'], 'image/x-icon')
+        for arquivo in ('icone-192.png', 'icone-512.png', 'apple-touch-icon.png', 'og.png'):
+            self.assertEqual(c.get(f'/marca/{arquivo}').headers['content-type'], 'image/png', arquivo)
+        self.assertEqual(c.get('/marca/site.webmanifest').json()['theme_color'], '#1E1513')
+        self.assertEqual(c.get('/marca/..%2Fapi.py').status_code, 404)
+        pagina = c.get('/').text
+        self.assertIn('<meta property="og:image" content="https://lexo.exemplo/marca/og.png" />', pagina)
+        self.assertIn('<link rel="icon" href="/favicon.ico"', pagina)
+        self.assertIn('content="https://lexo.exemplo/advogados"', c.get('/advogados').text)
+        local = TestClient(criar_app(ServicoFalso())).get('/').text          # sem LEXIA_URL_PUBLICA: o do pedido
+        self.assertIn('content="http://testserver/marca/og.png"', local)
+
+    def test_data_e_hora_de_cada_finalidade(self):
+        agora = [datetime(2026, 12, 12, 10, 0, tzinfo=timezone.utc)]
+        a = ap.AprovacoesMemoria(relogio=lambda: agora[0])
+        linha = a.registrar('uso_pagina', ['responder_perguntas'])
+        agora[0] += timedelta(hours=2, minutes=5)
+        a.acrescentar(linha['id'], 'ler_documentos')
+        em = a.obter(linha['id'])['finalidades_em']
+        self.assertEqual(em['responder_perguntas'], '2026-12-12T10:00:00+00:00')
+        self.assertEqual(em['ler_documentos'], '2026-12-12T12:05:00+00:00')
 
     def test_tabela_do_postgres_nao_tem_coluna_de_conteudo(self):
         colunas = re.findall(r'^ {4}(\w+) ', ap.CRIAR_TABELA, re.M)
@@ -422,7 +475,7 @@ class TestDireitosDoTitular(unittest.TestCase):
         c, _, aprovacoes = _app(enviador=enviador)
         id_ap = _aprovar(c, aprovacoes)
         r = c.post('/api/direitos', json=dict(tipo='eliminacao', mensagem='Quero apagar meus dados.',
-                                               contato='pessoa@exemplo.com.br', aprovacao=id_ap))
+                                               contato='pessoa@exemplo.com.br', aprovacao=id_ap, consentimento=True))
         self.assertEqual(r.status_code, 200, r.text)
         d = r.json()
         self.assertRegex(d['protocolo'], r'^LGPD-\d{8}-[0-9A-F]{6}$')
@@ -458,16 +511,19 @@ class TestDireitosDoTitular(unittest.TestCase):
     def test_pedido_invalido_limite_e_envio_desligado(self):
         c, _, _ = _app(enviador=EnviadorFalso())
         self.assertEqual(c.post('/api/direitos', json=dict(tipo='hackear')).status_code, 400)
-        self.assertEqual(c.post('/api/direitos', json=dict(tipo='acesso', mensagem='x' * 2001)).status_code, 400)
-        r = c.post('/api/direitos', json=dict(tipo='acesso', contato='a@b.com\nBcc: c@d.com'))
+        r = c.post('/api/direitos', json=dict(tipo='acesso', mensagem='Quero ver meus dados.'))
+        self.assertEqual(r.status_code, 400)                  # sem a autorização marcada não envia
+        self.assertIn('autorização', r.json()['detail'])
+        self.assertEqual(c.post('/api/direitos', json=dict(consentimento=True, tipo='acesso', mensagem='x' * 2001)).status_code, 400)
+        r = c.post('/api/direitos', json=dict(consentimento=True, tipo='acesso', contato='a@b.com\nBcc: c@d.com'))
         self.assertEqual(r.status_code, 400)
-        codigos = [c.post('/api/direitos', json=dict(tipo='acesso')).status_code for _ in range(6)]
+        codigos = [c.post('/api/direitos', json=dict(consentimento=True, tipo='acesso')).status_code for _ in range(6)]
         self.assertEqual(codigos[:5], [200] * 5)
         self.assertEqual(codigos[5], 429)
         c, _, _ = _app()
-        self.assertEqual(c.post('/api/direitos', json=dict(tipo='acesso')).status_code, 503)
+        self.assertEqual(c.post('/api/direitos', json=dict(consentimento=True, tipo='acesso')).status_code, 503)
         c, _, _ = _app(enviador=EnviadorFalso(ok=False))
-        self.assertEqual(c.post('/api/direitos', json=dict(tipo='acesso')).status_code, 503)
+        self.assertEqual(c.post('/api/direitos', json=dict(consentimento=True, tipo='acesso')).status_code, 503)
 
 
 class TestDadosSensiveis(unittest.TestCase):

@@ -4,9 +4,24 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Lexo.AI — Seu assistente trabalhista</title>
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<link rel="icon" href="/marca/icone-192.png" type="image/png" sizes="192x192" />
+<link rel="apple-touch-icon" href="/marca/apple-touch-icon.png" />
+<link rel="manifest" href="/marca/site.webmanifest" />
+<meta name="theme-color" content="#1E1513" />
+<meta name="description" content="Tire dúvidas sobre os seus direitos trabalhistas, em linguagem simples. Grátis e sem cadastro." />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Lexo.AI" />
+<meta property="og:locale" content="pt_BR" />
+<meta property="og:title" content="Lexo.AI — Seu assistente trabalhista" />
+<meta property="og:description" content="Tire dúvidas sobre os seus direitos trabalhistas, em linguagem simples. Grátis e sem cadastro." />
+<meta property="og:url" content="/" />
+<meta property="og:image" content="/marca/og.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Lexo.AI" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="stylesheet" href="/fontes/fontes.css" />
 <style>
   :root {
     /* Bege do quadro principal (mantido) */
@@ -54,7 +69,7 @@
     grid-template-columns: 260px 1fr;
     min-height: 100vh;
     gap: 16px;
-    padding: 16px 16px 16px 0;
+    padding: 16px 56px 16px 0;   /* quadro bege um pouco mais estreito, como na página dos advogados */
   }
 
   /* ---------- Sidebar ---------- */
@@ -101,6 +116,7 @@
     border-radius: var(--radius-md);
     padding: 16px;
     color: var(--on-dark);
+    text-decoration: none;
     transition: transform .2s, box-shadow .2s;
   }
   /* Cards avançam além da lateral e ficam sobre o painel claro */
@@ -115,6 +131,11 @@
   .help-card svg { width: 18px; height: 18px; }
   .help-card h3 { font-size: 15px; font-weight: 500; line-height: 1.35; }
   .help-card p { font-size: 12px; color: #E6D3BE; margin-top: 8px; line-height: 1.4; }
+  .help-card p.linha2 { font-size: 14px; color: var(--on-dark); margin-top: 2px; }
+  /* título ao lado do ícone, na linha de cima do balão */
+  .help-card .top .titulo { display: flex; align-items: center; gap: 8px; }
+  .help-card .top .titulo svg { flex: none; }
+  .help-card .top .titulo .rotulo { font-size: 15px; font-weight: 500; line-height: 1.35; }
 
   .sidebar-footer { margin-top: auto; }
   .sidebar-footer .motto { font-size: 17px; line-height: 1.4; }
@@ -140,12 +161,14 @@
     padding: 18px 28px;
   }
   .assistant-tag { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
-  /* Efeito de digitação: o "fantasma" invisível reserva o espaço do texto inteiro,
-     assim o selo "IA" não fica pulando enquanto as letras aparecem */
-  .typing-wrap { display: inline-grid; }
-  .typing-wrap > span { grid-area: 1 / 1; white-space: nowrap; }
-  .typing-ghost { visibility: hidden; }
-  .typing::after {
+  /* Efeito de digitação no título: o texto inteiro já ocupa o lugar (o que falta digitar fica invisível), então as
+     letras aparecem cada uma na sua posição final, sem a linha centralizada andar */
+  .typing { white-space: pre-line; }
+  .typing .resto { visibility: hidden; }
+  .typing .cursor {
+    display: inline-block; width: 0; overflow: visible;
+  }
+  .typing .cursor::after {
     content: "";
     display: inline-block;
     width: 1.5px; height: 1.05em;
@@ -163,8 +186,8 @@
   .login {
     display: flex; align-items: center; gap: 6px;
     border: 1px solid var(--border); background: var(--surface);
-    border-radius: 999px; padding: 8px 16px; font-size: 13px;
-    transition: background .2s;
+    border-radius: 999px; padding: 11px 22px; min-height: 44px; font-size: 14.5px; font-weight: 500;
+    transition: background .2s, transform .12s;
   }
   .login:hover { background: #f3eadc; }
 
@@ -265,6 +288,8 @@
     border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px;
   }
   .attach:hover { background: #f3eadc; }
+  .composer-actions > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  a.attach { text-decoration: none; }
   .file-name { font-size: 12px; color: var(--accent); margin-left: 8px; }
   .send {
     width: 38px; height: 38px; border-radius: 12px;
@@ -372,6 +397,218 @@
   .rodape-lgpd { flex: 1 1 auto; display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; }
   .rodape-lgpd a { text-decoration: underline; text-underline-offset: 2px; }
   .rodape-lgpd a.direitos { font-weight: 600; }
+
+  /* ---------- Conta (cadastro, entrada, código, esqueci a senha): balão central sobre a página ---------- */
+  .login[hidden] { display: none; }
+  .conta-fundo {
+    position: fixed; inset: 0; z-index: 70; background: rgba(30, 21, 19, .42);
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+    opacity: 0; transition: opacity .15s ease;
+  }
+  .conta-fundo.visivel { opacity: 1; }
+  .conta {
+    position: relative; width: min(420px, 100%); max-height: calc(100vh - 32px); overflow-y: auto;
+    background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 22px;
+    box-shadow: 0 24px 60px -20px rgba(30, 21, 19, .6); padding: 28px 26px 24px;
+  }
+  .conta h2 { font-family: "Fraunces", Georgia, serif; font-weight: 500; font-size: 26px; margin-bottom: 6px; }
+  .conta .sub { font-size: 13.5px; color: var(--muted); line-height: 1.5; margin-bottom: 16px; }
+  .conta label.campo { display: block; font-size: 13px; font-weight: 500; margin: 12px 0 6px; }
+  .conta input[type=text], .conta input[type=email], .conta input[type=password], .conta input.codigo {
+    width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg);
+    font-size: 14.5px; outline: none;
+  }
+  .conta input:focus { border-color: var(--caramel); }
+  .conta input.codigo { font-size: 24px; letter-spacing: .4em; text-align: center; font-variant-numeric: tabular-nums; }
+  .conta .campo-senha { display: flex; gap: 8px; }
+  .conta .mostrar { flex: none; font-size: 12.5px; border: 1px solid var(--border); background: var(--surface);
+                    border-radius: 12px; padding: 0 12px; color: var(--muted); }
+  .conta .mostrar:hover { background: #f3eadc; }
+  .conta .forca { height: 6px; border-radius: 99px; background: var(--border); margin-top: 8px; overflow: hidden; }
+  .conta .forca span { display: block; height: 100%; width: 0; background: var(--caramel); transition: width .2s; }
+  .conta .dica { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+  .conta .aceite { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; margin-top: 14px; line-height: 1.45; }
+  .conta .aceite input { margin-top: 3px; accent-color: var(--warm); }
+  .conta a { color: var(--warm); }
+  .conta .principal {
+    width: 100%; margin-top: 18px; padding: 15px 20px; min-height: 50px; border-radius: 14px; background: var(--grad-btn);
+    color: var(--on-dark); font-size: 16px; font-weight: 500; transition: filter .2s, transform .12s;
+  }
+  .conta .principal:hover:not(:disabled) { filter: brightness(1.15); }
+  .conta .principal:disabled { opacity: .45; cursor: not-allowed; }
+  .conta .links { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 14px; font-size: 13px; }
+  .conta .links button { color: var(--warm); text-decoration: underline; text-underline-offset: 2px; font-size: 13px; }
+  .conta .links button:disabled { color: var(--muted); text-decoration: none; cursor: default; }
+  .conta .msg-conta { font-size: 13px; margin-top: 12px; line-height: 1.45; }
+  .conta .msg-conta.erro { color: #8a2b14; }
+  .conta .msg-conta.ok { color: #3c5a2a; }
+  .conta .fechar { position: absolute; top: 10px; right: 12px; font-size: 22px; line-height: 1; color: var(--muted); padding: 4px; }
+  .conta .perigo { margin-top: 10px; width: 100%; padding: 11px; border-radius: 14px; border: 1px solid #e3b6a6;
+                   color: #8a2b14; font-size: 14px; }
+  .conta .perigo:hover { background: #f8e3dc; }
+  .conta .secundario { margin-top: 10px; width: 100%; padding: 11px; border-radius: 14px; border: 1px solid var(--border);
+                       background: var(--bg); font-size: 14px; }
+  .conta .secundario:hover { background: #f3eadc; }
+  .conta .seguranca { margin: 4px 0 6px; border: 1px solid var(--border); border-radius: 14px; padding: 4px 14px; }
+  .conta .seguranca > div { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; font-size: 13.5px; }
+  .conta .seguranca > div + div { border-top: 1px solid var(--border); }
+  .conta .seguranca small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .conta .seguranca button { flex: none; color: var(--warm); text-decoration: underline; text-underline-offset: 2px; font-size: 13px; }
+  .conta h3.grupo { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 14px 0 6px; }
+  .conta .seguranca a { flex: none; color: var(--warm); font-size: 13px; text-underline-offset: 2px; }
+  .conta .aceite.preferencia { margin-top: 0; font-size: 13.5px; }
+  .conta { max-height: calc(100vh - 32px); overflow-y: auto; }
+  /* Acessibilidade: borda dos campos com contraste 3,9:1 (WCAG 1.4.11) e foco visível pelo teclado */
+  .conta input[type=text], .conta input[type=email], .conta input[type=password], .conta input.codigo { border-color: var(--straw); }
+  .conta input:focus { border-color: var(--caramel); box-shadow: 0 0 0 3px rgba(136, 81, 34, .28); }
+  .conta button:focus-visible, .conta a:focus-visible, .conta input[type=checkbox]:focus-visible,
+  .login:focus-visible { outline: 2px solid var(--caramel); outline-offset: 2px; }
+  .conta .perigo { border-color: #a85a40; }
+  /* ---------- Microinterações ---------- */
+  /* resposta imediata ao toque/clique (bem abaixo de 400 ms): o botão afunda um pouco enquanto é apertado */
+  button:not(:disabled):active, .help-card:active, .login:active { transform: scale(.97); transition-duration: .06s; }
+  /* pulso de "deu certo" nos botões de salvar/confirmar */
+  @keyframes pulsar {
+    0%   { transform: scale(1);    box-shadow: 0 0 0 0 rgba(136, 81, 34, .5); }
+    35%  { transform: scale(1.05); }
+    100% { transform: scale(1);    box-shadow: 0 0 0 14px rgba(136, 81, 34, 0); }
+  }
+  .pulsar { animation: pulsar .36s ease-out; }
+  /* troca de ícone com um desfoque rápido */
+  .trocando { filter: blur(3px); opacity: .35; transition: filter .09s ease, opacity .09s ease; }
+  .attach svg, .attach .rotulo { transition: filter .12s ease, opacity .12s ease; }
+  .attach.com-arquivo { color: var(--warm); border-color: #c9a77f; background: #f6ecd9; }
+  /* fim da lista: estica um pouco e volta (efeito elástico); `translate` não briga com o `transform` dos botões */
+  .elastico { overscroll-behavior: none; }
+  .elastico > * { translate: 0 var(--elastico, 0px); }
+  .elastico.voltando > * { transition: translate .5s cubic-bezier(.34, 1.45, .64, 1); }
+  /* janela na frente (balão de privacidade): escurece um pouco o fundo, sem travar a página */
+  .aprovacao-fundo { position: fixed; inset: 0; z-index: 59; background: rgba(30, 21, 19, .28); pointer-events: none;
+                     opacity: 0; transition: opacity .15s ease; }
+  .aprovacao-fundo.visivel { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) {
+    .pulsar { animation: none; } .trocando { filter: none; }
+    .elastico.voltando > * { transition: none; }
+  }
+  /* puxar para atualizar (toque): indicador que desce do topo */
+  .puxar { position: fixed; top: 10px; left: 50%; z-index: 55; display: flex; align-items: center; gap: 8px;
+           padding: 8px 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border);
+           box-shadow: 0 8px 20px -8px rgba(30, 21, 19, .45); font-size: 13px; color: var(--text);
+           translate: -50% -70px; opacity: 0; pointer-events: none; }
+  .puxar .seta { display: inline-block; font-size: 16px; color: var(--warm); }
+  .puxar.voltando { transition: translate .3s ease, opacity .3s ease; }
+  .puxar.girando .seta { animation: girar .8s linear infinite; }
+  @keyframes girar { to { transform: rotate(360deg); } }
+  /* folha de compartilhamento (bottom sheet) */
+  .folha-fundo { position: fixed; inset: 0; z-index: 65; background: rgba(30, 21, 19, .32); opacity: 0;
+                 transition: opacity .2s ease; }
+  .folha-fundo.visivel { opacity: 1; }
+  .folha { position: fixed; left: 50%; bottom: 0; z-index: 66; width: min(520px, 100%); background: var(--surface);
+           color: var(--text); border-radius: 22px 22px 0 0; border: 1px solid var(--border); border-bottom: 0;
+           box-shadow: 0 -18px 50px -20px rgba(30, 21, 19, .55); padding: 10px 22px calc(20px + env(safe-area-inset-bottom));
+           translate: -50% 100%; transition: translate .28s cubic-bezier(.2, .9, .3, 1); touch-action: none; }
+  .folha.visivel { translate: -50% 0; }
+  .folha.arrastando { transition: none; }
+  .folha .alca { width: 42px; height: 5px; border-radius: 99px; background: var(--border); margin: 0 auto 14px; }
+  .folha h2 { font-family: "Fraunces", Georgia, serif; font-weight: 500; font-size: 22px; margin-bottom: 6px; }
+  .folha p { font-size: 14px; color: var(--muted); line-height: 1.5; margin-bottom: 16px; }
+  .folha .acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .folha .acoes > * { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px;
+                      border-radius: 14px; font-size: 15px; font-weight: 500; text-decoration: none; cursor: pointer; }
+  .folha .principal { grid-column: 1 / -1; background: var(--grad-btn); color: var(--on-dark); border: 0; }
+  .folha .secundario { background: var(--bg); color: var(--text); border: 1px solid var(--straw); }
+  .folha .depois { grid-column: 1 / -1; background: none; border: 0; color: var(--warm); font-size: 14px;
+                   text-decoration: underline; text-underline-offset: 2px; min-height: 40px; }
+  .folha .msg { font-size: 13px; color: #3c5a2a; text-align: center; min-height: 18px; margin: 10px 0 0; }
+  .folha :is(button, a):focus-visible { outline: 2px solid var(--caramel); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .folha, .folha-fundo, .puxar.voltando { transition: none; } .puxar.girando .seta { animation: none; } }
+  .conta .qr { display: flex; justify-content: center; margin: 4px 0 8px; }
+  .conta .qr img { width: 180px; height: 180px; background: #fff; border-radius: 10px; border: 1px solid var(--border); }
+  .conta .segredo { font-family: ui-monospace, Consolas, monospace; font-size: 13px; text-align: center; word-break: break-all;
+                    background: var(--surface); border: 1px dashed var(--border); border-radius: 10px; padding: 8px; }
+  .conta .codigos { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; list-style: none; padding: 12px;
+                    font-family: ui-monospace, Consolas, monospace; font-size: 14px; background: var(--surface);
+                    border: 1px dashed var(--border); border-radius: 10px; text-align: center; }
+  @media (prefers-reduced-motion: reduce) { .conta-fundo { transition: none; } }
+  /* ---------- Movimento e percepção (só com movimento permitido; com "reduzir movimento", tudo fica parado) ---------- */
+  /* Entrada em sequência: cada item chega um pouco depois do anterior (--i = posição) */
+  @keyframes chegar { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .seq { animation: chegar .42s cubic-bezier(.2, .8, .3, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+  /* Noção de origem: a mensagem da pessoa nasce do canto de quem escreveu; a resposta, do lado da Lexo */
+  @keyframes brotar { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+  .msg.user.nova { transform-origin: 100% 100%; animation: brotar .26s cubic-bezier(.3, 1.4, .6, 1) both; }
+  .msg.bot.nova { transform-origin: 0 100%; animation: brotar .26s ease-out both; }
+  /* Tela esqueleto: o formato da resposta aparece antes do texto */
+  .esqueleto { display: grid; gap: 8px; margin-top: 10px; }
+  .esqueleto i { display: block; height: 10px; border-radius: 6px;
+                 background: linear-gradient(90deg, #efe5d6 0%, #f8f1e6 40%, #efe5d6 80%) 0 0 / 300% 100%;
+                 animation: brilho 1.3s linear infinite; }
+  .esqueleto i:nth-child(1) { width: 92%; } .esqueleto i:nth-child(2) { width: 78%; } .esqueleto i:nth-child(3) { width: 54%; }
+  @keyframes brilho { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+  /* Ilusão de trabalho: a etapa "brilha" enquanto o modelo pensa, e uma linha fina corre embaixo */
+  .msg .etapa.ativa { background: linear-gradient(90deg, var(--muted) 0%, var(--caramel) 45%, var(--muted) 90%) 0 0 / 250% 100%;
+                      -webkit-background-clip: text; background-clip: text; color: transparent; animation: brilho 1.8s linear infinite; }
+  .msg .etapa.ativa::after { -webkit-text-fill-color: var(--accent); }
+  .msg .etapa.trocou { animation: brilho 1.8s linear infinite, chegar .3s ease-out; }
+  /* Fim: o "✓" se desenha e os segundos rolam até o tempo da resposta */
+  .msg .etapa .feito { display: inline-block; width: 13px; height: 13px; margin-right: 5px; vertical-align: -2px; }
+  .msg .etapa .feito path { stroke-dasharray: 20; stroke-dashoffset: 20; animation: tracar .45s .1s ease-out forwards; }
+  @keyframes tracar { to { stroke-dashoffset: 0; } }
+  .numero { font-variant-numeric: tabular-nums; }
+  /* Pico e fim: a resposta pronta dá um brilho curto, uma vez */
+  @keyframes concluir { 0% { box-shadow: 0 0 0 0 rgba(136, 81, 34, .32); } 100% { box-shadow: 0 0 0 12px rgba(136, 81, 34, 0); } }
+  .msg.bot.concluida { animation: concluir .7s ease-out; }
+  /* Exagero: o erro sacode uma vez; o "obrigado" do voto salta maior do que o normal */
+  @keyframes sacudir { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+  .msg .caixa.erro { animation: sacudir .38s ease-in-out; }
+  .msg .caixa.erro::before { content: "⚠ "; }
+  @keyframes saltar { 0% { transform: scale(.4); } 55% { transform: scale(1.35) rotate(-8deg); } 80% { transform: scale(.92); } 100% { transform: none; } }
+  .avaliacao .agradece { display: inline-block; margin-right: 6px; animation: saltar .55s cubic-bezier(.3, 1.6, .5, 1); }
+  /* Metamorfose: a seta de enviar vira o quadrado de parar enquanto a resposta chega */
+  .send { position: relative; width: 44px; height: 44px; transition: filter .2s, opacity .2s, border-radius .25s; }
+  .send svg { position: absolute; inset: 0; margin: auto; transition: transform .25s cubic-bezier(.3, 1.4, .6, 1), opacity .2s; }
+  .send .icone-parar { opacity: 0; transform: scale(.3) rotate(-90deg); }
+  .send.parar { border-radius: 50%; }
+  .send.parar .icone-enviar { opacity: 0; transform: scale(.3) rotate(90deg); }
+  .send.parar .icone-parar { opacity: 1; transform: none; }
+  /* Antecipação + esmagar e esticar: a seta recua antes de subir e o botão achata e estica no toque */
+  @keyframes lancar { 0% { transform: none; } 30% { transform: translateY(3px); } 65% { transform: translateY(-16px); opacity: 0; }
+                      66% { transform: translateY(14px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+  @keyframes esmagar { 0% { transform: none; } 30% { transform: scale(1.14, .84); } 60% { transform: scale(.92, 1.1); } 100% { transform: none; } }
+  .send.lancando { animation: esmagar .34s ease-out; }
+  .send.lancando .icone-enviar { animation: lancar .42s cubic-bezier(.5, 0, .3, 1); }
+  .chip:active, .voto:active { transform: scale(1.06, .9); transition-duration: .06s; }
+  .help-card:hover .top > span { animation: antecipar .45s ease-out forwards; }
+  @keyframes antecipar { 35% { transform: translateX(-3px); } 100% { transform: translateX(4px); } }
+  /* Lei de Fitts: alvos maiores para o que mais se usa */
+  .attach { min-height: 38px; padding: 8px 14px; }
+  .chip { min-height: 40px; }
+  .avaliacao .voto { min-height: 40px; padding: 8px 14px; }
+  .avaliacao .fechar, .aprovacao .fechar { min-width: 36px; min-height: 36px; }
+  .composer { cursor: text; }
+  .composer button { cursor: pointer; }
+  /* Von Restorff: o que é diferente se destaca — as citações das fontes viram selos */
+  .msg .cite { background: #f3e3c7; border-radius: 6px; padding: 1px 5px; }
+  /* Cegueira à mudança: o que mudou longe dos olhos pisca uma vez; resposta nova fora da vista ganha um aviso */
+  @keyframes realcar { 0% { background-color: rgba(231, 201, 160, .7); } 100% { background-color: transparent; } }
+  .realce { animation: realcar 1.1s ease-out; border-radius: 6px; }
+  .nova-resposta { position: fixed; left: 50%; bottom: 150px; z-index: 40; translate: -50% 12px; opacity: 0; pointer-events: none;
+                   background: var(--grad-btn); color: var(--on-dark); border-radius: 999px; padding: 10px 18px; min-height: 42px;
+                   font-size: 13.5px; box-shadow: 0 10px 24px -10px rgba(30, 21, 19, .6); transition: translate .25s, opacity .25s; }
+  .nova-resposta.visivel { translate: -50% 0; opacity: 1; pointer-events: auto; }
+  /* Rolagem com encaixe: no celular, as sugestões viram uma fila que para certinho em cada uma */
+  @media (max-width: 600px) {
+    .chips, .msg .opcoes { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory;
+                           padding: 2px 4px 8px; scrollbar-width: none; overscroll-behavior-x: contain; }
+    .chips > *, .msg .opcoes > * { flex: none; scroll-snap-align: start; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .seq, .msg.nova, .esqueleto i, .msg .etapa.ativa, .msg .etapa.trocou, .msg.bot.concluida, .msg .caixa.erro,
+    .avaliacao .agradece, .send.lancando, .send.lancando .icone-enviar, .realce, .help-card:hover .top > span { animation: none; }
+    .msg .etapa.ativa { color: var(--muted); background: none; }
+    .msg .etapa .feito path { animation: none; stroke-dashoffset: 0; }
+    .send svg, .nova-resposta { transition: none; }
+  }
 </style>
 </head>
 <body>
@@ -393,30 +630,30 @@
     <nav class="help-list">
       <button class="help-card" data-processo="true">
         <div class="top">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 10.5h7M8.5 13.5h4"/></svg>
+          <div class="titulo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 10.5h7M8.5 13.5h4"/></svg><h3>Consulta processual</h3></div>
           <span>→</span>
         </div>
-        <h3>Consulta processual</h3>
+        <p class="linha2">Movimentação do seu processo</p>
         <p>Entenda cada etapa com clareza.</p>
       </button>
 
       <button class="help-card" data-attach="true">
         <div class="top">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>
+          <div class="titulo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span class="rotulo">PDF</span></div>
           <span>→</span>
         </div>
-        <h3>Envie o seu PDF ou foto para análise</h3>
+        <h3>Envie o seu documento ou foto para análise</h3>
         <p>Traduza o juridiquês do seu documento.</p>
       </button>
 
-      <button class="help-card" data-prompt="Quais são os meus direitos básicos dentro da empresa?">
+      <a class="help-card" href="/advogados" data-api="true">
         <div class="top">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
+          <div class="titulo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg><h3>API</h3></div>
           <span>→</span>
         </div>
-        <h3>Saiba seus direitos dentro da empresa</h3>
-        <p>Informação para o seu dia a dia.</p>
-      </button>
+        <p class="linha2">Para advogados e escritórios</p>
+        <p>Integre a Lexo.AI ao seu sistema.</p>
+      </a>
     </nav>
 
     <div class="sidebar-footer">
@@ -436,13 +673,10 @@
         <button class="menu-toggle" id="menuToggle" aria-label="Abrir menu">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         </button>
-        <span class="typing-wrap" aria-label="Seu assistente trabalhista">
-          <span class="typing-ghost" aria-hidden="true">Seu assistente trabalhista</span>
-          <span class="typing" id="typing" aria-hidden="true"></span>
-        </span>
+        <span>Seu assistente trabalhista</span>
         <span class="badge">IA</span>
       </div>
-      <button class="login">Entrar <span>›</span></button>
+      <button class="login" id="entrarBtn" hidden><span id="entrarTexto">Entrar</span> <span>›</span></button>
     </header>
 
     <section class="content" id="content">
@@ -451,7 +685,8 @@
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
           Do seu lado, sem juridiquês
         </span>
-        <h1>Olá. Seu trabalho<br />merece respeito.</h1>
+        <h1 aria-label="Olá! Seu trabalho merece respeito."><span class="typing" id="typing" aria-hidden="true">Olá! Seu trabalho
+merece respeito.</span></h1>
         <p>Suas dúvidas importam. Estou aqui para ajudar você a entender seus direitos e dar o próximo passo com mais confiança.</p>
       </div>
 
@@ -464,8 +699,12 @@
             <div>
               <button type="button" class="attach" id="attachBtn">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/></svg>
-                Anexar PDF ou foto
+                <span class="rotulo">Anexar PDF ou foto</span>
               </button>
+              <a class="attach calculadora" id="calcBtn" href="/calculadora" target="_blank" rel="noopener">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h4"/></svg>
+                <span>Calculadora trabalhista</span>
+              </a>
               <span class="file-name" id="fileName"></span>
               <input type="file" id="fileInput" accept="application/pdf,image/jpeg,image/png,image/webp,image/tiff" hidden />
             </div>
@@ -498,6 +737,7 @@
         <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>
         <a href="/direitos" target="_blank" rel="noopener" class="direitos">Seus direitos (LGPD): acesso, correção,
           eliminação, portabilidade e revogação</a>
+        <a href="mailto:digital.forensics.tracing@gmail.com?subject=Contato%20Lexo.AI" class="contato">Contato</a>
       </nav>
       <span>Clareza é o primeiro passo. <span class="versao" id="versao"></span></span>
     </footer>
@@ -514,9 +754,9 @@
   const fileName  = document.getElementById('fileName');
   const sidebar   = document.getElementById('sidebar');
 
-  let ocupado = false;
-  const updateSend = () => { sendBtn.disabled = ocupado || (!input.value.trim() && !fileInput.files.length); };
-  input.addEventListener('input', updateSend);
+  let ocupado = false, controlePergunta = null;     // controlePergunta: AbortController da resposta que está chegando
+  let updateSend = () => { sendBtn.disabled = ocupado || (!input.value.trim() && !fileInput.files.length); };
+  input.addEventListener('input', () => updateSend());
 
   // Enter envia, Shift+Enter quebra linha
   input.addEventListener('keydown', e => {
@@ -540,7 +780,7 @@
   // Mesmo formato do servidor (guardrails.NUMERO_CNJ): 20 dígitos, com ou sem pontuação
   const NUMERO_CNJ = /(?<![\d.-])\d{7}[-.\s]?\d{2}[-.\s]?\d{4}[-.\s]?\d[-.\s]?\d{2}[-.\s]?\d{4}(?!\d)/g;
   let modoProcesso = false, tipoConsulta = 'ultima_movimentacao', consultaDisponivel = null, nBolha = 0;
-  let documentosDisponivel = null;
+  let documentosDisponivel = null, contasDisponivel = false;
   const MAX_DOCUMENTO = 10 * 1024 * 1024;
   const ESPERA_DOCUMENTO = {intervalo: 1000, limite: 180000};   // a leitura no worker tem prazo de 2 min
   const dormir = ms => new Promise(ok => setTimeout(ok, ms));
@@ -555,6 +795,7 @@
     document.getElementById('versao').textContent = `· LexIA ${d.versao}`;
     consultaDisponivel = d.consulta_processual;
     documentosDisponivel = d.documentos;
+    contasDisponivel = !!d.contas;
     exigencia = d.aprovacao && d.aprovacao.exigida ? d.aprovacao : null;
   }).catch(() => { consultaDisponivel = false; documentosDisponivel = false; });
 
@@ -568,7 +809,7 @@
     entrada: {
       titulo: 'Sua privacidade',
       texto: `<p><strong>A Lexo.AI é uma inteligência artificial:</strong> quem responde é um modelo de linguagem, não
-          uma pessoa. Para responder, ela usa o texto que você escreve. Não pedimos cadastro e não guardamos a
+          uma pessoa. Para responder, ela usa o texto que você escreve. Não é preciso criar conta, e não guardamos a
           pergunta, a resposta nem o seu IP. Antes de responder, retiramos os dados pessoais e sensíveis (saúde,
           religião, orientação sexual, raça, opinião política) que reconhecemos. Guardamos só esta aprovação, que
           você pode revogar na <a href="/privacidade#revogar" target="_blank" rel="noopener">Política</a>.</p>`,
@@ -634,10 +875,12 @@
       const caixas = [...b.querySelectorAll('input[type=checkbox]')];
       const confirmar = b.querySelector('.confirmar'), erro = b.querySelector('.erro');
       caixas.forEach(c => c.addEventListener('change', () => { confirmar.disabled = !caixas.every(x => x.checked); }));
+      const fundo = el('div', null, 'aprovacao-fundo visivel');
       fechar = ok => {
         if (!balaoAprovacao || balaoAprovacao.promessa !== promessa) return;
         balaoAprovacao = null;
-        b.classList.remove('visivel'); setTimeout(() => b.remove(), 260);
+        b.classList.remove('visivel'); fundo.classList.remove('visivel');
+        setTimeout(() => { b.remove(); fundo.remove(); }, 260);
         resolver(!!ok);
       };
       b.querySelector('.recusar').addEventListener('click', () => fechar(false));
@@ -658,14 +901,15 @@
             const d = await lerJson(r, 'Não foi possível guardar a sua autorização agora.');
             guardarAprovacao({...ap, finalidades: d.finalidades});
           }
+          await pulsar(confirmar);
           fechar(true);
         } catch (err) {
           erro.textContent = err.message || 'Não foi possível guardar agora.'; erro.hidden = false;
           confirmar.disabled = !caixas.every(x => x.checked);
         }
       });
-      document.body.appendChild(b);
-      setTimeout(() => b.classList.add('visivel'), 20);
+      document.body.append(fundo, b);
+      quadro(() => b.classList.add('visivel'));
     });
     balaoAprovacao = {tipo, promessa, fechar: ok => fechar(ok)};
     return promessa;
@@ -725,7 +969,10 @@
 
   function addMessage(text, who) {
     const e = el('div', text, 'msg ' + who);
-    messages.appendChild(e); rolar(e);
+    messages.appendChild(e);
+    if (who === 'user') seguindo = true;                 // quem acabou de escrever quer ver a resposta
+    else animarClasse(e, 'nova');
+    rolar(e);
     return e;
   }
   function bolhaBot() {
@@ -734,14 +981,20 @@
     b.etapa = el('div', null, 'etapa'); b.etapa.setAttribute('aria-live', 'polite');
     b.texto = el('div', null, 'texto'); b.texto.setAttribute('aria-live', 'polite');
     b.append(b.etapa, b.texto);
-    messages.appendChild(b); rolar(b);
+    messages.appendChild(b); animarClasse(b, 'nova'); rolar(b);
     return b;
   }
   function caixa(b, tipo, texto) {
     const c = el('div', texto, `caixa ${tipo}`); c.setAttribute('role', 'status');
     b.appendChild(c); rolar(c);
   }
-  function etapa(b, texto, ativa) { b.etapa.textContent = texto; b.etapa.classList.toggle('ativa', !!ativa); }
+  function etapa(b, texto, ativa) {
+    const mudou = b.etapa.textContent !== texto;
+    b.etapa.removeAttribute('aria-label');
+    b.etapa.textContent = texto; b.etapa.classList.toggle('ativa', !!ativa); b.etapaEm = Date.now();
+    if (!ativa) pararTrabalho(b);
+    else if (mudou) animarClasse(b.etapa, 'trocou');
+  }
   function ocupar(sim) { ocupado = sim; updateSend(); }
 
   // ----- Perguntas sobre direitos: resposta em streaming -----
@@ -757,6 +1010,7 @@
       ol.appendChild(li);
     }
     box.appendChild(ol); b.appendChild(box);
+    emSequencia([box.firstChild, ...ol.children]);
   }
 
   // ----- Avaliação da resposta: balão que aparece depois da resposta e some depois do voto -----
@@ -783,6 +1037,7 @@
     const votar = async (voto, motivo) => {
       opcoes.replaceChildren(); fechar.remove();
       titulo.textContent = 'Obrigado pela avaliação!';
+      if (animar()) titulo.prepend(h('span', {class: 'agradece', 'aria-hidden': 'true', texto: voto === 'sim' ? '💛' : '🙏'}));
       try {
         await fetch('/api/avaliacao', {method: 'POST', headers: {'Content-Type': 'application/json'},
                                        body: JSON.stringify({resposta: codigo, voto, motivo: motivo || null})});
@@ -797,16 +1052,22 @@
     b.append(fechar, titulo, opcoes);
     document.body.appendChild(b); balao = b;
     setTimeout(() => b.classList.add('visivel'), 20);
+    // arremesso: empurrar o balão para a direita fecha sem avaliar
+    arremessavel(b, {eixo: 'x', distancia: 70, mover: d => { b.style.transition = 'none'; b.style.transform = `translateX(${d}px)`; b.style.opacity = String(1 - d / 240); },
+      soltar: sai => { b.style.transition = ''; b.style.transform = ''; b.style.opacity = ''; if (sai && balao === b) fecharAvaliacao(); }});
   }
 
   async function perguntar(pergunta) {
     fecharAvaliacao(true);
     const b = bolhaBot();
+    trabalhar(b, PASSOS_PERGUNTA);
+    const controle = new AbortController();
+    controlePergunta = controle; updateSend();
     let bruto = '';
     const tratar = ev => {
       if (ev.tipo === 'etapa') etapa(b, ev.mensagem, true);
       else if (ev.tipo === 'dados_sensiveis') caixa(b, 'aviso', ev.mensagem);
-      else if (ev.tipo === 'texto') { bruto += ev.delta; b.texto.innerHTML = formatar(bruto); }
+      else if (ev.tipo === 'texto') { pararTrabalho(b); bruto += ev.delta; b.texto.innerHTML = formatar(bruto); }
       else if (ev.tipo === 'descartar') { bruto = ''; b.texto.innerHTML = ''; caixa(b, 'aviso', ev.mensagem); }
       else if (ev.tipo === 'final') {
         bruto = ev.texto; b.texto.innerHTML = formatar(bruto);
@@ -814,15 +1075,16 @@
         b.appendChild(el('p', ev.modelo
           ? `Resposta gerada por inteligência artificial (modelo ${ev.modelo}). Confira as fontes.`
           : 'Resposta automática da Lexo.AI, de um texto fixo, sem modelo de IA.', 'origem-ia'));
-        etapa(b, `Resposta concluída em ${Math.round(ev.segundos)} s.`, false);
-        if (ev.avaliacao) mostrarAvaliacao(ev.avaliacao);
+        concluir(b, 'Resposta concluída em ', Math.round(ev.segundos));
+        // o pedido de avaliação vem um instante depois, para o fim da resposta ser o "pico" e não uma interrupção
+        if (ev.avaliacao) { if (animar()) setTimeout(() => mostrarAvaliacao(ev.avaliacao), 700); else mostrarAvaliacao(ev.avaliacao); }
       } else if (ev.tipo === 'erro') { etapa(b, '', false); caixa(b, 'erro', ev.mensagem); }
       rolar(b);
     };
     etapa(b, 'Enviando…', true);
     try {
       const r = await enviarAprovado('/api/perguntar', {method: 'POST', headers: {'Content-Type': 'application/json'},
-                                               body: JSON.stringify({pergunta})});
+                                               body: JSON.stringify({pergunta}), signal: controle.signal});
       if (!r.ok) {
         const d = await r.json().catch(() => ({}));
         throw new Error(typeof d.detail === 'string' ? d.detail : 'Não foi possível enviar a pergunta.');
@@ -837,7 +1099,11 @@
         for (const bl of blocos) if (bl.startsWith('data: ')) tratar(JSON.parse(bl.slice(6)));
       }
     } catch (err) {
-      etapa(b, '', false); caixa(b, 'erro', err.message || 'Falha de conexão. Tente de novo.');
+      if (controle.signal.aborted) etapa(b, bruto ? 'Resposta interrompida por você.' : 'Pergunta cancelada por você.', false);
+      else { etapa(b, '', false); caixa(b, 'erro', err.message || 'Falha de conexão. Tente de novo.'); }
+    } finally {
+      if (controlePergunta === controle) controlePergunta = null;
+      updateSend();
     }
   }
 
@@ -973,6 +1239,7 @@
   async function consultarProcesso(numero) {
     const b = bolhaBot();
     etapa(b, 'Consultando o DataJud (CNJ)…', true);
+    trabalhar(b, ['Buscando as movimentações do processo…', 'Traduzindo os termos jurídicos…']);
     try {
       const r = await enviarAprovado('/api/consultar_processo', {method: 'POST', headers: {'Content-Type': 'application/json'},
                                                         body: JSON.stringify({numero, tipo: tipoConsulta})},
@@ -992,6 +1259,7 @@
   async function analisarDocumento(file) {
     const b = bolhaBot();
     etapa(b, 'Enviando o documento…', true);
+    trabalhar(b, null);
     try {
       const r = await enviarAprovado('/api/documento', {method: 'POST', body: file,
                                                headers: {'Content-Type': file.type || 'application/octet-stream'}},
@@ -1010,7 +1278,7 @@
         await dormir(ESPERA_DOCUMENTO.intervalo);
       }
       if (d.status === 'erro' || d.status === 'recusado') { etapa(b, '', false); caixa(b, 'erro', d.mensagem); return []; }
-      etapa(b, `Leitura concluída em ${Math.round(d.segundos)} s.`, false);
+      concluir(b, 'Leitura concluída em ', Math.round(d.segundos));
       if (d.status !== 'ok') { caixa(b, 'aviso', d.mensagem); return []; }
       const doc = d.documento, pag = doc.paginas === 1 ? '1 página' : `${doc.paginas} páginas`;
       b.texto.textContent = doc.nome_tipo ? `Li o seu documento (${pag}). O que encontrei nele:`
@@ -1023,6 +1291,7 @@
           li.appendChild(det); ol.appendChild(li);
         }
         b.appendChild(ol);
+        emSequencia(ol.children);
       }
       for (const a of d.avisos) caixa(b, 'aviso', a);
       caixa(b, 'aviso', 'Estas frases foram lidas no próprio documento, sem interpretação do caso. Dados pessoais ' +
@@ -1045,14 +1314,15 @@
       c.type = 'button';
       c.addEventListener('click', async () => {
         if (ocupado) return;
+        const de = c.getBoundingClientRect();            // elemento compartilhado: o botão vira a mensagem
         c.remove(); if (!box.children.length) b.remove();
-        addMessage(pergunta, 'user');
+        voarDe(addMessage(pergunta, 'user'), de);
         ocupar(true);
         try { await perguntar(pergunta); } finally { ocupar(false); }
       });
       box.appendChild(c);
     }
-    b.appendChild(box); messages.appendChild(b); rolar(b);
+    b.appendChild(box); messages.appendChild(b); animarClasse(b, 'nova'); emSequencia(box.children); rolar(b);
   }
 
   // ----- Envio -----
@@ -1063,9 +1333,10 @@
     const file = fileInput.files[0];
     if (!text && !file) return;
 
+    const origem = input.getBoundingClientRect();        // elemento compartilhado: o texto sai do campo e vira a bolha
     iniciarConversa();
-    addMessage(file ? `📄 ${file.name}${text ? '\n' + text : ''}` : text, 'user');
-    input.value = ''; fileInput.value = ''; fileName.textContent = '';
+    voarDe(addMessage(file ? `📄 ${file.name}${text ? '\n' + text : ''}` : text, 'user'), origem);
+    input.value = ''; fileInput.value = ''; fileName.textContent = ''; marcarAnexo(false);
     updateSend();
 
     if (file) {
@@ -1118,6 +1389,7 @@
   // Cards da lateral
   document.querySelectorAll('.help-card').forEach(card =>
     card.addEventListener('click', () => {
+      if (card.dataset.api) return;   // link para /advogados: segue a navegação normal
       sidebar.classList.remove('open');
       if (card.dataset.attach) { fileInput.click(); return; }
       if (card.dataset.processo) { entrarModoProcesso(); return; }
@@ -1126,9 +1398,29 @@
   );
 
   // Anexar PDF
-  document.getElementById('attachBtn').addEventListener('click', () => fileInput.click());
+  const attachBtn = document.getElementById('attachBtn');
+  attachBtn.addEventListener('click', () => fileInput.click());
+  const ICONE_CLIPE = attachBtn.querySelector('svg').outerHTML;
+  const ICONE_DOCUMENTO = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+    'stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>' +
+    '<path d="M14 3v5h5M9 14l2 2 4-4"/></svg>';
+  // Troca o ícone e o texto do botão de anexo com um desfoque rápido (arquivo escolhido ↔ nenhum)
+  function marcarAnexo(com) {
+    if (attachBtn.classList.contains('com-arquivo') === com) return;
+    const partes = [attachBtn.querySelector('svg'), attachBtn.querySelector('.rotulo')];
+    partes.forEach(p => p.classList.add('trocando'));
+    setTimeout(() => {
+      attachBtn.querySelector('svg').outerHTML = com ? ICONE_DOCUMENTO : ICONE_CLIPE;
+      attachBtn.querySelector('.rotulo').textContent = com ? 'Arquivo anexado' : 'Anexar PDF ou foto';
+      attachBtn.classList.toggle('com-arquivo', com);
+      const novo = [attachBtn.querySelector('svg'), attachBtn.querySelector('.rotulo')];
+      novo.forEach(p => p.classList.add('trocando'));
+      quadro(() => quadro(() => novo.forEach(p => p.classList.remove('trocando'))));
+    }, 90);
+  }
   fileInput.addEventListener('change', () => {
     fileName.textContent = fileInput.files[0] ? fileInput.files[0].name : '';
+    marcarAnexo(!!fileInput.files[0]);
     if (fileInput.files[0] && documentosDisponivel !== false) oferecerAprovacao('ler_documentos');
     updateSend();
   });
@@ -1139,7 +1431,7 @@
     messages.classList.remove('active');
     content.classList.remove('chatting');
     sairModoProcesso();
-    input.value = ''; fileInput.value = ''; fileName.textContent = '';
+    input.value = ''; fileInput.value = ''; fileName.textContent = ''; marcarAnexo(false);
     updateSend(); input.focus();
   }
   document.getElementById('newChat').addEventListener('click', newChat);
@@ -1147,18 +1439,21 @@
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); newChat(); }
   });
 
-  // Efeito de digitação em loop no topo
+  // Efeito de digitação em loop no título da página (o texto do topo fica parado)
   (function typeLoop() {
     const el = document.getElementById('typing');
-    const text = 'Seu assistente trabalhista';
+    const text = 'Olá! Seu trabalho\nmerece respeito.';
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduceMotion) { el.textContent = text; return; }
+    const feito = document.createTextNode(''), cursor = document.createElement('span'), resto = document.createElement('span');
+    cursor.className = 'cursor'; resto.className = 'resto';
+    el.replaceChildren(feito, cursor, resto);
 
     const TYPE_MS = 90, DELETE_MS = 75, HOLD_FULL_MS = 2200, HOLD_EMPTY_MS = 600;
     let i = 0, deleting = false;
 
     function tick() {
-      el.textContent = text.slice(0, i);
+      feito.nodeValue = text.slice(0, i); resto.textContent = text.slice(i);
       let delay;
       if (!deleting) {
         if (i < text.length) { i++; delay = TYPE_MS + Math.random() * 60; }
@@ -1172,8 +1467,856 @@
     tick();
   })();
 
+  // ----- Microinterações -----
+  function quadro(f) { return window.requestAnimationFrame ? window.requestAnimationFrame(f) : setTimeout(f, 16); }
+  const semMovimento = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
+                             !window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+  // Pulso de "deu certo" no botão que salvou/confirmou; espera ~0,3 s para a pessoa ver antes de mudar a tela.
+  function pulsar(botao) {
+    if (!botao || semMovimento()) return Promise.resolve();
+    botao.classList.remove('pulsar'); void botao.offsetWidth; botao.classList.add('pulsar');
+    return new Promise(ok => setTimeout(() => { botao.classList.remove('pulsar'); ok(); }, 300));
+  }
+  // Fim da lista: estica um pouco além da borda e volta (roda do mouse, trackpad e toque).
+  function elastico(alvo) {
+    if (!alvo) return;
+    alvo.classList.add('elastico');
+    const MAX = 46;
+    let puxado = 0, volta = null, yToque = null;
+    const rola = () => alvo.scrollHeight > alvo.clientHeight + 1;
+    const noTopo = () => alvo.scrollTop <= 0, noFim = () => alvo.scrollTop + alvo.clientHeight >= alvo.scrollHeight - 1;
+    const mostrar = () => {
+      const d = Math.sign(puxado) * MAX * (1 - Math.exp(-Math.abs(puxado) / 220));
+      alvo.classList.remove('voltando'); alvo.style.setProperty('--elastico', `${-d}px`);
+    };
+    const soltar = () => {
+      clearTimeout(volta); puxado = 0;
+      alvo.classList.add('voltando'); alvo.style.setProperty('--elastico', '0px');
+    };
+    alvo.addEventListener('wheel', e => {
+      if (semMovimento() || !rola()) return;
+      if ((e.deltaY < 0 && noTopo()) || (e.deltaY > 0 && noFim())) {
+        puxado += e.deltaY; mostrar();
+        clearTimeout(volta); volta = setTimeout(soltar, 120);
+      }
+    }, {passive: true});
+    alvo.addEventListener('touchstart', e => { yToque = e.touches[0].clientY; }, {passive: true});
+    alvo.addEventListener('touchmove', e => {
+      if (yToque === null || semMovimento() || !rola()) return;
+      const dy = yToque - e.touches[0].clientY;          // > 0: puxando para cima (passou do fim)
+      if ((dy < 0 && noTopo()) || (dy > 0 && noFim())) { puxado = dy * 2; mostrar(); }
+    }, {passive: true});
+    alvo.addEventListener('touchend', () => { yToque = null; if (puxado) soltar(); }, {passive: true});
+  }
+  elastico(document.getElementById('content'));
+
+  // Puxar para atualizar (toque, no topo da conversa). Sem conversa, recarrega a página; com conversa, só
+  // confere de novo o serviço e a conta, para não apagar o que a pessoa já escreveu.
+  (function puxarParaAtualizar() {
+    const area = document.getElementById('content');
+    const aviso = h('div', {class: 'puxar', id: 'puxar', role: 'status', 'aria-live': 'polite'},
+      h('span', {class: 'seta', 'aria-hidden': 'true', texto: '↻'}), h('span', {class: 'texto', texto: 'Puxe para atualizar'}));
+    document.body.appendChild(aviso);
+    const LIMITE = 70;
+    let inicio = null, distancia = 0, ocupadoAqui = false;
+    const mostrar = d => {
+      aviso.classList.remove('voltando');
+      aviso.style.translate = `-50% ${Math.min(d, 110) - 70}px`;
+      aviso.style.opacity = String(Math.min(1, d / LIMITE));
+      if (animar()) aviso.style.scale = `${1 - Math.min(d, 110) / 1100} ${1 + Math.min(d, 110) / 600}`;   // estica ao puxar
+      aviso.querySelector('.seta').style.transform = `rotate(${d * 3}deg)`;
+      aviso.querySelector('.texto').textContent = d >= LIMITE ? 'Solte para atualizar' : 'Puxe para atualizar';
+    };
+    const esconder = () => { aviso.classList.add('voltando'); aviso.style.translate = ''; aviso.style.opacity = ''; aviso.style.scale = '';
+                             aviso.classList.remove('girando'); };
+    area.addEventListener('touchstart', e => { inicio = area.scrollTop <= 0 && !ocupadoAqui ? e.touches[0].clientY : null; distancia = 0; },
+                          {passive: true});
+    area.addEventListener('touchmove', e => {
+      if (inicio === null) return;
+      distancia = Math.max(0, (e.touches[0].clientY - inicio) * 0.5);
+      if (area.scrollTop > 0) { distancia = 0; inicio = null; esconder(); return; }
+      if (distancia > 0) mostrar(distancia);
+    }, {passive: true});
+    area.addEventListener('touchend', async () => {
+      if (inicio === null) return;
+      inicio = null;
+      if (distancia < LIMITE) { esconder(); return; }
+      ocupadoAqui = true;
+      aviso.classList.add('girando'); aviso.style.translate = '-50% 0px'; aviso.style.opacity = '1'; aviso.style.scale = '';
+      if (animar()) aviso.animate([{scale: '1.12 .86'}, {scale: '.95 1.06'}, {scale: '1 1'}], {duration: 320, easing: 'ease-out'});
+      aviso.querySelector('.texto').textContent = 'Atualizando…';
+      if (!content.classList.contains('chatting')) { location.reload(); return; }
+      try { await fetch('/saude'); if (contasDisponivel) await atualizarConta(); } catch {}
+      aviso.querySelector('.texto').textContent = 'Atualizado';
+      aviso.classList.remove('girando');
+      setTimeout(() => { esconder(); ocupadoAqui = false; }, 700);
+    }, {passive: true});
+  })();
+
+  // Folha de compartilhamento (bottom sheet): sobe do rodapé sempre que o site abre, depois do balão de
+  // privacidade (nunca por cima dele nem do balão da conta).
+  function abrirFolhaCompartilhar() {
+    if (document.querySelector('.folha')) return;
+    const endereco = location.origin + '/';
+    const texto = 'Conheci a Lexo.AI, que explica direitos trabalhistas em linguagem simples. Grátis e sem cadastro:';
+    const voltarPara = document.activeElement;
+    const msg = h('p', {class: 'msg', role: 'status', 'aria-live': 'polite'});
+    const fundo = h('div', {class: 'folha-fundo visivel', onclick: () => fechar()});
+    const acoes = [];
+    if (navigator.share) acoes.push(h('button', {type: 'button', class: 'principal', id: 'folhaCompartilhar', texto: 'Compartilhar',
+      onclick: async () => { try { await navigator.share({title: 'Lexo.AI', text: texto, url: endereco}); fechar(); } catch {} }}));
+    acoes.push(
+      h('a', {class: navigator.share ? 'secundario' : 'principal', id: 'folhaWhatsapp', target: '_blank', rel: 'noopener',
+              href: 'https://wa.me/?text=' + encodeURIComponent(`${texto} ${endereco}`), texto: 'WhatsApp'}),
+      h('button', {type: 'button', class: 'secundario', id: 'folhaCopiar', texto: 'Copiar o link', onclick: async () => {
+        try { await navigator.clipboard.writeText(endereco); msg.textContent = 'Link copiado.'; }
+        catch { msg.textContent = endereco; }
+      }}),
+      h('button', {type: 'button', class: 'depois', id: 'folhaDepois', texto: 'Agora não', onclick: () => fechar()}));
+    const folha = h('div', {class: 'folha', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'folhaTitulo'},
+      h('div', {class: 'alca', 'aria-hidden': 'true'}),
+      h('h2', {id: 'folhaTitulo', texto: 'Compartilhe a Lexo.AI'}),
+      h('p', {texto: 'Conhece alguém com dúvida sobre direitos trabalhistas? Mande o link: é grátis e não precisa de cadastro.'}),
+      h('div', {class: 'acoes'}, acoes), msg);
+    function fechar() {
+      folha.classList.remove('visivel'); fundo.classList.remove('visivel');
+      document.removeEventListener('keydown', tecla);
+      setTimeout(() => { folha.remove(); fundo.remove(); }, 280);
+      if (voltarPara && voltarPara.focus) voltarPara.focus();
+    }
+    function tecla(e) { if (e.key === 'Escape') fechar(); }
+    // Arrastar para baixo fecha; um peteleco rápido também (arremesso). Dá para pegar a folha no meio da subida
+    // (movimento interrompível): ela continua de onde estava, sem pular.
+    let base = 0;
+    folha.addEventListener('touchstart', () => {
+      base = parseFloat((getComputedStyle(folha).translate || '').split(' ')[1]) || 0;
+      folha.classList.add('arrastando'); folha.style.translate = `-50% ${base}px`;
+    }, {passive: true});
+    arremessavel(folha, {distancia: 80, mover: d => { folha.style.translate = `-50% ${base + d}px`; },
+      soltar: sai => { folha.classList.remove('arrastando'); folha.style.translate = ''; if (sai) fechar(); }});
+    document.addEventListener('keydown', tecla);
+    document.body.append(fundo, folha);
+    quadro(() => quadro(() => folha.classList.add('visivel')));
+    const primeiro = folha.querySelector('.acoes > *');
+    if (primeiro) primeiro.focus({preventScroll: true});
+  }
+  saudePronta.then(() => {
+    const tentar = () => {
+      if (balaoAprovacao || fundoConta) { setTimeout(tentar, 600); return; }
+      setTimeout(() => { if (balaoAprovacao || fundoConta) tentar(); else abrirFolhaCompartilhar(); }, 900);
+    };
+    tentar();
+  });
+  elastico(document.getElementById('sidebar'));
+
+  // ----- Movimento e percepção -----
+  // Só anima no navegador de verdade e sem "reduzir movimento"; senão tudo aparece pronto, na hora.
+  function animar() { return !semMovimento() && typeof Element !== 'undefined' && 'animate' in Element.prototype; }
+  // Classe de animação que sai sozinha no fim, para não prender o `transform` de hover e de clique
+  function animarClasse(e, classe) {
+    if (!e || !animar()) return;
+    e.classList.remove(classe); void e.offsetWidth; e.classList.add(classe);
+    e.addEventListener('animationend', function fim(ev) {
+      if (ev.target !== e) return;
+      e.classList.remove(classe); e.removeEventListener('animationend', fim);
+    });
+  }
+  // Entrada em sequência
+  function emSequencia(itens, passo = 1) {
+    if (!animar()) return;
+    [...itens].forEach((e, i) => { e.style.setProperty('--i', i * passo); animarClasse(e, 'seq'); });
+  }
+  // Números rolando: de 0 até o valor, desacelerando no fim
+  function rolarNumero(alvo, valor, ms = 650) {
+    alvo.classList.add('numero');
+    if (!animar() || !(valor > 0)) { alvo.textContent = String(valor); return; }
+    const inicio = performance.now();
+    alvo.textContent = '0';
+    const passo = agora => {
+      const t = Math.min(1, (agora - inicio) / ms), suave = 1 - Math.pow(1 - t, 3);
+      alvo.textContent = String(Math.round(valor * suave));
+      if (t < 1 && alvo.isConnected) quadro(passo);
+    };
+    quadro(passo);
+  }
+  // Cegueira à mudança: pisca o que mudou
+  function realcar(e) { animarClasse(e, 'realce'); }
+  // Elemento compartilhado / noção de origem: o elemento sai de onde estava (`de`, um retângulo) e vai ao seu lugar
+  function voarDe(e, de, ms = 320) {
+    if (!e || !de || !animar()) return;
+    const para = e.getBoundingClientRect();
+    if (!para.width || !de.width) return;
+    const dx = de.right - para.right, dy = de.top - para.top, sx = Math.min(1.4, de.width / para.width);
+    e.animate([{transformOrigin: '100% 0', transform: `translate(${dx}px, ${dy}px) scale(${sx}, 1)`, opacity: .55},
+               {transformOrigin: '100% 0', transform: 'none', opacity: 1}],
+              {duration: ms, easing: 'cubic-bezier(.2, .8, .3, 1)'});
+  }
+  // Arremesso: arrastar e soltar rápido fecha, mesmo sem ir longe (velocidade em px/ms)
+  function arremessavel(alvo, {eixo = 'y', sentido = 1, distancia = 90, velocidade = .55, mover, soltar}) {
+    let ini = null, pos = 0, ult = null;
+    const coord = t => eixo === 'y' ? t.clientY : t.clientX;
+    alvo.addEventListener('touchstart', e => { ini = coord(e.touches[0]); pos = 0; ult = {p: 0, t: performance.now(), v: 0}; },
+                          {passive: true});
+    alvo.addEventListener('touchmove', e => {
+      if (ini === null) return;
+      pos = Math.max(0, (coord(e.touches[0]) - ini) * sentido);
+      const agora = performance.now(), dt = Math.max(1, agora - ult.t);
+      ult = {p: pos, t: agora, v: (pos - ult.p) / dt};
+      if (mover) mover(pos);
+    }, {passive: true});
+    alvo.addEventListener('touchend', () => {
+      if (ini === null) return;
+      ini = null;
+      soltar(pos > distancia || (ult && ult.v > velocidade && pos > 12), pos);
+    }, {passive: true});
+  }
+
+  // Abertura da página: herói, campo e sugestões entram em sequência; os cards da lateral também
+  emSequencia(document.querySelectorAll('.hero > *, .composer-wrap, .suggestions small, .chips .chip, .privacy'));
+  emSequencia(document.querySelectorAll('.sidebar .brand, .new-chat, .section-label, .help-card'), .8);
+
+  // Lei de Fitts: clicar em qualquer parte do quadro do campo põe o cursor no texto
+  form.addEventListener('click', e => { if (e.target === form || e.target.classList.contains('composer-actions')) input.focus(); });
+
+  // Elemento compartilhado: a sugestão "voa" até o campo
+  document.querySelectorAll('.chips .chip').forEach(chip => chip.addEventListener('click', () => {
+    if (!animar()) return;
+    const de = chip.getBoundingClientRect(), para = input.getBoundingClientRect();
+    const fantasma = chip.cloneNode(true);
+    Object.assign(fantasma.style, {position: 'fixed', left: de.left + 'px', top: de.top + 'px', width: de.width + 'px',
+                                   margin: 0, zIndex: 80, pointerEvents: 'none'});
+    document.body.appendChild(fantasma);
+    fantasma.animate([{transform: 'none', opacity: 1},
+                      {transform: `translate(${para.left - de.left}px, ${para.top - de.top}px) scale(.9)`, opacity: 0}],
+                     {duration: 360, easing: 'cubic-bezier(.4, 0, .2, 1)'}).onfinish = () => fantasma.remove();
+    realcar(input.closest('.composer'));
+  }));
+
+  // Seguir a conversa sem prender a pessoa (movimento interrompível): rolar para cima pausa o acompanhamento;
+  // o que chegar fora da vista ganha o aviso "Nova resposta" (cegueira à mudança).
+  let seguindo = true;
+  const avisoNova = h('button', {type: 'button', class: 'nova-resposta', texto: '↓ Nova resposta', 'aria-hidden': 'true',
+    tabindex: '-1', onclick: () => { seguindo = true; esconderNova(); const u = messages.lastElementChild; if (u) rolar(u); }});
+  document.body.appendChild(avisoNova);
+  function esconderNova() { avisoNova.classList.remove('visivel'); avisoNova.setAttribute('aria-hidden', 'true'); }
+  const noFimDaConversa = () => content.scrollTop + content.clientHeight >= content.scrollHeight - 80;
+  content.addEventListener('wheel', e => { if (e.deltaY < 0) seguindo = false; }, {passive: true});
+  content.addEventListener('touchmove', () => { if (!noFimDaConversa()) seguindo = false; }, {passive: true});
+  content.addEventListener('scroll', () => { if (noFimDaConversa()) { seguindo = true; esconderNova(); } }, {passive: true});
+  const rolarSempre = rolar;
+  rolar = function (e) {
+    if (seguindo || !content.classList.contains('chatting')) { rolarSempre(e); return; }
+    if (!avisoNova.classList.contains('visivel')) { avisoNova.classList.add('visivel'); avisoNova.removeAttribute('aria-hidden'); }
+  };
+
+  // Tela esqueleto + ilusão de trabalho: enquanto o modelo pensa, a bolha mostra o formato da resposta e as etapas
+  // de verdade do caminho (busca na lei e nos precedentes, escrita, revisão), uma a uma, se o servidor ficar quieto.
+  const PASSOS_PERGUNTA = ['Lendo a sua pergunta…', 'Procurando na CLT e nas leis trabalhistas…',
+                           'Conferindo súmulas e precedentes do TST…', 'Escrevendo em linguagem simples…',
+                           'Revisando a resposta antes de mostrar…'];
+  function trabalhar(b, passos) {
+    if (b.esqueleto) return;
+    b.esqueleto = h('div', {class: 'esqueleto', 'aria-hidden': 'true'}, h('i'), h('i'), h('i'));
+    b.appendChild(b.esqueleto);
+    if (!passos) return;
+    let n = 0;
+    b.relogioTrabalho = setInterval(() => {
+      if (Date.now() - (b.etapaEm || 0) < (n ? 2400 : 1200) || n >= passos.length) return;   // 1º passo antes de 1,2 s
+      etapa(b, passos[n++], true);
+    }, 600);
+  }
+  function pararTrabalho(b) {
+    clearInterval(b.relogioTrabalho); b.relogioTrabalho = null;
+    if (b.esqueleto) { b.esqueleto.remove(); b.esqueleto = null; }
+  }
+  // Fim (regra do pico e do fim): ✓ desenhado, segundos rolando e um brilho curto na bolha
+  function concluir(b, prefixo, segundos, sufixo = ' s.') {
+    pararTrabalho(b);
+    b.etapa.classList.remove('ativa');
+    const n = h('span', {}), feito = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    feito.setAttribute('viewBox', '0 0 24 24'); feito.setAttribute('class', 'feito'); feito.setAttribute('aria-hidden', 'true');
+    feito.innerHTML = '<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#3c5a2a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>';
+    b.etapa.setAttribute('aria-label', `${prefixo}${segundos}${sufixo}`);
+    b.etapa.replaceChildren(feito, prefixo, n, sufixo);
+    rolarNumero(n, segundos);
+    animarClasse(b, 'concluida');
+  }
+
+  // Metamorfose + movimento interrompível: com a resposta chegando, a seta vira "parar"; tocar interrompe
+  sendBtn.querySelector('svg').classList.add('icone-enviar');
+  sendBtn.insertAdjacentHTML('beforeend', '<svg class="icone-parar" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/></svg>');
+  const atualizarEnvio = updateSend;
+  updateSend = function () {
+    atualizarEnvio();
+    const parar = !!controlePergunta;
+    sendBtn.classList.toggle('parar', parar);
+    if (parar) sendBtn.disabled = false;
+    sendBtn.setAttribute('aria-label', parar ? 'Parar a resposta' : 'Enviar');
+  };
+  sendBtn.addEventListener('click', e => {
+    if (controlePergunta) { e.preventDefault(); controlePergunta.abort(); return; }
+    animarClasse(sendBtn, 'lancando');                     // antecipação + esmagar e esticar
+  });
+
+  // Arremesso: a lateral do celular fecha com um empurrão para a esquerda
+  arremessavel(sidebar, {eixo: 'x', sentido: -1, distancia: 80,
+    mover: d => { if (sidebar.classList.contains('open')) { sidebar.style.transition = 'none'; sidebar.style.transform = `translateX(${-d}px)`; } },
+    soltar: fechar => { sidebar.style.transition = ''; sidebar.style.transform = ''; if (fechar) sidebar.classList.remove('open'); }});
+
   // Menu mobile
   document.getElementById('menuToggle').addEventListener('click', () => sidebar.classList.toggle('open'));
+
+  // ----- Conta: cadastro (nome, e-mail, senha), código por e-mail, entrada, esqueci a senha, sair e excluir -----
+  // A sessão fica num cookie HttpOnly (este script não o lê); a página só sabe o nome e o e-mail de quem entrou.
+  const entrarBtn = document.getElementById('entrarBtn'), entrarTexto = document.getElementById('entrarTexto');
+  let contaAtual = null, emailPendente = '', fundoConta = null;
+
+  function h(tag, attrs = {}, ...filhos) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'texto') e.textContent = v;
+      else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+      else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
+    }
+    filhos.flat().forEach(f => e.append(f));
+    return e;
+  }
+
+  async function chamarConta(rota, corpo) {
+    const r = await fetch('/api/conta/' + rota, {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                                 body: JSON.stringify(corpo || {})});
+    const d = r.status === 204 ? {} : await r.json().catch(() => ({}));
+    return {ok: r.ok, status: r.status, d};
+  }
+  const textoErro = d => typeof d.detail === 'string' ? d.detail : (d.detail && d.detail.mensagem) || 'Não foi possível agora. Tente de novo.';
+
+  // Depois de algumas senhas erradas, o servidor pede um desafio (428): achar n tal que SHA-256("token:n") comece
+  // com `bits` zeros. Leva menos de um segundo aqui e encarece quem testa milhares de senhas. Nada vai a terceiros.
+  function zerosIniciais(bytes) {
+    let n = 0;
+    for (const b of bytes) { if (b === 0) { n += 8; continue; } return n + Math.clz32(b) - 24; }
+    return n;
+  }
+  async function resolverDesafio(token, bits) {
+    const cod = new TextEncoder();
+    for (let base = 0; ; base += 256) {
+      const lote = await Promise.all(Array.from({length: 256}, (_, i) =>
+        window.crypto.subtle.digest('SHA-256', cod.encode(`${token}:${base + i}`))));
+      const i = lote.findIndex(d => zerosIniciais(new Uint8Array(d)) >= bits);
+      if (i >= 0) return String(base + i);
+    }
+  }
+  async function entrarComDesafio(corpo, avisar) {
+    let r = await chamarConta('entrar', corpo);
+    if (r.status === 428 && r.d.detail && r.d.detail.desafio) {
+      avisar(r.d.detail.mensagem || 'Confirmando que é uma pessoa…');
+      const {token, bits} = r.d.detail.desafio;
+      r = await chamarConta('entrar', {...corpo, desafio: token, resposta: await resolverDesafio(token, bits)});
+    }
+    return r;
+  }
+
+  function campoCodigoApp(id) {
+    return h('input', {type: 'text', class: 'codigo', id, inputmode: 'text', autocomplete: 'one-time-code',
+                       maxlength: 11, required: true, autocapitalize: 'off', spellcheck: 'false'});
+  }
+  let tokenSegundoFator = '', inicio2fa = null, codigosRecuperacao = [], avisoConta = '';
+  async function atualizarConta() {
+    try { const r = await fetch('/api/conta'); if (r.ok) definirConta(await r.json()); } catch {}
+  }
+
+  function forcaSenha(s) { return Math.min(100, Math.round(s.length * 4 + new Set(s.replace(/\s/g, '')).size * 2)); }
+
+  function campoSenha(id, autocomplete, comForca) {
+    const input = h('input', {type: 'password', id, autocomplete, maxlength: 128, required: true});
+    const botao = h('button', {type: 'button', class: 'mostrar', 'aria-pressed': 'false', 'aria-controls': id, texto: 'Mostrar',
+      onclick: () => {
+        const ver = input.type === 'password';
+        input.type = ver ? 'text' : 'password';
+        botao.textContent = ver ? 'Ocultar' : 'Mostrar';
+        botao.setAttribute('aria-pressed', String(ver));
+      }});
+    const partes = [h('div', {class: 'campo-senha'}, input, botao)];
+    if (comForca) {
+      const barra = h('span');
+      input.addEventListener('input', () => { barra.style.width = forcaSenha(input.value) + '%'; });
+      input.setAttribute('aria-describedby', id + 'Dica');
+      partes.push(h('div', {class: 'forca', 'aria-hidden': 'true'}, barra),
+                  h('p', {class: 'dica', id: id + 'Dica', texto: 'Use pelo menos 12 caracteres. Uma frase com palavras que só você associa ' +
+                    'funciona bem, como "cavalo bateria grampo verde". Não precisa de símbolo nem de número.'}));
+    }
+    return {input, partes};
+  }
+
+  function mensagemConta(caixa, texto, tipo) {
+    const mudou = caixa.textContent !== texto;
+    caixa.className = 'msg-conta ' + (tipo || ''); caixa.textContent = texto;
+    if (mudou && texto) realcar(caixa);                    // cegueira à mudança: o aviso novo pisca uma vez
+    caixa.setAttribute('role', tipo === 'erro' ? 'alert' : 'status');
+  }
+
+  function fecharConta() {
+    if (!fundoConta) return;
+    const f = fundoConta; fundoConta = null;
+    f.classList.remove('visivel'); setTimeout(() => f.remove(), 200);
+    document.removeEventListener('keydown', escConta);
+    entrarBtn.focus();
+  }
+  function escConta(e) {
+    if (e.key === 'Escape') { fecharConta(); return; }
+    if (e.key !== 'Tab' || !fundoConta) return;              // o Tab circula dentro do balão
+    const focaveis = [...fundoConta.querySelectorAll('button, a[href], input, [tabindex]:not([tabindex="-1"])')]
+      .filter(el => !el.disabled && !el.hidden);
+    if (!focaveis.length) return;
+    const primeiro = focaveis[0], ultimo = focaveis[focaveis.length - 1];
+    if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
+    else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
+  }
+
+  function abrirConta(tela) {
+    const nova = !fundoConta, origem = nova ? document.activeElement : null;
+    const antes = !nova && fundoConta.firstChild ? fundoConta.firstChild.getBoundingClientRect().height : 0;
+    if (!fundoConta) {
+      // já nasce visível: abre na hora, sem esperar animação (só o fechamento tem transição)
+      fundoConta = h('div', {class: 'conta-fundo visivel', onclick: e => { if (e.target === fundoConta) fecharConta(); }});
+      document.body.appendChild(fundoConta);
+      document.addEventListener('keydown', escConta);
+    }
+    const caixa = h('div', {class: 'conta', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'contaTitulo'});
+    caixa.append(h('button', {type: 'button', class: 'fechar', 'aria-label': 'Fechar', texto: '×', onclick: fecharConta}));
+    TELAS[tela](caixa);
+    const aviso = caixa.querySelector('.msg-conta');
+    if (aviso) {                                           // erro e sucesso lidos junto com o campo
+      aviso.id = 'contaMsg';
+      caixa.querySelectorAll('input:not([type=checkbox])').forEach(i =>
+        i.setAttribute('aria-describedby', ((i.getAttribute('aria-describedby') || '') + ' contaMsg').trim()));
+    }
+    fundoConta.replaceChildren(caixa);
+    if (animar()) {
+      const c = caixa.getBoundingClientRect();
+      if (origem && origem !== document.body && origem.getBoundingClientRect) {
+        // noção de origem: a janela cresce a partir do botão que a abriu (sem sumir: abre na hora)
+        const r = origem.getBoundingClientRect(), o = `${r.left + r.width / 2 - c.left}px ${r.top + r.height / 2 - c.top}px`;
+        caixa.animate([{transformOrigin: o, transform: 'scale(.88)'}, {transformOrigin: o, transform: 'none'}],
+                      {duration: 200, easing: 'cubic-bezier(.2, .9, .3, 1.15)'});
+      } else if (antes && Math.abs(antes - c.height) > 4) {
+        // metamorfose: de uma tela para a outra, a janela muda de tamanho em vez de pular
+        caixa.animate([{height: antes + 'px', overflow: 'hidden'}, {height: c.height + 'px', overflow: 'hidden'}],
+                      {duration: 220, easing: 'cubic-bezier(.2, .8, .3, 1)'});
+      }
+    }
+    const primeiro = caixa.querySelector('input:not([type=checkbox])');
+    if (primeiro) primeiro.focus();
+  }
+
+  const TELAS = {
+    entrar(caixa) {
+      const email = h('input', {type: 'email', id: 'contaEmail', autocomplete: 'email', required: true, value: emailPendente});
+      const senha = campoSenha('contaSenha', 'current-password', false);
+      const msg = h('p', {class: 'msg-conta', 'aria-live': 'polite'});
+      const botao = h('button', {type: 'submit', class: 'principal', texto: 'Entrar'});
+      caixa.append(h('h2', {id: 'contaTitulo', texto: 'Entrar'}),
+        h('p', {class: 'sub', texto: 'Entre com o e-mail e a senha da sua conta.'}),
+        h('form', {onsubmit: async e => {
+          e.preventDefault(); botao.disabled = true; mensagemConta(msg, 'Entrando…');
+          emailPendente = email.value.trim();
+          try {
+            const r = await entrarComDesafio({email: emailPendente, senha: senha.input.value}, t => mensagemConta(msg, t));
+            if (r.ok) await pulsar(botao);
+            if (r.ok && r.d.segundo_fator) { tokenSegundoFator = r.d.segundo_fator; abrirConta('segundo_fator'); return; }
+            if (r.ok) { definirConta(r.d); fecharConta(); atualizarConta(); return; }
+            if (r.status === 403 && r.d.detail && r.d.detail.confirmar) { abrirConta('codigo'); return; }
+            mensagemConta(msg, textoErro(r.d), 'erro');
+          } catch { mensagemConta(msg, 'Sem conexão. Tente de novo.', 'erro'); }
+          botao.disabled = false;
+        }},
+          h('label', {class: 'campo', for: 'contaEmail', texto: 'E-mail'}), email,
+          h('label', {class: 'campo', for: 'contaSenha', texto: 'Senha'}), senha.partes, botao, msg),
+        h('div', {class: 'links'},
+          h('button', {type: 'button', texto: 'Esqueci a senha', onclick: () => { emailPendente = email.value.trim(); abrirConta('esqueci'); }}),
+          h('button', {type: 'button', texto: 'Criar conta', onclick: () => { emailPendente = email.value.trim(); abrirConta('cadastro'); }})));
+    },
+
+    cadastro(caixa) {
+      const nome = h('input', {type: 'text', id: 'contaNome', autocomplete: 'name', maxlength: 80, required: true});
+      const email = h('input', {type: 'email', id: 'contaEmail', autocomplete: 'email', required: true, value: emailPendente});
+      const senha = campoSenha('contaSenha', 'new-password', true);
+      const aceite = h('input', {type: 'checkbox', id: 'contaAceite'});
+      const msg = h('p', {class: 'msg-conta', 'aria-live': 'polite'});
+      const botao = h('button', {type: 'submit', class: 'principal', texto: 'Criar conta', disabled: true});
+      const conferir = () => { botao.disabled = !(nome.value.trim() && email.value.trim() && senha.input.value.length >= 12 && aceite.checked); };
+      caixa.append(h('h2', {id: 'contaTitulo', texto: 'Criar conta'}),
+        h('p', {class: 'sub', texto: 'Só o seu nome, o seu e-mail e uma senha. Depois, confirme o e-mail com o código que enviaremos.'}),
+        h('form', {oninput: conferir, onchange: conferir, onsubmit: async e => {
+          e.preventDefault(); botao.disabled = true; mensagemConta(msg, 'Criando…');
+          emailPendente = email.value.trim();
+          try {
+            const r = await chamarConta('cadastro', {nome: nome.value, email: emailPendente, senha: senha.input.value, aceite: aceite.checked});
+            if (r.ok) await pulsar(botao);
+            if (r.ok) { abrirConta('codigo'); return; }
+            mensagemConta(msg, textoErro(r.d), 'erro');
+          } catch { mensagemConta(msg, 'Sem conexão. Tente de novo.', 'erro'); }
+          conferir();
+        }},
+          h('label', {class: 'campo', for: 'contaNome', texto: 'Nome'}), nome,
+          h('label', {class: 'campo', for: 'contaEmail', texto: 'E-mail'}), email,
+          h('label', {class: 'campo', for: 'contaSenha', texto: 'Senha'}), senha.partes,
+          h('label', {class: 'aceite'}, aceite, h('span', {}, 'Li e aceito os ',
+            h('a', {href: '/termos', target: '_blank', rel: 'noopener', texto: 'Termos de Uso'}), ' e a ',
+            h('a', {href: '/privacidade', target: '_blank', rel: 'noopener', texto: 'Política de Privacidade'}), '.')),
+          botao, msg),
+        h('div', {class: 'links'},
+          h('button', {type: 'button', texto: 'Já tenho conta', onclick: () => { emailPendente = email.value.trim(); abrirConta('entrar'); }})));
+    },
+
+    codigo(caixa) {
+      const codigo = h('input', {type: 'text', class: 'codigo', id: 'contaCodigo', inputmode: 'numeric',
+                                 autocomplete: 'one-time-code', maxlength: 6, pattern: '[0-9]{6}', required: true});
+      const msg = h('p', {class: 'msg-conta', 'aria-live': 'polite'});
+      const botao = h('button', {type: 'submit', class: 'principal', texto: 'Confirmar'});
+      const reenviar = h('button', {type: 'button', texto: 'Reenviar o código'});
+      let espera = 0, relogio = null;
+      const contar = () => {
+        reenviar.disabled = espera > 0;
+        reenviar.textContent = espera > 0 ? `Reenviar o código (${espera}s)` : 'Reenviar o código';
+        if (espera-- <= 0) clearInterval(relogio);
+      };
+      const esperar = () => { espera = 60; clearInterval(relogio); contar(); relogio = setInterval(contar, 1000); };
+      esperar();
+      reenviar.addEventListener('click', async () => {
+        esperar();
+        try { const r = await chamarConta('reenviar', {email: emailPendente});
+              mensagemConta(msg, r.ok ? 'Se a conta estiver esperando confirmação, enviamos um código novo.' : textoErro(r.d), r.ok ? 'ok' : 'erro'); }
+        catch { mensagemConta(msg, 'Sem conexão. Tente de novo.', 'erro'); }
+      });
+      caixa.append(h('h2', {id: 'contaTitulo', texto: 'Confirme o seu e-mail'}),
+        h('p', {class: 'sub'}, 'Se o e-mail puder ser usado, enviamos um código de 6 dígitos para ',
+          h('strong', {texto: emailPendente || 'o seu e-mail'}), '. Ele vale por 15 minutos. Confira também a caixa de spam.'),
+        h('form', {onsubmit: async e => {
+          e.preventDefault(); botao.disabled = true; mensagemConta(msg, 'Conferindo…');
+          try {
+            const r = await chamarConta('confirmar', {email: emailPendente, codigo: codigo.value});
+            if (r.ok) await pulsar(botao);
+            if (r.ok) { definirConta(r.d); abrirConta('bemvindo'); atualizarConta(); return; }
+            mensagemConta(msg, textoErro(r.d), 'erro');
+          } catch { mensagemConta(msg, 'Sem conexão. Tente de novo.', 'erro'); }
+          botao.disabled = false;
+        }},
+          h('label', {class: 'campo', for: 'contaCodigo', texto: 'Código'}), codigo, botao, msg),
+        h('div', {class: 'links'}, reenviar,
+          h('button', {type: 'button', texto: 'Corrigir o e-mail', onclick: () => abrirConta('cadastro')})));
+    },
+
+    esqueci(caixa) {
+      const email = h('input', {type: 'email', id: 'contaEmail', autocomplete: 'email', required: true, value: emailPendente});
+      const msg = h('p', {class: 'msg-conta', 'aria-live': 'polite'});
+      const botao = h('button', {type: 'submit', class: 'principal', texto: 'Enviar o link'});
+      caixa.append(h('h2', {id: 'contaTitulo', texto: 'Esqueci a senha'}),
+        h('p', {class: 'sub', texto: 'Informe o e-mail da conta. Se ela existir, enviaremos um link para criar uma senha nova, que vale por 30 minutos.'}),
+        h('form', {onsubmit: async e => {
+          e.preventDefault(); botao.disabled = true; mensagemConta(msg, 'Enviando…');
+          try {
+            const r = await chamarConta('esqueci', {email: email.value.trim()});
+            if (r.ok) await pulsar(botao);
+            mensagemConta(msg, r.ok ? r.d.mensagem : textoErro(r.d), r.ok ? 'ok' : 'erro');
+          } catch { mensagemConta(msg, 'Sem conexão. Tente de novo.', 'erro'); }
+          botao.disabled = false;
+        }},
+          h('label', {class: 'campo', for: 'contaEmail', texto: 'E-mail'}), email, botao, msg),
+        h('div', {class: 'links'}, h('button', {type: 'button', texto: 'Voltar para entrar', onclick: () => abrirConta('entrar')})));
+    },
+
+    bemvindo(caixa) {
+      caixa.append(h('h2', {id: 'contaTitulo', texto: `Bem-vindo(a), ${primeiroNome()}!`}),
+        h('p', {class: 'sub', texto: 'Seu e-mail foi confirmado e você já entrou na sua conta.'}),
+        h('button', {type: 'button', class: 'principal', texto: 'Continuar', onclick: fecharConta}));
+    },
+
+    segundo_fator(caixa) {
+      const codigo = campoCodigoApp('contaCodigo');
+      const msg = h('p', {class: 'msg-conta', 'aria-live': 'polite'});
+      const botao = h('button', {type: 'submit', class: 'principal', texto: 'Entrar'});
+      caixa.append(h('h2', {id: 'contaTitulo', texto: 'Verificação em duas etapas'}),
+        h('p', {class: 'sub', texto: 'Digite o código de 6 dígitos do seu aplicativo autenticador. Sem o celular, use um dos códigos de recuperação.'}),
+        h('form', {onsubmit: async e => {
+          e.preventDefault(); botao.disabled = true; mensagemConta(msg, 'Conferindo…');
+          try {
+            const r = await chamarConta('entrar/2fa', {token: tokenSegundoFator, codigo: codigo.value});
+            if (r.ok) await pulsar(botao);
+            if (r.ok) { tokenSegundoFator = ''; definirConta(r.d); fecharConta(); atualizarConta(); return; }
+            mensagemConta(msg, textoErro(r.d), 'erro');
+          } catch { mensagemConta(msg, 'Sem conexão. Tente de novo.', 'erro'); }
+          botao.disabled = false;
+        }},
+          h('label', {class: 'campo', for: 'contaCodigo', texto: 'Código'}), codigo, botao, msg),
+        h('div', {class: 'links'}, h('button', {type: 'button', texto: 'Voltar para entrar', onclick: () => abrirConta('entrar')})));
+    },
+
+    logado(caixa) {
+      const msg = h('p', {class: 'msg-conta', 'aria-live': 'polite'});
+      const linhas = [];
+      if (contaAtual.dois_fatores || contaAtual.dois_fatores_disponivel) {
+        linhas.push(h('div', {}, h('span', {}, 'Verificação em duas etapas',
+            h('small', {texto: contaAtual.dois_fatores ? 'Ligada: a entrada pede o código do aplicativo.' : 'Desligada.'})),
+          h('button', {type: 'button', id: 'botao2fa', texto: contaAtual.dois_fatores ? 'Desligar' : 'Ligar',
+                       onclick: () => abrirConta(contaAtual.dois_fatores ? 'desligar2fa' : 'ligar2fa')})));
+      }
+      const n = contaAtual.sessoes || 1;
+      const sair = h('button', {type: 'button', id: 'sairOutros', texto: 'Sair dos outros dispositivos', hidden: n <= 1,
+        onclick: async () => {
+          sair.disabled = true;
+          try {
+            const r = await chamarConta('sessoes/encerrar-outras');
+            if (r.ok) { contaAtual.sessoes = r.d.sessoes; mensagemConta(msg, r.d.mensagem, 'ok'); abrirSessoes.textContent = '1 sessão aberta (esta).'; sair.hidden = true; return; }
+            mensagemConta(msg, textoErro(r.d), 'erro');
+          } catch { mensagemConta(msg, 'Sem conexão. Tente de novo.', 'erro'); }
+          sair.disabled = false;
+        }});
+      const abrirSessoes = h('small', {texto: n > 1 ? `${n} sessões abertas (esta e mais ${n - 1}).` : '1 sessão aberta (esta).'});
+      linhas.push(h('div', {}, h('span', {}, 'Dispositivos conectados', abrirSessoes), sair));
+      const linha = (titulo, detalhe, botao) => h('div', {}, h('span', {}, titulo, h('small', {texto: detalhe})), botao);
+      const ir = (texto, tela, id) => h('button', {type: 'button', id, texto, onclick: () => abrirConta(tela)});
+      const aviso = h('input', {type: 'checkbox', id: 'avisarEntrada', checked: contaAtual.avisar_entrada !== false,
+        onchange: async () => {
+          aviso.disabled = true;
+          try {
+            const r = await chamarConta('preferencias', {avisar_entrada: aviso.checked});
+            if (r.ok) { contaAtual.avisar_entrada = r.d.avisar_entrada; mensagemConta(msg, r.d.mensagem, 'ok'); }
+            else { aviso.checked = !aviso.checked; mensagemConta(msg, textoErro(r.d), 'erro'); }
+          } catch { aviso.checked = !aviso.checked; mensagemConta(msg, 'Sem conexão. Tente de novo.', 'erro'); }
+          aviso.disabled = false;
+        }});
+      const versao = contaAtual.versao_documentos || '';
+      if (avisoConta) { mensagemConta(msg, avisoConta, 'ok'); avisoConta = ''; }
+      caixa.append(h('h2', {id: 'contaTitulo', texto: 'Sua conta'}),
+        h('p', {class: 'sub'}, 'Você entrou como ', h('strong', {texto: contaAtual.nome}), ` (${contaAtual.email}).`),
+        h('h3', {class: 'grupo', texto: 'Dados cadastrais'}),
+        h('div', {class: 'seguranca'},
+          linha('Nome', contaAtual.nome, ir('Editar', 'nome', 'editarNome')),
+          linha('E-mail', contaAtual.email, ir('Trocar', 'email', 'trocarEmail')),
+          linha('Senha', 'Pede a senha atual.', ir('Trocar', 'senha', 'trocarSenha'))),
+        h('h3', {class: 'grupo', texto: 'Segurança'}),
+        h('div', {class: 'seguranca'}, linhas),
+        h('h3', {class: 'grupo', texto: 'Comunicação e consentimento'}),
+        h('div', {class: 'seguranca'},
+          h('div', {}, h('label', {class: 'aceite preferencia', for: 'avisarEntrada'}, aviso,
+            h('span', {}, 'Avisar por e-mail quando houver uma entrada nova na conta',
+              h('small', {texto: 'Os e-mails essenciais (código, redefinição, troca de senha ou de e-mail) sempre são enviados. Não mandamos propaganda.'})))),
+          linha('Termos e Política aceitos', versao ? `Versão ${versao}.` : 'Versão aceita ao criar a conta.',
+            h('a', {href: '/direitos', texto: 'Ver e revogar'}))),
+        h('h3', {class: 'grupo', texto: 'Seus dados'}),
+        h('div', {class: 'seguranca'},
+          linha('Baixar os meus dados', 'Uma cópia em arquivo (JSON) do que a conta guarda.',
+            h('a', {href: '/api/conta/dados', download: 'lexo-ai-meus-dados.json', id: 'baixarDados', texto: 'Baixar'})),
+          linha('Outros pedidos sobre os seus dados', 'Correção, informação, exclusão de outros dados ou revogação.',
+            h('a', {href: '/direitos', texto: 'Seus direitos'}))),
+        h('button', {type: 'button', class: 'principal', texto: 'Sair', onclick: async () => {
+          try { await chamarConta('sair'); } catch {}
+          definirConta(null); fecharConta();
+        }}),
+        h('button', {type: 'button', class: 'perigo', texto: 'Excluir a minha conta', onclick: () => abrirConta('excluir')}), msg);
+    },
+
+    nome(caixa) {
+      const nome = h('input', {type: 'text', id: 'contaNome', autocomplete: 'name', maxlength: 80, required: true, value: contaAtual.nome});
+      const msg = h('p', {class: 'msg-conta', 'aria-live': 'polite'});
+      const botao = h('button', {type: 'submit', class: 'principal', texto: 'Salvar'});
+      caixa.append(h('h2', {id: 'contaTitulo', texto: 'Editar o nome'}),
+        h('form', {onsubmit: async e => {
+          e.preventDefault(); botao.disabled = true; mensagemConta(msg, 'Enviando…');
+          try {
+            const r = await chamarConta('nome', {nome: nome.value});
+            if (r.ok) await pulsar(botao);
+            if (r.ok) { contaAtual.nome = r.d.nome; definirConta(contaAtual); avisoConta = 'Nome atualizado.'; abrirConta('logado'); return; }
+            mensagemConta(msg, textoErro(r.d), 'erro');
+          } catch { mensagemConta(msg, 'Sem conexão. Tente de novo.', 'erro'); }
+          botao.disabled = false;
+        }}, h('label', {class: 'campo', for: 'contaNome', texto: 'Nome'}), nome, botao, msg),
+        h('button', {type: 'button', class: 'secundario', texto: 'Cancelar', onclick: () => abrirConta('logado')}));
+    },
+
+    senha(caixa) {
+      const atual = campoSenha('contaSenhaAtual', 'current-password', false);
+      const nova = campoSenha('contaSenha', 'new-password', true);
+      const msg = h('p', {class: 'msg-conta', 'aria-live': 'polite'});
+      const botao = h('button', {type: 'submit', class: 'principal', texto: 'Trocar a senha'});
+      caixa.append(h('h2', {id: 'contaTitulo', texto: 'Trocar a senha'}),
+        h('p', {class: 'sub', texto: 'Os outros dispositivos serão desconectados, e o seu e-mail recebe um aviso.'}),
+        h('form', {onsubmit: async e => {
+          e.preventDefault(); botao.disabled = true; mensagemConta(msg, 'Enviando…');
+          try {
+            const r = await chamarConta('senha', {atual: atual.input.value, nova: nova.input.value});
+            if (r.ok) await pulsar(botao);
+            if (r.ok) { contaAtual.sessoes = 1; avisoConta = r.d.mensagem; abrirConta('logado'); return; }
+            mensagemConta(msg, textoErro(r.d), 'erro');
+          } catch { mensagemConta(msg, 'Sem conexão. Tente de novo.', 'erro'); }
+          botao.disabled = false;
+        }},
+          h('label', {class: 'campo', for: 'contaSenhaAtual', texto: 'Senha atual'}), atual.partes,
+          h('label', {class: 'campo', for: 'contaSenha', texto: 'Senha nova'}), nova.partes, botao, msg),
+        h('button', {type: 'button', class: 'secundario', texto: 'Cancelar', onclick: () => abrirConta('logado')}));
+    },
+
+    email(caixa) {
+      const msg = h('p', {class: 'msg-conta', 'aria-live': 'polite'});
+      caixa.append(h('h2', {id: 'contaTitulo', texto: 'Trocar o e-mail'}));
+      if (!contaAtual.email_pendente) {
+        const email = h('input', {type: 'email', id: 'contaEmail', autocomplete: 'email', required: true});
+        const senha = campoSenha('contaSenha', 'current-password', false);
+        const botao = h('button', {type: 'submit', class: 'principal', texto: 'Enviar o código'});
+        caixa.append(h('p', {class: 'sub', texto: 'Enviaremos um código para o e-mail novo. A troca só vale depois que você digitar o código, e o e-mail atual recebe um aviso.'}),
+          h('form', {onsubmit: async e => {
+            e.preventDefault(); botao.disabled = true; mensagemConta(msg, 'Enviando…');
+            try {
+              const r = await chamarConta('email', {senha: senha.input.value, email: email.value.trim()});
+              if (r.ok) await pulsar(botao);
+              if (r.ok) { contaAtual.email_pendente = email.value.trim(); abrirConta('email'); return; }
+              mensagemConta(msg, textoErro(r.d), 'erro');
+            } catch { mensagemConta(msg, 'Sem conexão. Tente de novo.', 'erro'); }
+            botao.disabled = false;
+          }},
+            h('label', {class: 'campo', for: 'contaEmail', texto: 'E-mail novo'}), email,
+            h('label', {class: 'campo', for: 'contaSenha', texto: 'Senha'}), senha.partes, botao, msg));
+      } else {
+        const codigo = h('input', {type: 'text', class: 'codigo', id: 'contaCodigo', inputmode: 'numeric',
+                                   autocomplete: 'one-time-code', maxlength: 6, pattern: '[0-9]{6}', required: true});
+        const botao = h('button', {type: 'submit', class: 'principal', texto: 'Confirmar'});
+        caixa.append(h('p', {class: 'sub'}, 'Se o e-mail puder ser usado, enviamos um código de 6 dígitos para ',
+            h('strong', {texto: contaAtual.email_pendente}), '. Ele vale por 15 minutos.'),
+          h('form', {onsubmit: async e => {
+            e.preventDefault(); botao.disabled = true; mensagemConta(msg, 'Enviando…');
+            try {
+              const r = await chamarConta('email/confirmar', {codigo: codigo.value});
+              if (r.ok) await pulsar(botao);
+              if (r.ok) { contaAtual.email = r.d.email; contaAtual.email_pendente = null; avisoConta = `E-mail trocado para ${r.d.email}.`; abrirConta('logado'); return; }
+              mensagemConta(msg, textoErro(r.d), 'erro');
+            } catch { mensagemConta(msg, 'Sem conexão. Tente de novo.', 'erro'); }
+            botao.disabled = false;
+          }}, h('label', {class: 'campo', for: 'contaCodigo', texto: 'Código'}), codigo, botao, msg),
+          h('div', {class: 'links'}, h('button', {type: 'button', texto: 'Usar outro e-mail',
+            onclick: () => { contaAtual.email_pendente = null; abrirConta('email'); }})));
+      }
+      caixa.append(h('button', {type: 'button', class: 'secundario', texto: 'Cancelar', onclick: () => abrirConta('logado')}));
+    },
+
+    ligar2fa(caixa) {
+      const msg = h('p', {class: 'msg-conta', 'aria-live': 'polite'});
+      caixa.append(h('h2', {id: 'contaTitulo', texto: 'Ligar a verificação em duas etapas'}));
+      if (!inicio2fa) {
+        const senha = campoSenha('contaSenha', 'current-password', false);
+        const botao = h('button', {type: 'submit', class: 'principal', texto: 'Continuar'});
+        caixa.append(h('p', {class: 'sub', texto: 'Além da senha, a entrada vai pedir um código do seu celular, num aplicativo autenticador (Google Authenticator, Microsoft Authenticator, Aegis, 2FAS…). Para começar, digite a sua senha.'}),
+          h('form', {onsubmit: async e => {
+            e.preventDefault(); botao.disabled = true; mensagemConta(msg, 'Enviando…');
+            try {
+              const r = await chamarConta('2fa/iniciar', {senha: senha.input.value});
+              if (r.ok) await pulsar(botao);
+              if (r.ok) { inicio2fa = r.d; abrirConta('ligar2fa'); return; }
+              mensagemConta(msg, textoErro(r.d), 'erro');
+            } catch { mensagemConta(msg, 'Sem conexão. Tente de novo.', 'erro'); }
+            botao.disabled = false;
+          }}, h('label', {class: 'campo', for: 'contaSenha', texto: 'Senha'}), senha.partes, botao, msg));
+      } else {
+        const codigo = h('input', {type: 'text', class: 'codigo', id: 'contaCodigo', inputmode: 'numeric',
+                                   autocomplete: 'one-time-code', maxlength: 6, pattern: '[0-9]{6}', required: true});
+        const botao = h('button', {type: 'submit', class: 'principal', texto: 'Ligar'});
+        caixa.append(h('p', {class: 'sub', texto: 'No aplicativo, escaneie o QR code (ou digite a chave abaixo). Depois, digite o código de 6 dígitos que aparecer.'}),
+          h('div', {class: 'qr'}, h('img', {src: 'data:image/svg+xml;base64,' + inicio2fa.qr, alt: 'QR code para o aplicativo autenticador'})),
+          h('p', {class: 'segredo', texto: inicio2fa.segredo}),
+          h('form', {onsubmit: async e => {
+            e.preventDefault(); botao.disabled = true; mensagemConta(msg, 'Enviando…');
+            try {
+              const r = await chamarConta('2fa/ativar', {codigo: codigo.value});
+              if (r.ok) await pulsar(botao);
+              if (r.ok) { inicio2fa = null; codigosRecuperacao = r.d.recuperacao; abrirConta('recuperacao'); atualizarConta(); return; }
+              mensagemConta(msg, textoErro(r.d), 'erro');
+            } catch { mensagemConta(msg, 'Sem conexão. Tente de novo.', 'erro'); }
+            botao.disabled = false;
+          }}, h('label', {class: 'campo', for: 'contaCodigo', texto: 'Código do aplicativo'}), codigo, botao, msg));
+      }
+      caixa.append(h('button', {type: 'button', class: 'secundario', texto: 'Cancelar', onclick: () => { inicio2fa = null; abrirConta('logado'); }}));
+    },
+
+    recuperacao(caixa) {
+      const msg = h('p', {class: 'msg-conta', 'aria-live': 'polite'});
+      caixa.append(h('h2', {id: 'contaTitulo', texto: 'Guarde os códigos de recuperação'}),
+        h('p', {class: 'sub', texto: 'Se perder o celular, entre com um destes códigos no lugar do código do aplicativo. Cada um vale uma vez. Eles não aparecem de novo: guarde num lugar seguro (um gerenciador de senhas, por exemplo). Por segurança, os outros dispositivos foram desconectados.'}),
+        h('ul', {class: 'codigos'}, codigosRecuperacao.map(c => h('li', {texto: c}))),
+        h('button', {type: 'button', class: 'secundario', texto: 'Copiar os códigos', onclick: async () => {
+          try { await navigator.clipboard.writeText(codigosRecuperacao.join('\n')); mensagemConta(msg, 'Copiados.', 'ok'); }
+          catch { mensagemConta(msg, 'Não deu para copiar: selecione e copie os códigos.', 'erro'); }
+        }}),
+        h('button', {type: 'button', class: 'principal', texto: 'Já guardei', onclick: () => { codigosRecuperacao = []; fecharConta(); }}), msg);
+    },
+
+    desligar2fa(caixa) {
+      const senha = campoSenha('contaSenha', 'current-password', false);
+      const codigo = campoCodigoApp('contaCodigo');
+      const msg = h('p', {class: 'msg-conta', 'aria-live': 'polite'});
+      const botao = h('button', {type: 'submit', class: 'perigo', texto: 'Desligar'});
+      caixa.append(h('h2', {id: 'contaTitulo', texto: 'Desligar a verificação em duas etapas'}),
+        h('p', {class: 'sub', texto: 'Sem ela, a conta fica protegida só pela senha. Para confirmar, digite a senha e um código do aplicativo (ou de recuperação).'}),
+        h('form', {onsubmit: async e => {
+          e.preventDefault(); botao.disabled = true; mensagemConta(msg, 'Enviando…');
+          try {
+            const r = await chamarConta('2fa/desativar', {senha: senha.input.value, codigo: codigo.value});
+            if (r.ok) await pulsar(botao);
+            if (r.ok) { await atualizarConta(); avisoConta = 'Verificação em duas etapas desligada.'; abrirConta('logado'); return; }
+            mensagemConta(msg, textoErro(r.d), 'erro');
+          } catch { mensagemConta(msg, 'Sem conexão. Tente de novo.', 'erro'); }
+          botao.disabled = false;
+        }},
+          h('label', {class: 'campo', for: 'contaSenha', texto: 'Senha'}), senha.partes,
+          h('label', {class: 'campo', for: 'contaCodigo', texto: 'Código'}), codigo, botao, msg),
+        h('button', {type: 'button', class: 'secundario', texto: 'Cancelar', onclick: () => abrirConta('logado')}));
+    },
+
+    excluir(caixa) {
+      const senha = campoSenha('contaSenha', 'current-password', false);
+      const codigo = contaAtual && contaAtual.dois_fatores ? campoCodigoApp('contaCodigo') : null;
+      const msg = h('p', {class: 'msg-conta', 'aria-live': 'polite'});
+      const botao = h('button', {type: 'submit', class: 'perigo', texto: 'Excluir definitivamente'});
+      caixa.append(h('h2', {id: 'contaTitulo', texto: 'Excluir a conta'}),
+        h('p', {class: 'sub', texto: 'O seu nome, e-mail e senha saem do banco na hora. Isso não pode ser desfeito. Para confirmar, digite a sua senha' +
+          (codigo ? ' e um código do aplicativo.' : '.')}),
+        h('form', {onsubmit: async e => {
+          e.preventDefault(); botao.disabled = true; mensagemConta(msg, 'Enviando…');
+          try {
+            const r = await chamarConta('excluir', {senha: senha.input.value, codigo: codigo ? codigo.value : ''});
+            if (r.ok) { definirConta(null); abrirConta('excluida'); return; }
+            mensagemConta(msg, textoErro(r.d), 'erro');
+          } catch { mensagemConta(msg, 'Sem conexão. Tente de novo.', 'erro'); }
+          botao.disabled = false;
+        }},
+          h('label', {class: 'campo', for: 'contaSenha', texto: 'Senha'}), senha.partes,
+          codigo ? [h('label', {class: 'campo', for: 'contaCodigo', texto: 'Código'}), codigo] : [], botao, msg),
+        h('button', {type: 'button', class: 'secundario', texto: 'Cancelar', onclick: () => abrirConta('logado')}));
+    },
+
+    excluida(caixa) {
+      caixa.append(h('h2', {id: 'contaTitulo', texto: 'Conta excluída'}),
+        h('p', {class: 'sub', texto: 'Os seus dados de cadastro foram apagados.'}),
+        h('button', {type: 'button', class: 'principal', texto: 'Fechar', onclick: fecharConta}));
+    },
+  };
+
+  function primeiroNome() { return contaAtual ? contaAtual.nome.split(' ')[0] : ''; }
+  function definirConta(conta) {
+    contaAtual = conta;
+    entrarTexto.textContent = conta ? `Olá, ${primeiroNome()}` : 'Entrar';
+  }
+  entrarBtn.addEventListener('click', () => abrirConta(contaAtual ? 'logado' : 'entrar'));
+
+  saudePronta.then(async () => {
+    if (!contasDisponivel) return;
+    entrarBtn.hidden = false;
+    try {
+      const r = await fetch('/api/conta');
+      if (r.ok) definirConta(await r.json());
+    } catch {}
+    if (location.hash === '#entrar') { history.replaceState(null, '', location.pathname); if (!contaAtual) abrirConta('entrar'); }
+  });
 </script>
 </body>
 </html>

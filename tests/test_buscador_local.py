@@ -8,6 +8,7 @@ from hashlib import sha256
 import json
 import math
 from pathlib import Path
+from contextlib import closing
 import sqlite3
 import sys
 import tempfile
@@ -220,7 +221,7 @@ class TestBuscadorLocal(unittest.TestCase):
 
     def test_blob_adulterado_e_detectado_antes_de_usar_vetores(self):
         anterior = self.buscador().preparar_indice()
-        with sqlite3.connect(anterior["cache_arquivo"]) as banco:
+        with closing(sqlite3.connect(anterior["cache_arquivo"])) as banco, banco:
             banco.execute("UPDATE vetores SET vetor = ? WHERE posicao = 0", (b"VETOR_ADULTERADO",))
         busca = self.buscador()
 
@@ -236,7 +237,7 @@ class TestBuscadorLocal(unittest.TestCase):
         ):
             with self.subTest(sql=sql):
                 anterior = self.buscador().preparar_indice()
-                with sqlite3.connect(anterior["cache_arquivo"]) as banco:
+                with closing(sqlite3.connect(anterior["cache_arquivo"])) as banco, banco:
                     banco.execute(sql, parametros)
                 busca = self.buscador()
                 self.assertEqual(busca.buscar(CONSULTA)[0]["conteudo"], TEXTOS[0])

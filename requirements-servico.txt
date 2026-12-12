@@ -15,3 +15,7 @@ rapidocr>=3.4
 onnxruntime>=1.20
 opencv-python-headless>=4.10
 pillow>=10.0
+# Contas da página (src/integracao/contas.py): senha com Argon2id e QR code do segundo fator (2FA).
+argon2-cffi>=25.1
+qrcode>=8.0
+cryptography>=46

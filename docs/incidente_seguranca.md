@@ -57,3 +57,23 @@ Ver [lgpd.md](lgpd.md), "Segurança":
 - cada leitura presa a quem a enviou.
 
 Um vazamento do banco expõe só aprovações: um código sorteado, a versão dos textos e as finalidades.
+
+## Armadilhas (honeytokens): aviso antecipado
+
+O serviço tem duas iscas (`src/integracao/armadilhas.py`). Nenhuma fica nas páginas que as pessoas abrem.
+
+- **Caminhos-isca.** `/.env`, `/.git/config`, `/wp-login.php`, `/admin` e outros que só robôs de invasão pedem.
+  - Quem pede recebe 404.
+  - O pedido vira o evento `armadilha_caminho` em `logs/abuso.jsonl`, sem IP (a origem é o código diário).
+  - É ruído comum na internet, então não gera e-mail: veja no `scripts/resumo_abuso.py`.
+- **Chave-isca** (`LEXIA_ISCA_CHAVE`, só no `.env.servico.local`).
+  - Tem o formato de uma chave de verdade (`lx_...`), mas não abre nada.
+  - Só aparece no `/.env` falso.
+  - Quem a usa recebe o mesmo 401 de uma chave errada, e o contato recebe o e-mail "alerta de segurança: chave-isca usada" (no máximo um a cada 10 minutos).
+  - O evento é `armadilha_chave`.
+
+**Se chegar o alerta da chave-isca:** alguém leu o `/.env` falso e tentou entrar. Sozinho, isso não é vazamento, porque a isca não dá acesso a nada.
+
+1. Veja no `resumo_abuso.py` se a mesma origem tem outros eventos no dia: `chave_invalida`, `conta_senha_errada` ou `armadilha_caminho` em série.
+2. Se houver sinal de acesso real (uma chave verdadeira usada de onde não devia, ou uma conta entrada sem a pessoa saber), siga o passo a passo acima.
+3. Para trocar a isca, gere outra, ponha no `.env.servico.local` e reinicie o serviço.

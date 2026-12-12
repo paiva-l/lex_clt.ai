@@ -25,7 +25,267 @@ describe('aviso fixo (RNF06)', () => {
   });
 });
 
+describe('balão da API para advogados', () => {
+  it('tem as três linhas, leva a /advogados e não mexe no campo de pergunta', () => {
+    const { document } = abrirPagina('index.html');
+    const card = document.querySelector('.help-card[data-api]');
+    expect(card.tagName).toBe('A');
+    expect(card.getAttribute('href')).toBe('/advogados');
+    expect([...card.querySelectorAll('h3, p')].map(e => e.textContent))
+      .toEqual(['API', 'Para advogados e escritórios', 'Integre a Lexo.AI ao seu sistema.']);
+    card.addEventListener('click', ev => ev.preventDefault());   // jsdom não navega
+    card.click();
+    expect(document.querySelector('textarea').value).toBe('');
+  });
+});
+
+describe('microinterações', () => {
+  it('ao escolher um arquivo, o ícone do anexo vira documento (com troca desfocada) e volta na nova conversa', async () => {
+    const { window, document } = abrirPagina('index.html');
+    const anexo = document.getElementById('attachBtn'), arquivo = document.getElementById('fileInput');
+    Object.defineProperty(arquivo, 'files', { value: [new window.File(['%PDF'], 'contrato.pdf')], configurable: true });
+    arquivo.dispatchEvent(new window.Event('change'));
+    expect(anexo.querySelector('.trocando')).not.toBeNull();             // desfoca antes de trocar
+    await esperar(() => anexo.classList.contains('com-arquivo') && !anexo.querySelector('.trocando'));
+    expect(anexo.textContent).toContain('Arquivo anexado');
+    Object.defineProperty(arquivo, 'files', { value: [], configurable: true });
+    document.getElementById('newChat').click();
+    await esperar(() => !anexo.classList.contains('com-arquivo'));
+    expect(anexo.textContent).toContain('Anexar PDF ou foto');
+  });
+
+  it('a folha de compartilhamento sobe ao abrir o site e fecha em "Agora não"', async () => {
+    const { document } = abrirPagina('index.html');
+    const folha = await esperar(() => document.querySelector('.folha'), 4000);
+    expect(folha.getAttribute('role')).toBe('dialog');
+    expect(document.querySelector('.folha-fundo')).not.toBeNull();
+    const zap = document.getElementById('folhaWhatsapp');
+    expect(zap.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/\?text=/);
+    expect(decodeURIComponent(zap.getAttribute('href'))).toContain('http://localhost/');
+    document.getElementById('folhaDepois').click();
+    await esperar(() => !document.querySelector('.folha'), 2000);
+  });
+
+  it('a folha espera o balão de privacidade fechar', async () => {
+    const { document } = abrirPagina('index.html', {
+      '/saude': () => respostaJson({ versao: 'teste', aprovacao: { exigida: true, versao: 'termos-x.politica-y', finalidades: ['responder_perguntas'] } }),
+    });
+    await esperar(() => document.querySelector('.aprovacao'));
+    await new Promise(ok => setTimeout(ok, 1600));
+    expect(document.querySelector('.folha')).toBeNull();
+  });
+
+  it('tem o indicador de puxar para atualizar', () => {
+    const { document } = abrirPagina('index.html');
+    expect(document.getElementById('puxar').textContent).toContain('Puxe para atualizar');
+  });
+
+  it('a lista rola com efeito elástico no fim', () => {
+    const { document } = abrirPagina('index.html');
+    expect(document.getElementById('content').classList.contains('elastico')).toBe(true);
+    expect(document.getElementById('sidebar').classList.contains('elastico')).toBe(true);
+  });
+});
+
+describe('conta: botão Entrar e balão de cadastro', () => {
+  const comContas = rotas => abrirPagina('index.html', {
+    '/saude': () => respostaJson({ versao: 'teste', consulta_processual: true, contas: true }),
+    '/api/conta': () => respostaJson({ detail: 'Você não entrou.' }, 401),
+    ...rotas,
+  });
+
+  it('sem contas no servidor, o botão Entrar fica escondido', async () => {
+    const { document } = abrirPagina('index.html');
+    await new Promise(ok => setTimeout(ok, 30));
+    expect(document.getElementById('entrarBtn').hidden).toBe(true);
+  });
+
+  it('abre o balão de entrada e a senha pode ser mostrada', async () => {
+    const { document } = comContas();
+    const botao = await esperar(() => !document.getElementById('entrarBtn').hidden && document.getElementById('entrarBtn'));
+    botao.click();
+    const senha = await esperar(() => document.getElementById('contaSenha'));
+    expect(senha.type).toBe('password');
+    const mostrar = document.querySelector('.conta .mostrar');
+    mostrar.click();
+    expect(senha.type).toBe('text');
+    expect(mostrar.getAttribute('aria-pressed')).toBe('true');
+    mostrar.click();
+    expect(senha.type).toBe('password');
+  });
+
+  it('o cadastro só libera com nome, e-mail, senha de 12 caracteres e aceite, e leva ao código', async () => {
+    let corpo = null;
+    const { window, document } = comContas({
+      '/api/conta/cadastro': op => { corpo = JSON.parse(op.body); return respostaJson({ mensagem: 'ok' }, 202); },
+    });
+    (await esperar(() => !document.getElementById('entrarBtn').hidden && document.getElementById('entrarBtn'))).click();
+    [...document.querySelectorAll('.conta .links button')].find(b => b.textContent === 'Criar conta').click();
+    const preencher = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new window.Event('input', { bubbles: true })); };
+    preencher('contaNome', 'Maria Souza');
+    preencher('contaEmail', 'maria@exemplo.com');
+    preencher('contaSenha', 'curta');
+    const criar = document.querySelector('.conta .principal');
+    expect(criar.disabled).toBe(true);
+    preencher('contaSenha', 'cavalo bateria grampo');
+    expect(criar.disabled).toBe(true);                       // falta o aceite
+    const aceite = document.getElementById('contaAceite');
+    aceite.checked = true; aceite.dispatchEvent(new window.Event('change', { bubbles: true }));
+    expect(criar.disabled).toBe(false);
+    criar.closest('form').dispatchEvent(new window.Event('submit', { cancelable: true }));
+    await esperar(() => document.getElementById('contaCodigo'));
+    expect(corpo).toEqual({ nome: 'Maria Souza', email: 'maria@exemplo.com', senha: 'cavalo bateria grampo', aceite: true });
+    expect(document.querySelector('.conta').textContent).toContain('maria@exemplo.com');
+  });
+
+  it('com sessão aberta, o botão mostra o primeiro nome', async () => {
+    const { document } = comContas({ '/api/conta': () => respostaJson({ nome: 'Maria Souza', email: 'maria@exemplo.com' }) });
+    await esperar(() => document.getElementById('entrarTexto').textContent === 'Olá, Maria');
+  });
+
+  it('acessibilidade: rótulos, erro anunciado, botão desabilitado durante o envio e Tab preso no balão', async () => {
+    let soltar;
+    const { window, document } = comContas({
+      '/api/conta/entrar': () => new Promise(ok => { soltar = () => ok(respostaJson({ detail: 'E-mail ou senha incorretos.' }, 401)); }),
+    });
+    (await esperar(() => !document.getElementById('entrarBtn').hidden && document.getElementById('entrarBtn'))).click();
+    for (const input of document.querySelectorAll('.conta input:not([type=checkbox])'))
+      expect(document.querySelector(`.conta label[for="${input.id}"]`)).not.toBeNull();
+    expect(document.querySelector('.conta').getAttribute('role')).toBe('dialog');
+    expect(document.getElementById('contaSenha').getAttribute('aria-describedby')).toContain('contaMsg');
+    document.getElementById('contaEmail').value = 'maria@exemplo.com';
+    document.getElementById('contaSenha').value = 'senha errada qualquer';
+    const botao = document.querySelector('.conta .principal');
+    document.querySelector('.conta form').dispatchEvent(new window.Event('submit', { cancelable: true }));
+    await esperar(() => soltar);
+    expect(botao.disabled).toBe(true);                         // sem clique duplo
+    expect(document.getElementById('contaMsg').textContent).toBe('Entrando…');
+    soltar();
+    await esperar(() => document.getElementById('contaMsg').getAttribute('role') === 'alert');
+    expect(document.getElementById('contaMsg').textContent).toBe('E-mail ou senha incorretos.');
+    expect(botao.disabled).toBe(false);
+    const focaveis = [...document.querySelectorAll('.conta-fundo button, .conta-fundo a[href], .conta-fundo input')];
+    focaveis.at(-1).focus();
+    document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    expect(document.activeElement).toBe(focaveis[0]);
+  });
+
+  const entrarCom = async (window, document) => {
+    (await esperar(() => !document.getElementById('entrarBtn').hidden && document.getElementById('entrarBtn'))).click();
+    document.getElementById('contaEmail').value = 'maria@exemplo.com';
+    document.getElementById('contaSenha').value = 'cavalo bateria grampo';
+    document.querySelector('.conta form').dispatchEvent(new window.Event('submit', { cancelable: true }));
+  };
+
+  it('resolve o desafio pedido depois de senhas erradas e reenvia a entrada', async () => {
+    const corpos = [];
+    const { window, document } = comContas({
+      '/api/conta/entrar': op => {
+        const c = JSON.parse(op.body); corpos.push(c);
+        if (!c.desafio) return respostaJson({ detail: { mensagem: 'Confirmando…', desafio: { token: 'abc', bits: 8 } } }, 428);
+        return respostaJson({ nome: 'Maria Souza', email: 'maria@exemplo.com' });
+      },
+    });
+    await entrarCom(window, document);
+    await esperar(() => document.getElementById('entrarTexto').textContent === 'Olá, Maria');
+    const { createHash } = await import('node:crypto');
+    const feito = createHash('sha256').update(`abc:${corpos[1].resposta}`).digest();
+    expect(feito[0]).toBe(0);                                  // 8 bits zerados
+    expect(corpos[1].senha).toBe('cavalo bateria grampo');
+  });
+
+  it('com 2FA ligada, pede o código do aplicativo antes de abrir a sessão', async () => {
+    let corpo2fa = null;
+    const { window, document } = comContas({
+      '/api/conta/entrar': () => respostaJson({ segundo_fator: 'tok123', mensagem: 'Digite o código.' }),
+      '/api/conta/entrar/2fa': op => { corpo2fa = JSON.parse(op.body); return respostaJson({ nome: 'Maria Souza', email: 'maria@exemplo.com' }); },
+    });
+    await entrarCom(window, document);
+    await esperar(() => document.getElementById('contaTitulo')?.textContent === 'Verificação em duas etapas');
+    expect(document.getElementById('entrarTexto').textContent).toBe('Entrar');
+    document.getElementById('contaCodigo').value = '123456';
+    document.querySelector('.conta form').dispatchEvent(new window.Event('submit', { cancelable: true }));
+    await esperar(() => document.getElementById('entrarTexto').textContent === 'Olá, Maria');
+    expect(corpo2fa).toEqual({ token: 'tok123', codigo: '123456' });
+  });
+
+  it('na conta, a pessoa edita o nome, muda a preferência de aviso e baixa os dados', async () => {
+    const corpos = {};
+    const { window, document } = comContas({
+      '/api/conta': () => respostaJson({ nome: 'Maria Souza', email: 'maria@exemplo.com', avisar_entrada: true,
+                                         versao_documentos: 'termos-x.politica-y', sessoes: 1 }),
+      '/api/conta/preferencias': op => { corpos.pref = JSON.parse(op.body); return respostaJson({ avisar_entrada: false, mensagem: 'Preferência salva.' }); },
+      '/api/conta/nome': op => { corpos.nome = JSON.parse(op.body); return respostaJson({ nome: 'Maria Lima', email: 'maria@exemplo.com' }); },
+    });
+    await esperar(() => document.getElementById('entrarTexto').textContent === 'Olá, Maria');
+    document.getElementById('entrarBtn').click();
+    const texto = document.querySelector('.conta').textContent;
+    for (const t of ['Dados cadastrais', 'Comunicação e consentimento', 'Seus dados', 'termos-x.politica-y'])
+      expect(texto).toContain(t);
+    expect(document.getElementById('baixarDados').getAttribute('href')).toBe('/api/conta/dados');
+    const aviso = document.getElementById('avisarEntrada');
+    expect(aviso.checked).toBe(true);
+    aviso.checked = false; aviso.dispatchEvent(new window.Event('change', { bubbles: true }));
+    await esperar(() => document.querySelector('.msg-conta.ok'));
+    expect(corpos.pref).toEqual({ avisar_entrada: false });
+    document.getElementById('editarNome').click();
+    document.getElementById('contaNome').value = 'Maria Lima';
+    document.querySelector('.conta form').dispatchEvent(new window.Event('submit', { cancelable: true }));
+    await esperar(() => document.getElementById('entrarTexto').textContent === 'Olá, Maria' && document.getElementById('contaTitulo')?.textContent === 'Sua conta');
+    expect(corpos.nome).toEqual({ nome: 'Maria Lima' });
+    expect(document.querySelector('.conta').textContent).toContain('Maria Lima');
+  });
+
+  it('na conta, mostra a 2FA e encerra as sessões dos outros dispositivos', async () => {
+    let encerrou = false;
+    const { document } = comContas({
+      '/api/conta': () => respostaJson({ nome: 'Maria Souza', email: 'maria@exemplo.com', dois_fatores: false,
+                                         dois_fatores_disponivel: true, sessoes: 3 }),
+      '/api/conta/sessoes/encerrar-outras': () => { encerrou = true; return respostaJson({ sessoes: 1, mensagem: 'Pronto.' }); },
+    });
+    await esperar(() => document.getElementById('entrarTexto').textContent === 'Olá, Maria');
+    document.getElementById('entrarBtn').click();
+    expect(document.querySelector('.conta').textContent).toContain('3 sessões abertas');
+    expect(document.getElementById('botao2fa').textContent).toBe('Ligar');
+    document.getElementById('sairOutros').click();
+    await esperar(() => document.getElementById('sairOutros').hidden);
+    expect(encerrou).toBe(true);
+    expect(document.querySelector('.conta').textContent).toContain('1 sessão aberta');
+  });
+});
+
 describe('resposta em streaming', () => {
+  it('mostra o esqueleto da resposta até o texto chegar; o botão vira "parar" e interrompe', async () => {
+    let liberar;
+    const primeiro = new Promise(ok => { liberar = ok; });
+    const { window, document } = abrirPagina('index.html', {
+      '/api/perguntar': opcoes => ({ ok: true, status: 200, body: { getReader: () => {
+        let n = 0;
+        return { read: async () => {
+          if (n++ === 0) { await primeiro; return { value: new TextEncoder().encode(sse({ tipo: 'texto', delta: 'Começo' })), done: false }; }
+          return new Promise((_, falhar) => opcoes.signal.addEventListener('abort',
+            () => falhar(new window.DOMException('parou', 'AbortError'))));
+        } };
+      } } }),
+    });
+    enviar(window, PERGUNTA);
+    await esperar(() => bolha(document)?.querySelector('.esqueleto'));
+    const botao = document.getElementById('sendBtn');
+    expect(botao.classList.contains('parar')).toBe(true);           // metamorfose: enviar → parar
+    expect(botao.disabled).toBe(false);
+    expect(botao.getAttribute('aria-label')).toBe('Parar a resposta');
+    liberar();
+    await esperar(() => bolha(document).querySelector('.texto').textContent === 'Começo');
+    expect(bolha(document).querySelector('.esqueleto')).toBeNull();
+    botao.click();
+    await esperar(() => bolha(document).querySelector('.etapa').textContent === 'Resposta interrompida por você.');
+    expect(bolha(document).querySelector('.texto').textContent).toBe('Começo');
+    expect(bolha(document).querySelector('.caixa.erro')).toBeNull();
+    expect(botao.classList.contains('parar')).toBe(false);
+    expect(botao.getAttribute('aria-label')).toBe('Enviar');
+    expect(document.querySelectorAll('.msg.user').length).toBe(1);   // parar não reenvia a pergunta
+  });
+
   it('junta os pedaços de texto e marca as fontes', async () => {
     const { document } = perguntarCom([
       sse({ tipo: 'etapa', mensagem: 'Buscando fontes…' }),
@@ -337,7 +597,9 @@ describe('LGPD: balão de privacidade ao entrar, na consulta processual e no doc
     const b = await esperar(() => balao(document));
     expect(b.dataset.tipo).toBe('entrada');
     expect(b.classList.contains('aprovacao')).toBe(true);
-    expect(document.querySelector('.aprovacao-fundo')).toBeNull();          // não é janela que cobre a página
+    const fundo = document.querySelector('.aprovacao-fundo');               // escurece um pouco o fundo…
+    expect(fundo).not.toBeNull();
+    expect(window.getComputedStyle(fundo).pointerEvents).toBe('none');      // …mas não trava a página
     expect(b.querySelector('a[href="/termos"]')).not.toBeNull();
     expect(b.querySelector('a[href="/privacidade"]')).not.toBeNull();
     const confirmar = b.querySelector('.confirmar');

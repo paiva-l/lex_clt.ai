@@ -83,10 +83,12 @@ describe('página Seus direitos', () => {
     document.getElementById('tipo').value = 'eliminacao';
     document.getElementById('mensagem').value = 'Quero apagar meus dados.';
     document.getElementById('contato').value = 'pessoa@exemplo.com.br';
+    expect(document.getElementById('consentimento').required).toBe(true);
+    document.getElementById('consentimento').checked = true;
     document.getElementById('formPedido').dispatchEvent(new window.Event('submit', { cancelable: true }));
     await esperar(() => document.getElementById('resultadoPedido').textContent.includes('Protocolo'));
     expect(corpo).toEqual({ tipo: 'eliminacao', mensagem: 'Quero apagar meus dados.', contato: 'pessoa@exemplo.com.br',
-                            aprovacao: ID });
+                            aprovacao: ID, consentimento: true });
     const texto = document.getElementById('resultadoPedido').textContent;
     expect(texto).toContain('LGPD-20261212-ABC123');
     expect(texto).toContain('27/12/2026');

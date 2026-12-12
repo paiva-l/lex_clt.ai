@@ -100,3 +100,47 @@ Fontes: [termos](https://ai.google.dev/gemma/terms) (redireciona para gemma.ai/r
 - [ ] ⚠️ Termos de uso e política de privacidade do site: o caráter informativo (não substitui advogado), o aviso de
   que as respostas são geradas por IA e podem errar, "Built with Llama", as atribuições CC BY e o tratamento dos
   dados da Consulta processual.
+
+## 6. Bibliotecas do serviço (imagem Docker)
+
+Conferido em 2026-12-12 com `python scripts/licencas.py`, que lê os metadados de tudo o que
+[requirements-docker.txt](../requirements-docker.txt) instala, dependências incluídas: **90 pacotes (20 diretos)**.
+Rodar de novo a cada mudança de dependência; `--conferir` sai com erro se aparecer GPL/AGPL ou licença não declarada.
+
+- [x] ✅ Nenhum pacote GPL ou AGPL, nenhum com licença não declarada. A grande maioria é MIT, BSD ou Apache 2.0.
+- [x] ✅ Copyleft fraco, sem obrigação no nosso uso (o código deles é usado sem modificação, só importado):
+  `psycopg` (LGPL-3.0), `certifi` e `tqdm` (MPL-2.0). A obrigação só existiria se esses arquivos fossem modificados
+  e redistribuídos: aí o arquivo modificado teria de ficar disponível na mesma licença.
+- [ ] ⚠️ Se a imagem Docker for publicada (GHCR), ela redistribui esses pacotes: manter os arquivos de licença que
+  vêm dentro de cada pacote instalado (o `pip install` já os copia para `site-packages/*.dist-info/`) e não apagá-los
+  ao enxugar a imagem.
+- [x] ✅ Ferramentas de teste da página (`jsdom`, `vitest`, em [package.json](../package.json)): só desenvolvimento,
+  não vão para a imagem nem para o navegador de quem usa.
+
+## 7. Fontes de letra
+
+- [x] ✅ Fraunces e Inter, **SIL Open Font License 1.1**: uso e redistribuição permitidos, inclusive comercial, desde
+  que a licença acompanhe as fontes e elas não sejam vendidas sozinhas. Ficam em
+  [src/integracao/web/fontes/](../src/integracao/web/fontes/), com `OFL-Fraunces.txt` e `OFL-Inter.txt`, e são
+  servidas pelo próprio site (`/fontes/...`). Desde 2026-12-12 a página não chama o Google Fonts.
+
+## 8. Ferramentas e rastreadores de terceiros: revisar na fase de deploy
+
+Hoje a página **não carrega nada de terceiros ao abrir**: sem análise de audiência, publicidade, pixels, redes
+sociais nem fontes externas. O teste `test_nenhuma_pagina_chama_terceiros_ao_abrir_e_todas_tem_contato`
+(tests/test_lgpd.py) falha se alguma página passar a carregar `<script>`, `<link>`, `<img>` ou `<iframe>` de outro
+endereço. Se um dia entrar algum rastreador, ele só pode carregar **depois** da aprovação, com finalidade própria
+no balão de privacidade e nova versão da Política.
+
+Na fase de deploy, conferir os termos e o tratamento de dados de cada terceiro que recebe algo do serviço, e se a
+Política de Privacidade continua descrevendo todos:
+
+- [ ] Groq (modelos de resposta, Estados Unidos): retenção e uso dos dados enviados pela API, e se há opção de não
+  guardar; conferir que não usam os pedidos para treinar modelos.
+- [ ] Gmail (envio dos e-mails de código, redefinição, avisos e avaliações): limite diário e termos de uso de conta
+  pessoal para envio automático.
+- [ ] DataJud (CNJ): termos de uso da API pública.
+- [ ] Hospedagem (Oracle Cloud), proxy/HTTPS (Cloudflare, se usado) e registro de imagens (GHCR): onde ficam os
+  dados, registros de acesso que eles guardam (IP) e se isso precisa entrar na Política.
+- [ ] Conferir que nenhuma ferramenta de monitoramento (Grafana, Prometheus, OpenTelemetry) foi exposta à internet ou
+  ligada a um serviço externo.

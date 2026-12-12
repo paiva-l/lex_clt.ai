@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="referrer" content="no-referrer" />
+<title>Criar uma senha nova · Lexo.AI</title>
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<link rel="icon" href="/marca/icone-192.png" type="image/png" sizes="192x192" />
+<link rel="apple-touch-icon" href="/marca/apple-touch-icon.png" />
+<link rel="manifest" href="/marca/site.webmanifest" />
+<meta name="theme-color" content="#1E1513" />
+<link rel="stylesheet" href="/fontes/fontes.css" />
+<style>
+  /* Mesmo design da página principal: faixa marrom no topo, quadro bege, Fraunces + Inter */
+  :root {
+    --bg: #f9f4eb; --surface: #fffdf9; --border: #e6dccd; --frame: #1E1513; --caramel: #885122;
+    --warm: #683E1C; --deep: #372219; --text: #2A1B14; --muted: #6E5F4D; --on-dark: #F4EADD; --on-dark-muted: #B3A48E;
+    --grad-btn: linear-gradient(135deg, var(--warm) 0%, var(--deep) 100%); --radius-lg: 28px; --radius-md: 16px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Inter", system-ui, sans-serif; background: var(--frame); color: var(--text);
+         -webkit-font-smoothing: antialiased; padding: 16px; }
+  a { color: var(--warm); }
+  .quadro { background: var(--frame); border-radius: var(--radius-lg); min-height: calc(100vh - 32px);
+            display: flex; flex-direction: column; overflow: hidden; }
+  .faixa { color: var(--on-dark); padding-bottom: 40px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; padding: 18px 28px; }
+  .marca { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; text-decoration: none; color: var(--on-dark); }
+  .hero { text-align: center; margin: 2vh auto 0; max-width: 640px; padding: 0 20px; }
+  .hero h1 { font-family: "Fraunces", Georgia, serif; font-weight: 400; font-size: clamp(30px, 4.2vw, 46px);
+             line-height: 1.1; letter-spacing: -0.02em; margin-bottom: 12px; }
+  .hero p { color: var(--on-dark-muted); font-size: 15px; line-height: 1.6; }
+  .conteudo, .footer { background: var(--bg); margin: 0 56px; }
+  .conteudo { flex: 1; border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding: 40px 24px; display: flex; justify-content: center; }
+  .interno { width: 100%; max-width: 460px; }
+  .bloco { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 22px; }
+  label { display: block; font-size: 14px; margin-bottom: 8px; }
+  .campo-senha { display: flex; gap: 8px; }
+  input { font: inherit; width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--border);
+          background: var(--bg); color: inherit; outline: none; border-color: #8E7E67; }
+  input:focus { border-color: var(--caramel); box-shadow: 0 0 0 3px rgba(136, 81, 34, .28); }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--caramel); outline-offset: 2px; }
+  input:focus { border-color: var(--caramel); }
+  .mostrar { flex: none; font: inherit; font-size: 13px; border: 1px solid var(--border); background: var(--surface);
+             border-radius: 12px; padding: 0 14px; cursor: pointer; color: var(--muted); }
+  .dica { font-size: 12.5px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+  .forca { height: 6px; border-radius: 99px; background: var(--border); margin-top: 10px; overflow: hidden; }
+  .forca span { display: block; height: 100%; width: 0; background: var(--caramel); transition: width .2s; }
+  button[type=submit] {
+    margin-top: 20px; width: 100%; padding: 14px 24px; border: 0; border-radius: 14px; background: var(--grad-btn);
+    color: var(--on-dark); font: inherit; font-size: 16px; font-weight: 500; cursor: pointer;
+    transition: filter .2s, transform .2s, box-shadow .2s;
+  }
+  button[type=submit]:not(:disabled):hover { filter: brightness(1.15); transform: translate(4px, -2px);
+                                             box-shadow: 0 16px 32px -10px rgba(30, 21, 19, .7); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  #mensagem { margin-top: 16px; font-size: 14px; line-height: 1.5; }
+  #mensagem.erro { color: #8a2b14; }
+  .footer { display: flex; justify-content: space-between; gap: 6px 18px; flex-wrap: wrap; padding: 14px 28px;
+            font-size: 12px; color: var(--muted); border-top: 1px solid var(--border);
+            border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+  .footer a { color: var(--muted); }
+  @media (max-width: 700px) { body { padding: 0; } .quadro { border-radius: 0; min-height: 100vh; }
+                              .conteudo, .footer { margin: 0; } }
+  @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+
+  /* ---------- Microinterações (mesmas da página principal) ---------- */
+  button:not(:disabled):active, a.botao:active { transform: scale(.97); transition-duration: .06s; }
+  @keyframes pulsar {
+    0%   { transform: scale(1);    box-shadow: 0 0 0 0 rgba(136, 81, 34, .5); }
+    35%  { transform: scale(1.05); }
+    100% { transform: scale(1);    box-shadow: 0 0 0 14px rgba(136, 81, 34, 0); }
+  }
+  .pulsar { animation: pulsar .36s ease-out; }
+  html { overscroll-behavior-y: none; }
+  body.elastico > * { translate: 0 var(--elastico, 0px); }
+  body.elastico.voltando > * { transition: translate .5s cubic-bezier(.34, 1.45, .64, 1); }
+  @media (prefers-reduced-motion: reduce) { .pulsar { animation: none; } body.elastico.voltando > * { transition: none; } }
+</style>
+</head>
+<body>
+<div class="quadro">
+  <section class="faixa">
+    <header class="topbar"><a class="marca" href="/">Lexo.AI</a></header>
+    <div class="hero">
+      <h1>Criar uma senha nova</h1>
+      <p>Escolha uma senha que você não usa em outro site.</p>
+    </div>
+  </section>
+
+  <main class="conteudo">
+    <div class="interno">
+      <form class="bloco" id="redefinir">
+        <label for="senha">Senha nova</label>
+        <div class="campo-senha">
+          <input type="password" id="senha" autocomplete="new-password" minlength="12" maxlength="128" required />
+          <button type="button" class="mostrar" id="mostrar" aria-pressed="false">Mostrar</button>
+        </div>
+        <div class="forca" aria-hidden="true"><span id="forca"></span></div>
+        <p class="dica">Use pelo menos 12 caracteres. Uma frase com palavras que só você associa funciona bem, como
+           "cavalo bateria grampo verde". Não precisa de símbolo nem de número.</p>
+        <button type="submit" id="salvar" disabled>Salvar a senha nova</button>
+        <p id="mensagem" aria-live="polite"></p>
+      </form>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <span>Este link vale por 30 minutos e só pode ser usado uma vez.</span>
+    <span><a href="/">Voltar para a Lexo.AI</a> · <a href="mailto:digital.forensics.tracing@gmail.com?subject=Contato%20Lexo.AI">Contato</a></span>
+  </footer>
+</div>
+<script>
+  // O token vem no fragmento (#t=...): não vai ao servidor no carregamento nem aparece em logs. Sai da barra de endereço.
+  const token = new URLSearchParams(location.hash.slice(1)).get('t') || '';
+  history.replaceState(null, '', location.pathname);
+  const senha = document.getElementById('senha'), salvar = document.getElementById('salvar');
+  const mensagem = document.getElementById('mensagem'), forca = document.getElementById('forca');
+  const mostrar = document.getElementById('mostrar');
+  function avaliar(s) {
+    const variedade = new Set(s.replace(/\s/g, '')).size;
+    return Math.min(100, Math.round(s.length * 4 + variedade * 2));
+  }
+  senha.addEventListener('input', () => {
+    forca.style.width = avaliar(senha.value) + '%';
+    salvar.disabled = !token || senha.value.length < 12;
+  });
+  mostrar.addEventListener('click', () => {
+    const ver = senha.type === 'password';
+    senha.type = ver ? 'text' : 'password';
+    mostrar.textContent = ver ? 'Ocultar' : 'Mostrar';
+    mostrar.setAttribute('aria-pressed', String(ver));
+  });
+  if (!token) { mensagem.className = 'erro'; mensagem.textContent = 'Link incompleto. Abra de novo o link do e-mail.'; }
+  document.getElementById('redefinir').addEventListener('submit', async e => {
+    e.preventDefault();
+    salvar.disabled = true; mensagem.className = ''; mensagem.textContent = 'Salvando…';
+    try {
+      const r = await fetch('/api/conta/redefinir', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                                     body: JSON.stringify({token, senha: senha.value})});
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(typeof d.detail === 'string' ? d.detail : 'Não foi possível salvar agora.');
+      await window.pulsar(salvar);
+      senha.value = ''; senha.disabled = true;
+      mensagem.innerHTML = '';
+      mensagem.append('Senha nova criada. ');
+      const a = document.createElement('a'); a.href = '/#entrar'; a.textContent = 'Entrar com ela';
+      mensagem.append(a);
+    } catch (err) {
+      mensagem.className = 'erro'; mensagem.textContent = err.message; salvar.disabled = false;
+    }
+  });
+</script>
+<script>
+  // Microinterações: pulso de "deu certo" e fim da página elástico (estica um pouco e volta)
+  (() => {
+    const reduzir = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.pulsar = botao => {
+      if (!botao || reduzir) return Promise.resolve();
+      botao.classList.remove('pulsar'); void botao.offsetWidth; botao.classList.add('pulsar');
+      return new Promise(ok => setTimeout(() => { botao.classList.remove('pulsar'); ok(); }, 300));
+    };
+    if (reduzir) return;
+    const raiz = document.scrollingElement || document.documentElement, corpo = document.body, MAX = 46;
+    corpo.classList.add('elastico');
+    let puxado = 0, volta = null, yToque = null;
+    const rola = () => raiz.scrollHeight > window.innerHeight + 1;
+    const noTopo = () => raiz.scrollTop <= 0, noFim = () => raiz.scrollTop + window.innerHeight >= raiz.scrollHeight - 1;
+    const mostrar = () => {
+      const d = Math.sign(puxado) * MAX * (1 - Math.exp(-Math.abs(puxado) / 220));
+      corpo.classList.remove('voltando'); corpo.style.setProperty('--elastico', `${-d}px`);
+    };
+    const soltar = () => { clearTimeout(volta); puxado = 0; corpo.classList.add('voltando'); corpo.style.setProperty('--elastico', '0px'); };
+    window.addEventListener('wheel', e => {
+      if (!rola()) return;
+      if ((e.deltaY < 0 && noTopo()) || (e.deltaY > 0 && noFim())) {
+        puxado += e.deltaY; mostrar(); clearTimeout(volta); volta = setTimeout(soltar, 120);
+      }
+    }, {passive: true});
+    window.addEventListener('touchstart', e => { yToque = e.touches[0].clientY; }, {passive: true});
+    window.addEventListener('touchmove', e => {
+      if (yToque === null || !rola()) return;
+      const dy = yToque - e.touches[0].clientY;
+      if ((dy < 0 && noTopo()) || (dy > 0 && noFim())) { puxado = dy * 2; mostrar(); }
+    }, {passive: true});
+    window.addEventListener('touchend', () => { yToque = null; if (puxado) soltar(); }, {passive: true});
+  })();
+</script>
+</body>
+</html>

@@ -4,6 +4,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Seus direitos · Lexo.AI</title>
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<link rel="icon" href="/marca/icone-192.png" type="image/png" sizes="192x192" />
+<link rel="apple-touch-icon" href="/marca/apple-touch-icon.png" />
+<link rel="manifest" href="/marca/site.webmanifest" />
+<meta name="theme-color" content="#1E1513" />
 <style>
   :root { --fundo: #faf8f4; --tinta: #1f2a24; --suave: #5b665f; --borda: #e4e0d8; --destaque: #2f5d4a; --erro: #b3261e; }
   @media (prefers-color-scheme: dark) {
@@ -45,9 +50,11 @@
      <strong>15 dias</strong> (art. 19, II).</p>
 
   <h2 id="meus-dados">O que a Lexo.AI tem sobre você</h2>
-  <p>Não pedimos cadastro e não guardamos o texto das perguntas, as respostas, os documentos nem o seu IP. O único
-     dado ligado a você é a <strong>aprovação</strong> que você deu no balão de privacidade, encontrada pelo código
-     guardado neste navegador.</p>
+  <p>Não guardamos o texto das perguntas, as respostas, os documentos nem o seu IP. Sem conta, o único dado ligado
+     a você é a <strong>aprovação</strong> que você deu no balão de privacidade, encontrada pelo código guardado neste
+     navegador. A conta é opcional: se você criou uma, ela tem só o seu nome, o seu e-mail e a senha em forma de código
+     (hash). Você pode excluí-la pelo botão com o seu nome, na página principal, e pedir a correção do nome ou do
+     e-mail no formulário abaixo.</p>
   <div class="cartao" id="aprovacao" aria-live="polite"><p class="nota">Procurando a aprovação deste navegador…</p></div>
 
   <h2 id="textos">Os textos que você aceitou</h2>
@@ -87,6 +94,9 @@
     <input type="email" id="contato" maxlength="254" autocomplete="email" />
     <label class="linha" id="rotuloIncluir" hidden><input type="checkbox" id="incluirAprovacao" checked />
       <span>Incluir o código da minha aprovação, para acharmos os dados ligados a ela.</span></label>
+    <label class="linha"><input type="checkbox" id="consentimento" required />
+      <span>Autorizo o uso da mensagem e do e-mail que informei só para responder a este pedido e comprovar o
+        atendimento, como explicado abaixo.</span></label>
     <p class="nota">O pedido, a mensagem e o e-mail que você informar vão por e-mail para quem mantém a Lexo.AI e são
        guardados por 5 anos, para comprovar que o pedido foi atendido. Sem e-mail, guarde o protocolo: responderemos
        por ele se você escrever para o contato.</p>
@@ -101,6 +111,7 @@
   <p><a href="/privacidade">Política de Privacidade</a> · <a href="/termos">Termos de Uso</a> ·
      <a href="/">Voltar para a Lexo.AI</a></p>
 </main>
+<footer class="rodape-contato"><a href="/">Voltar para a Lexo.AI</a> · <a href="mailto:digital.forensics.tracing@gmail.com?subject=Contato%20Lexo.AI">Contato</a></footer>
 <script>
   const CHAVE = 'lexo_aprovacao';
   const caixa = document.getElementById('aprovacao');
@@ -178,7 +189,8 @@
     const ap = guardada();
     const campo = id => document.getElementById(id).value.trim();
     const corpo = {tipo: campo('tipo'), mensagem: campo('mensagem'), contato: campo('contato') || null,
-                   aprovacao: ap && ap.id && document.getElementById('incluirAprovacao').checked ? ap.id : null};
+                   aprovacao: ap && ap.id && document.getElementById('incluirAprovacao').checked ? ap.id : null,
+                   consentimento: document.getElementById('consentimento').checked};
     try {
       const r = await fetch('/api/direitos', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(corpo)});
       const d = await r.json().catch(() => ({}));
