@@ -148,6 +148,7 @@ O texto da pergunta e o da resposta são dados pessoais quando identificam algu�
 | Log dos contêineres (erros) | Docker | até 30 MB por contêiner (3 arquivos de 10 MB) | rotação do `json-file` |
 | E-mails de avaliação e de alerta | Gmail | 90 dias | `scripts/podar_emails.py --apagar`, ou todo dia com `LEXIA_PODAR_EMAILS=1` (vão para a lixeira, que o Gmail esvazia em 30 dias) |
 | Aprovações | Postgres | enquanto valer, mais 5 anos depois de revogada ou substituída | poda na partida do serviço (`LEXIA_GUARDA_APROVACOES_ANOS`) |
+| Pedidos do titular (`/direitos`) | Gmail, assunto `[Lexo.AI titular]` | 5 anos depois do pedido | à mão. A poda de 90 dias procura `[Lexo.AI]` com o colchete logo depois e **não** pega esses e-mails |
 | Chaves revogadas e convites usados | `.env.chaves_api.json`, `.env.convites_api.json` | 5 anos depois do cancelamento ou do uso; convite vencido sem uso sai na hora | poda na partida do serviço |
 
 Os e-mails não têm dado pessoal: só o voto, o motivo, as fontes e o hash da pergunta, ou os números do alerta. Mesmo assim, têm prazo.
@@ -168,6 +169,53 @@ Os 5 anos vêm de dois pontos: comprovar o consentimento (art. 8º, § 2º) e o 
 - **Na API:** o campo `modelo` vem em toda resposta.
 
 **Ao trocar de modelo:** atualizar a tabela da Política e mudar a versão dela, porque o destino dos dados mudou.
+
+## Direitos do titular
+
+O rodapé da página principal tem um espaço próprio (`nav.rodape-lgpd`) com três links: Termos de Uso, Política de Privacidade e **Seus direitos (LGPD): acesso, correção, eliminação, portabilidade e revogação**. A Política (seção "Seus direitos") e os Termos (cláusulas 11 e 13) também levam a `/direitos`.
+
+A página [direitos.html](../src/integracao/web/direitos.html) (`GET /direitos`) faz quatro coisas:
+
+| Direito (art. 18) | Como |
+|---|---|
+| Acesso (I e II) | lê o código da aprovação guardado no navegador e mostra o que o banco tem: `GET /api/aprovacao/{id}` devolve código, tipo, versão, finalidades, hashes dos textos, datas e se ainda vale. Não há outro dado ligado à pessoa |
+| Portabilidade (V) | botão "Baixar os meus dados", que gera um JSON com esse mesmo conteúdo |
+| Revogação do consentimento (IX) | botão "Revogar", o mesmo `DELETE /api/aprovacao/{id}` da Política. Vale na hora |
+| Correção, eliminação, informação, oposição e outros | formulário: `POST /api/direitos` com tipo, mensagem (até 2000 caracteres), e-mail para resposta (opcional) e o código da aprovação (opcional, marcado por padrão) |
+
+**O pedido:**
+- vai por e-mail ao contato de privacidade, pelo mesmo `EnviadorEmail` das avaliações (`enviar_mensagem`), com assunto `[Lexo.AI titular] <tipo> · <protocolo>` e `Reply-To` no e-mail da pessoa;
+- não fica em nenhum arquivo nem banco do servidor; o e-mail é a prova, guardada por 5 anos;
+- recebe protocolo `LGPD-AAAAMMDD-XXXXXX` e prazo de resposta de 15 dias (art. 19, II), que a página mostra;
+- limite de 5 pedidos por hora por origem (429). Sem `LEXIA_GMAIL_*` configurado, ou se o envio falhar, responde 503 e a página manda escrever para o e-mail de contato;
+- a métrica `lexia_aprovacoes_total{tipo="titular",acao=<tipo>}` conta os pedidos, sem conteúdo.
+
+**Atender:** acesso e portabilidade de quem não tem o código no navegador não têm como ser atendidos, porque não há cadastro nem IP gravado. A resposta diz isso. Eliminação de uma aprovação: `revogar` e, se a pessoa pedir, apagar a linha (`DELETE FROM lexia_aprovacoes WHERE id = …`), avaliando antes se a prova do consentimento precisa ficar (art. 16).
+
+### Versões anteriores dos textos
+
+Cada versão dos Termos e da Política fica em `src/integracao/web/versoes/<nome>-<AAAA-MM-DD>.html` e é servida em `/termos/AAAA-MM-DD` e `/privacidade/AAAA-MM-DD`. A data vem da `<meta name="versao">`. A página `/direitos` mostra o link exato da versão que a pessoa aceitou.
+
+**Ao mudar um texto:** mudar a data da `meta`, editar e copiar o arquivo final para `versoes/`. O teste `test_toda_versao_vigente_tem_copia_guardada` falha se a cópia da versão vigente faltar ou for diferente. As cópias antigas nunca são editadas.
+
+## Segurança
+
+Medidas do art. 46, descritas para o público na Política (seção "Segurança"):
+
+| Controle | Como |
+|---|---|
+| **Criptografia em trânsito** | HTTPS no Caddy, com HSTS ([servico_producao.md](servico_producao.md)). Painel técnico só por túnel SSH |
+| **Criptografia do documento** | o arquivo enviado e o resultado da leitura ficam no Redis só cifrados com AES-256-GCM ([cifra.py](../src/documentos/cifra.py)). A chave `LEXIA_CHAVE_FILA` fica no ambiente do serviço e do worker, nunca no Redis. O id da tarefa é o dado associado, então um texto cifrado copiado para outra tarefa não abre. O Redis não grava em disco. Sem a chave, o serviço avisa na partida; worker sem a chave não lê o arquivo cifrado (`erro_cifra`) |
+| **Segredos guardados só como hash** | chaves da API e convites (SHA-256). Senhas e chaves dos provedores só em arquivos fora do Git |
+| **Controle de acesso** | Redis com senha (`LEXIA_REDIS_SENHA`, obrigatória no compose) e porta só em 127.0.0.1. Postgres com senha e porta só em 127.0.0.1. Grafana, Prometheus, Loki e Jaeger sem porta pública. API dos escritórios com chave Bearer, cotas e revogação |
+| **Isolamento por pessoa** | não há conta, conversa nem histórico no servidor: cada pergunta vai sozinha ao motor (`TestIsolamentoEntrePessoas`). O resultado de um documento só volta com a mesma aprovação (`X-Aprovacao`) que o enviou (`DonosDasLeituras` em api.py); para qualquer outra pessoa, 404. O cache semântico, quando ligado, guarda só fontes públicas, nunca resposta nem texto de pergunta |
+| **Prompt injection** | (1) não há dado de outra pessoa no contexto do modelo, então não há o que vazar; (2) o prompt de análise trata as evidências como dado, não como instrução; (3) os documentos não passam por modelo de linguagem; (4) a página escapa o HTML da resposta e não monta imagem nem link, o que fecha o vazamento por URL (`![](https://…?dados)`); (5) os dados sensíveis saem da pergunta antes do modelo |
+
+**Trocar a chave ou a senha:** gerar valores novos (comandos no `.env.servico.example`), pôr no `--env-file` e recriar Redis, worker e serviço. As leituras em andamento se perdem.
+
+## Incidentes
+
+Roteiro completo em [incidente_seguranca.md](incidente_seguranca.md). Incidente com risco ou dano relevante é comunicado à ANPD e às pessoas afetadas em até **3 dias úteis** depois de se saber que afetou dados pessoais (Resolução CD/ANPD nº 15/2024, art. 6º). `python scripts/prazo_incidente.py <data e hora>` calcula o prazo. Todo incidente é registrado por pelo menos 5 anos, fora do Git.
 
 ## Termos de Uso
 
@@ -229,7 +277,7 @@ Para o advogado revisor:
 2. **Bases legais:** conferir a escolha do consentimento (art. 7º, I) para responder, em vez de execução de contrato ou procedimentos preliminares (art. 7º, V), e do consentimento específico (art. 11, I) para as informações de saúde que ficam.
 3. **Transferência internacional:** o consentimento específico (art. 33, VIII) foi a base usada. Conferir também as cláusulas-padrão da Resolução CD/ANPD 19/2024 e os termos do Groq.
 4. **Prazos:**
-   - incidente: hoje "no prazo da regulamentação da ANPD". Conferir se cabe citar os 3 dias úteis da Resolução CD/ANPD 15/2024;
+   - incidente: a Política diz 3 dias úteis (Resolução CD/ANPD 15/2024). Conferir o roteiro de [incidente_seguranca.md](incidente_seguranca.md), o critério de relevância e o aviso aos titulares sem cadastro (e-mail a quem deixou contato e aviso na página);
    - resposta ao titular: 15 dias (art. 19, II).
 5. **Adolescentes** (art. 14): a regra "a partir de 14 anos, com conhecimento do responsável".
 6. **Lista de dados sensíveis:** o que sai e o que fica. Em especial, deficiência e sindicato, que ficam.
@@ -237,7 +285,7 @@ Para o advogado revisor:
 8. **Planos:** o texto de arrependimento e de cancelamento antes de um plano pago. No pago, faltam o meio de pagamento, a nota fiscal e o reembolso proporcional.
 9. **Treino pelo provedor de IA:** conferir nos termos da API do Groq se ele usa os dados enviados para treinar os modelos dele. A Política só afirma o que a Lexo.AI faz.
 10. **Google Fonts:** a página carrega as fontes do Google antes do aceite, o que leva o IP ao Google. A Política diz isso. A alternativa é servir as fontes do próprio servidor.
+11. **Pedidos do titular:** conferir se o formulário sem identificação basta, como confirmar a identidade de quem pede antes de entregar ou apagar dados, e se 5 anos de guarda do pedido é o prazo certo.
 
 Técnicas:
 - **Docker e Oracle:** montar `.env.convites_api.json` e o arquivo de chaves no contêiner. A tabela de aprovações usa o mesmo `LEXIA_DATABASE_URL`.
-- **Versões anteriores dos textos:** a Política promete que a versão anterior fica para consulta. Hoje ela fica no histórico do Git. Falta uma página `/privacidade/AAAA-MM-DD` quando a primeira mudança acontecer.

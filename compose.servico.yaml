@@ -26,7 +26,8 @@ services:
         required: false
     environment:
       LEXIA_DATABASE_URL: postgresql://${POSTGRES_USER:-lex_clt}:${POSTGRES_PASSWORD:?Configure a senha em .env.pgvector.local}@postgres:5432/${POSTGRES_DB:-lex_clt}
-      LEXIA_REDIS_URL: redis://redis:6379/0
+      LEXIA_REDIS_URL: redis://:${LEXIA_REDIS_SENHA:?defina LEXIA_REDIS_SENHA (compose.worker.yaml)}@redis:6379/0
+      LEXIA_CHAVE_FILA: ${LEXIA_CHAVE_FILA:?defina LEXIA_CHAVE_FILA (compose.worker.yaml)}
     # O LLM padrão é o Ollama do próprio computador (LEXIA_LLM_URL no Dockerfile); o .env.servico.local pode trocar.
     extra_hosts:
       - "host.docker.internal:host-gateway"

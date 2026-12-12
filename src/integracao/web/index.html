@@ -296,7 +296,7 @@
   .content.chatting .privacy { display: none; }
 
   .footer {
-    display: flex; justify-content: space-between;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 18px;
     padding: 14px 28px; font-size: 12px; color: var(--muted);
     border-top: 1px solid var(--border);
   }
@@ -368,6 +368,10 @@
   .aprovacao .erro { color: #6b2a14; }
   @media (prefers-reduced-motion: reduce) { .aprovacao { transition: none; } }
   .footer a { color: inherit; }
+  /* Espaço próprio no rodapé para os textos e os direitos do titular (LGPD, art. 18) */
+  .rodape-lgpd { flex: 1 1 auto; display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; }
+  .rodape-lgpd a { text-decoration: underline; text-underline-offset: 2px; }
+  .rodape-lgpd a.direitos { font-weight: 600; }
 </style>
 </head>
 <body>
@@ -488,9 +492,13 @@
     </section>
 
     <footer class="footer">
-      <span>A Lexo.AI informa e orienta, mas não substitui a análise de um advogado.
-        <a href="/termos" target="_blank" rel="noopener">Termos de Uso</a> ·
-        <a href="/privacidade" target="_blank" rel="noopener">Privacidade</a></span>
+      <span>A Lexo.AI informa e orienta, mas não substitui a análise de um advogado.</span>
+      <nav class="rodape-lgpd" aria-label="Privacidade e seus direitos">
+        <a href="/termos" target="_blank" rel="noopener">Termos de Uso</a>
+        <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>
+        <a href="/direitos" target="_blank" rel="noopener" class="direitos">Seus direitos (LGPD): acesso, correção,
+          eliminação, portabilidade e revogação</a>
+      </nav>
       <span>Clareza é o primeiro passo. <span class="versao" id="versao"></span></span>
     </footer>
   </main>
@@ -989,9 +997,12 @@
                                                headers: {'Content-Type': file.type || 'application/octet-stream'}},
                                      'ler_documentos');
       const {tarefa} = await lerJson(r, 'Não foi possível enviar o documento.');
+      // A leitura só é entregue à mesma aprovação que a enviou (isolamento por pessoa).
+      const dono = aprovacaoGuardada();
+      const cabDono = dono ? {'X-Aprovacao': dono.id} : {};
       let d, inicio = Date.now();
       for (;;) {
-        d = await lerJson(await fetch(`/api/documento/${tarefa}`), 'Não foi possível acompanhar a leitura.');
+        d = await lerJson(await fetch(`/api/documento/${tarefa}`, {headers: cabDono}), 'Não foi possível acompanhar a leitura.');
         if (d.status === 'na_fila') etapa(b, d.posicao > 1 ? `Na fila (${d.posicao}º)…` : 'Na fila…', true);
         else if (d.status === 'lendo') etapa(b, 'Lendo o documento… (foto ou PDF escaneado pode levar alguns segundos)', true);
         else break;

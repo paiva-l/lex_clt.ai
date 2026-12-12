@@ -9,6 +9,11 @@
 #
 # O Redis não grava em disco (--save "" --appendonly no): o arquivo enviado só existe na memória dele, por no máximo
 # 10 minutos (fila.TTL_ARQUIVO), e sai de lá quando a leitura começa. A porta só abre no próprio computador.
+#
+# Segurança (docs/lgpd.md, "Segurança"): o Redis exige senha (LEXIA_REDIS_SENHA) e o arquivo e o resultado ficam nele
+# só cifrados (LEXIA_CHAVE_FILA, AES-256-GCM). As duas vêm do --env-file e são obrigatórias:
+#   docker compose --env-file .env.servico.local -f compose.worker.yaml up -d --build
+# No serviço: LEXIA_REDIS_URL=redis://:SENHA@127.0.0.1:16379/0 e a mesma LEXIA_CHAVE_FILA.
 
 services:
   redis:
@@ -17,12 +22,14 @@ services:
     logging:                     # log do contêiner com teto (LGPD: prazo de guarda; docs/lgpd.md)
       driver: json-file
       options: {max-size: 10m, max-file: "3"}
-    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "512mb",
-              "--maxmemory-policy", "noeviction"]
+    environment:
+      LEXIA_REDIS_SENHA: ${LEXIA_REDIS_SENHA:?defina LEXIA_REDIS_SENHA no --env-file}
+    # A senha vai pelo ambiente e não fica na linha de comando do processo.
+    command: ["sh", "-c", "exec redis-server --save '' --appendonly no --maxmemory 512mb --maxmemory-policy noeviction --requirepass \"$$LEXIA_REDIS_SENHA\""]
     ports:
       - "127.0.0.1:${LEXIA_REDIS_PORTA:-16379}:6379"
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$LEXIA_REDIS_SENHA\" redis-cli ping | grep -q PONG"]
       interval: 10s
       timeout: 3s
       retries: 5
@@ -40,7 +47,8 @@ services:
       redis:
         condition: service_healthy
     environment:
-      LEXIA_REDIS_URL: redis://redis:6379/0
+      LEXIA_REDIS_URL: redis://:${LEXIA_REDIS_SENHA:?defina LEXIA_REDIS_SENHA}@redis:6379/0
+      LEXIA_CHAVE_FILA: ${LEXIA_CHAVE_FILA:?defina LEXIA_CHAVE_FILA no --env-file}
       LEXIA_OCR_THREADS: ${LEXIA_OCR_THREADS:-2}   # perto da cota de CPU abaixo (ver src/documentos/ocr.py)
       LEXIA_RETENCAO_DIAS: ${LEXIA_RETENCAO_DIAS:-90}
     # Teto do contêiner: o processo filho que estourar a memória é morto e o worker segue. A CPU fica limitada para a

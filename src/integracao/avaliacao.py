@@ -94,19 +94,34 @@ class EnviadorEmail:
             self.enviados += 1
             return True
 
-    def enviar(self, reg: dict) -> bool:
-        if not self._vaga():
-            self.aviso(f'[avaliacao] limite de {self.max_por_dia} e-mails no dia: a avaliação ficou só no registro')
-            return False
+    def _mandar(self, msg: EmailMessage, origem: str) -> bool:
         try:
             with self.smtp(self.host, self.porta, timeout=20) as s:
                 s.starttls()
                 s.login(self.usuario, self.senha)
-                s.send_message(montar_email(reg, self.remetente, self.destino))
+                s.send_message(msg)
             return True
         except Exception as ex:   # rede, senha, limite do provedor
-            self.aviso(f'[avaliacao] e-mail não enviado: {type(ex).__name__}')
+            self.aviso(f'[{origem}] e-mail não enviado: {type(ex).__name__}')
             return False
+
+    def enviar(self, reg: dict) -> bool:
+        if not self._vaga():
+            self.aviso(f'[avaliacao] limite de {self.max_por_dia} e-mails no dia: a avaliação ficou só no registro')
+            return False
+        return self._mandar(montar_email(reg, self.remetente, self.destino), 'avaliacao')
+
+    def enviar_mensagem(self, assunto: str, corpo: str, responder_para: str | None = None) -> bool:
+        """E-mail avulso para o contato (pedido do titular, por exemplo). Na hora, para quem chama saber se foi."""
+        if not self._vaga():
+            self.aviso(f'[mensagem] limite de {self.max_por_dia} e-mails no dia')
+            return False
+        msg = EmailMessage()
+        msg['Subject'], msg['From'], msg['To'] = assunto, self.remetente, self.destino
+        if responder_para:
+            msg['Reply-To'] = responder_para
+        msg.set_content(corpo)
+        return self._mandar(msg, 'mensagem')
 
     def enviar_depois(self, reg: dict) -> None:
         threading.Thread(target=self.enviar, args=(dict(reg),), daemon=True).start()

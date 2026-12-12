@@ -80,6 +80,14 @@ EOF
 else
   ok ".env.pgvector.local já existe"
 fi
+# Senha do Redis e chave que cifra os documentos na fila (docs/lgpd.md, "Segurança"); exigidas pelo compose.
+if ! grep -q '^LEXIA_REDIS_SENHA=' .env.pgvector.local; then
+  {
+    echo "LEXIA_REDIS_SENHA=$(openssl rand -hex 24)"
+    echo "LEXIA_CHAVE_FILA=$(openssl rand 32 | base64 | tr '+/' '-_')"
+  } >> .env.pgvector.local
+  ok "senha do Redis e chave da fila criadas"
+fi
 if [ ! -f .env.servico.local ] && [ -f "$CASA/.env.servico.local" ]; then
   cp "$CASA/.env.servico.local" .env.servico.local
 fi

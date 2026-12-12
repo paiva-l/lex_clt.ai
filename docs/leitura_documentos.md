@@ -91,12 +91,13 @@ O `Worker` do RQ precisa de `fork`, que o Windows não tem. No Windows, sem `LEX
 
 ```bash
 pip install -r requirements-servico.txt     # redis, rq e, para a leitura local, pymupdf, rapidocr, onnxruntime, opencv, pillow
-python -m unittest tests.test_documentos     # 37 testes; fila com fakeredis + SimpleWorker; OCR pula sem rapidocr/opencv
+python -m unittest tests.test_documentos     # 40 testes; fila com fakeredis + SimpleWorker; OCR pula sem rapidocr/opencv
 npx vitest run                               # página: envio, fila, frases, botões por pedido, foto ruim, limites
 
-# Com o worker (Redis em 127.0.0.1:16379):
-docker compose -f compose.worker.yaml up -d --build
-LEXIA_REDIS_URL=redis://127.0.0.1:16379/0 python scripts/servir_lexia.py   # "documentos pela fila (worker ligado)"
+# Com o worker (Redis em 127.0.0.1:16379, com senha). O .env.servico.local precisa de LEXIA_REDIS_SENHA,
+# LEXIA_REDIS_URL=redis://:SENHA@127.0.0.1:16379/0 e LEXIA_CHAVE_FILA (ver .env.servico.example):
+docker compose --env-file .env.servico.local -f compose.worker.yaml up -d --build
+python scripts/servir_lexia.py   # "worker conectado; arquivo e resultado cifrados no Redis (AES-256-GCM)"
 
 # Sem worker: python scripts/servir_lexia.py lê no próprio processo; LEXIA_DOCUMENTOS=0 desliga.
 ```

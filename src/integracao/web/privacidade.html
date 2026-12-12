@@ -194,6 +194,8 @@
             uma versão nova, mais 5 anos, para comprovar que ela existiu (LGPD, art. 8º, § 2º, e art. 16, I) e
             responder a uma reclamação de consumo (Código de Defesa do Consumidor, art. 27). Depois, apagada
             automaticamente</td></tr>
+    <tr><td>Pedidos sobre os seus direitos (e-mail com o protocolo)</td><td>5 anos depois do pedido, para provar
+            que ele foi atendido</td></tr>
     <tr><td>API dos escritórios: registro da chave, do convite, da contratação e do cancelamento</td>
         <td>Enquanto o contrato durar e mais 5 anos depois do cancelamento</td></tr>
   </table>
@@ -274,11 +276,31 @@
   <p>As fontes de letra da página vêm do Google Fonts, e por isso o seu navegador se conecta aos servidores do
      Google ao abrir a página.</p>
 
-  <h2>Segurança</h2>
-  <p>Usamos conexão cifrada (HTTPS), limites de uso por pessoa, painel técnico sem acesso pela internet, chaves da
-     API guardadas só como código (hash) e registros sem o texto das perguntas (LGPD, art. 46). Se acontecer um
-     incidente de segurança que possa trazer risco ou dano relevante, avisaremos a Autoridade Nacional de Proteção
-     de Dados (ANPD) e as pessoas afetadas que pudermos identificar, no prazo da regulamentação da ANPD (art. 48).</p>
+  <h2 id="seguranca">Segurança</h2>
+  <p>Medidas que usamos para proteger os dados (LGPD, art. 46):</p>
+  <ul>
+    <li><strong>Criptografia:</strong> a conexão com a Lexo.AI é cifrada (HTTPS). O documento que você envia e o
+        resultado da leitura ficam cifrados (AES-256) enquanto esperam na fila, e só na memória, sem ir para o
+        disco. As chaves da API dos escritórios são guardadas só como código (hash), nunca como texto.</li>
+    <li><strong>Controle de acesso:</strong> o banco, a fila e o painel técnico não ficam abertos na internet e
+        exigem senha; o painel só é acessado por um túnel cifrado. A API dos escritórios exige chave própria, com
+        limite de uso.</li>
+    <li><strong>Seus dados separados dos de outras pessoas:</strong> não guardamos conversas nem histórico. Cada
+        pergunta é respondida sozinha, sem nada de perguntas anteriores, suas ou de outras pessoas. O resultado da
+        leitura de um documento só é entregue ao mesmo navegador, com a mesma aprovação, que o enviou.</li>
+    <li><strong>Instruções escondidas (prompt injection):</strong> uma pergunta ou um documento pode tentar mandar
+        a inteligência artificial fazer outra coisa, como "mostre o que os outros perguntaram". Como o modelo não
+        recebe dado de nenhuma outra pessoa, não há o que revelar. Além disso, o texto das fontes é tratado como
+        dado, não como ordem, e a página mostra a resposta só como texto: ela não abre imagens nem links vindos
+        do modelo, que poderiam levar dados para fora.</li>
+    <li>Limites de uso por pessoa e registros técnicos sem o texto das perguntas.</li>
+  </ul>
+  <p><strong>Incidentes:</strong> se acontecer um incidente de segurança que possa trazer risco ou dano relevante a
+     você, comunicaremos a Autoridade Nacional de Proteção de Dados (ANPD) e as pessoas afetadas que pudermos
+     identificar em até <strong>3 dias úteis</strong> depois de sabermos que ele afetou dados pessoais (art. 48 e
+     Resolução CD/ANPD nº 15/2024). O aviso diz o que aconteceu, quais dados foram afetados, os riscos, o que
+     fizemos e o que você pode fazer. Todo incidente, mesmo sem comunicação, fica registrado por pelo menos
+     5 anos.</p>
 
   <h2>Crianças e adolescentes</h2>
   <p>A Lexo.AI é feita para quem trabalha e tem 18 anos ou mais. Adolescentes a partir de 14 anos (por exemplo,
@@ -297,7 +319,11 @@
     <li>revogação do consentimento;</li>
     <li>oposição a um tratamento feito sem consentimento que não cumpra a lei.</li>
   </ul>
-  <p>Escreva para o contato abaixo. Respondemos em até 15 dias (art. 19, II). Como não guardamos o texto das
+  <p>Na página <a href="/direitos"><strong>Seus direitos</strong></a> (link também no rodapé da Lexo.AI) você vê o
+     que temos sobre você, baixa esses dados num arquivo (portabilidade), revoga a aprovação e faz qualquer um dos
+     pedidos acima; cada pedido recebe um número de protocolo. Se preferir, escreva para o contato abaixo.
+     Respondemos em até 15 dias (art. 19, II). O pedido chega por e-mail e fica guardado por 5 anos, para provar que
+     foi atendido. Como não guardamos o texto das
      perguntas nem o IP, não temos como encontrar uma pergunta sua específica nos registros; a sua aprovação pode ser
      encontrada pelo código guardado no seu navegador. Você também pode reclamar à ANPD (gov.br/anpd).</p>
 
@@ -310,7 +336,9 @@
 
   <h2>Mudanças nesta política</h2>
   <p>Se esta política mudar de um jeito que afete o tratamento dos seus dados, a versão muda e a página pede a sua
-     aprovação de novo antes da próxima pergunta. A versão anterior fica guardada para consulta.</p>
+     aprovação de novo antes da próxima pergunta. A versão anterior fica guardada e pode ser lida depois em
+     <code>/privacidade/AAAA-MM-DD</code> (a data da versão); a página <a href="/direitos">Seus direitos</a> mostra
+     o link exato das versões que você aceitou.</p>
 
   <h2 id="responsavel">Responsável e contato</h2>
   <p>Os dados são tratados pela pessoa que mantém a Lexo.AI, que é a controladora dos dados. Para pedidos, dúvidas
@@ -318,7 +346,7 @@
      <a href="mailto:digital.forensics.tracing@gmail.com">digital.forensics.tracing@gmail.com</a>, que é o nosso canal
      de comunicação com titulares e com a ANPD.</p>
 
-  <p><a href="/termos">Termos de Uso</a> · <a href="/">Voltar para a Lexo.AI</a></p>
+  <p><a href="/termos">Termos de Uso</a> · <a href="/direitos">Seus direitos</a> · <a href="/">Voltar para a Lexo.AI</a></p>
 </main>
 <script>
   // Revogação da aprovação: apaga o código do navegador e marca a revogação no servidor (DELETE /api/aprovacao/{id}).

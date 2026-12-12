@@ -5,6 +5,9 @@ serviço, fora da poda automática dos registros. Este script procura, pela cont
 de app do envio, por IMAP), os e-mails com assunto "[Lexo.AI]" enviados por ela mesma há mais de N dias e os
 manda para a lixeira do Gmail, que os apaga de vez em 30 dias.
 
+Os pedidos do titular ("[Lexo.AI titular] ...") ficam 5 anos e nunca entram aqui. A busca do Gmail por assunto
+ignora a pontuação e acharia esses também; por isso o assunto de cada e-mail achado é conferido antes de apagar.
+
   python scripts/podar_emails.py              # só conta (padrão)
   python scripts/podar_emails.py --apagar     # manda para a lixeira
   python scripts/podar_emails.py --dias 90 --apagar
@@ -12,6 +15,8 @@ manda para a lixeira do Gmail, que os apaga de vez em 30 dias.
 from __future__ import annotations
 
 import argparse
+import email
+import email.policy
 import imaplib
 import os
 import re
@@ -44,7 +49,26 @@ def procurar(imap, usuario: str, dias: int, hoje: date | None = None) -> list[by
     antes = data_imap((hoje or date.today()) - timedelta(days=dias))
     imap.select(f'"{pasta_com(imap, chr(92) + "All")}"')
     _, dados = imap.uid('SEARCH', None, f'(FROM "{usuario}" SUBJECT "{ASSUNTO}" BEFORE {antes})')
-    return dados[0].split() if dados and dados[0] else []
+    uids = dados[0].split() if dados and dados[0] else []
+    return [u for u, assunto in assuntos(imap, uids) if entra_na_poda(assunto)]
+
+
+def entra_na_poda(assunto: str) -> bool:
+    """Só avaliações e alertas: assunto começando com "[Lexo.AI]" exato (não "[Lexo.AI titular]")."""
+    return assunto.strip().startswith(ASSUNTO)
+
+
+def assuntos(imap, uids: list[bytes]):
+    """(uid, assunto já decodificado) de cada e-mail, sem marcar como lido."""
+    for i in range(0, len(uids), 200):
+        _, partes = imap.uid('FETCH', b','.join(uids[i:i + 200]).decode(), '(UID BODY.PEEK[HEADER.FIELDS (SUBJECT)])')
+        for parte in partes or []:
+            if not isinstance(parte, tuple):
+                continue
+            uid = re.search(rb'UID (\d+)', parte[0])
+            if uid:
+                msg = email.message_from_bytes(parte[1], policy=email.policy.default)
+                yield uid.group(1), str(msg.get('Subject') or '')
 
 
 def podar(usuario: str, senha: str, dias: int, apagar: bool, host: str = 'imap.gmail.com') -> int:

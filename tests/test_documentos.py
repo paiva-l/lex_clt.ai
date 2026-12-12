@@ -8,6 +8,7 @@ import json
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -319,6 +320,45 @@ class TestFila(unittest.TestCase):
         self.trabalhar()
         self.assertEqual(self.fila.consultar(tarefa)['status'], 'recusado')
 
+    @unittest.skipUnless(TEM_PDF, 'precisa do pymupdf')
+    def test_fila_cifrada_nada_legivel_no_redis(self):
+        import os as _os
+        from rq.job import Job
+        from src.documentos.cifra import Cifra, PREFIXO
+        from src.documentos.fila import FilaDocumentos, chave_arquivo
+        chave = _os.urandom(32)
+        fila = FilaDocumentos(self.redis, exigir_worker=False, cifra=Cifra(chave))
+        with tempfile.TemporaryDirectory() as d:
+            dados = gerar.pdf_nativo('sentenca_justa_causa', Path(d) / 'jc.pdf').read_bytes()
+        tarefa = fila.enviar(dados)
+        guardado = self.redis.get(chave_arquivo(tarefa))
+        self.assertTrue(guardado.startswith(PREFIXO))
+        self.assertNotIn(b'%PDF', guardado)
+        import base64
+        with unittest.mock.patch.dict(_os.environ, {'LEXIA_CHAVE_FILA': base64.urlsafe_b64encode(chave).decode()}):
+            self.trabalhar()
+        bruto = Job.fetch(tarefa, connection=self.redis).return_value()
+        self.assertEqual(set(bruto), {'cifrado'})                         # o resultado no Redis também é cifrado
+        self.assertNotIn(b'sentenca', bruto['cifrado'])
+        r = fila.consultar(tarefa)
+        self.assertEqual((r['status'], r['documento']['tipo']), ('ok', 'sentenca'))
+        # Sem a chave, ou com outra, o resultado não sai (nem os bytes cifrados).
+        self.assertEqual(FilaDocumentos(self.redis, exigir_worker=False).consultar(tarefa)['status'], 'erro')
+        outra = FilaDocumentos(self.redis, exigir_worker=False, cifra=Cifra(_os.urandom(32)))
+        self.assertEqual(outra.consultar(tarefa)['status'], 'erro')
+
+    def test_worker_sem_chave_nao_le_arquivo_cifrado(self):
+        import os as _os
+        from src.documentos.cifra import Cifra
+        from src.documentos.fila import FilaDocumentos
+        fila = FilaDocumentos(self.redis, exigir_worker=False, cifra=Cifra(_os.urandom(32)))
+        tarefa = fila.enviar(b'%PDF-1.4')
+        with unittest.mock.patch.dict(_os.environ, {'LEXIA_CHAVE_FILA': ''}):
+            self.trabalhar()
+        r = fila.consultar(tarefa)
+        self.assertEqual(r['status'], 'erro')
+        self.assertEqual(self.registros[-1]['status'], 'erro_cifra')
+
     def test_fila_cheia_e_sem_worker(self):
         from src.documentos.fila import FilaCheia, FilaDocumentos, SemWorker
         cheia = FilaDocumentos(self.redis, max_na_fila=1, exigir_worker=False)
@@ -453,6 +493,19 @@ class TestRota(unittest.TestCase):
         r = c.post('/api/documento', content=b'%PDF-1.4')
         self.assertEqual(r.status_code, 503)
         self.assertNotIn('senha', r.text)
+
+    def test_leitura_so_volta_para_quem_enviou(self):
+        c, _ = _app(ler=lambda dados: dict(status='ok', documento=dict(tipo='sentenca', nome='Fulana de Tal')))
+        tarefa = c.post('/api/documento', content=b'%PDF-1.4', headers={'X-Aprovacao': 'ap_dona'}).json()['tarefa']
+        for _ in range(200):
+            r = c.get(f'/api/documento/{tarefa}', headers={'X-Aprovacao': 'ap_dona'})
+            if r.json()['status'] != 'lendo':
+                break
+        self.assertEqual(r.json()['documento']['nome'], 'Fulana de Tal')
+        for outro in ({'X-Aprovacao': 'ap_outra'}, {}):                 # outra pessoa com o id da tarefa: 404
+            r = c.get(f'/api/documento/{tarefa}', headers=outro)
+            self.assertEqual(r.status_code, 404)
+            self.assertNotIn('Fulana', r.text)
 
     def test_conta_no_limite_por_hora(self):
         c, registros = _app(ler=lambda dados: dict(status='ok'), limite_por_hora=1)

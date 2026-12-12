@@ -19,6 +19,10 @@ LGPD (2026-12-12; docs/lgpd.md), ligada com `aprovacoes` (src/integracao/aprovac
   GET  /contratar      divulgação do plano (planos.json) antes do aceite; POST /api/contratacao com convite de uso
                        único (contratacao.Convites) cria a chave e guarda a aprovação `contratacao_api`
   GET  /cancelar       página; POST /v1/cancelar (Bearer) revoga a chave na hora e devolve o protocolo
+  GET  /direitos       direitos do titular (art. 18): ver e baixar a própria aprovação (GET /api/aprovacao/{id}),
+                       revogar, e pedir acesso, correção, eliminação, portabilidade… (POST /api/direitos → e-mail
+                       ao contato com protocolo e prazo de 15 dias). GET /termos/{AAAA-MM-DD} e
+                       /privacidade/{AAAA-MM-DD}: cada versão aceita continua legível (web/versoes/)
   POST /api/perguntar  {"pergunta": "..."} → text/event-stream, um evento `data: {json}` por evento do
                        `servico.Servico.responder` (etapa, texto, descartar, final)
   POST /api/consultar_processo  {"numero": "...", "tipo": "ultima_movimentacao"|"listar_movimentacoes"|
@@ -65,6 +69,8 @@ import hashlib
 import hmac
 import inspect
 import json
+import re
+import secrets
 import threading
 import time
 from collections import defaultdict, deque
@@ -91,6 +97,17 @@ PAGINA_PRIVACIDADE = Path(__file__).with_name('web') / 'privacidade.html'
 PAGINA_TERMOS = Path(__file__).with_name('web') / 'termos.html'
 PAGINA_CONTRATAR = Path(__file__).with_name('web') / 'contratar.html'
 PAGINA_CANCELAR = Path(__file__).with_name('web') / 'cancelar.html'
+PAGINA_DIREITOS = Path(__file__).with_name('web') / 'direitos.html'
+VERSOES = Path(__file__).with_name('web') / 'versoes'
+DATA_VERSAO = re.compile(r'^\d{4}-\d{2}-\d{2}$')
+VERSAO_ACEITA = re.compile(r'^termos-(\d{4}-\d{2}-\d{2})\.politica-(\d{4}-\d{2}-\d{2})$')
+EMAIL = re.compile(r'^[^@\s<>]{1,64}@[^@\s<>]{1,190}\.[A-Za-z]{2,}$')
+# Direitos do titular (LGPD, art. 18). O prazo é o do art. 19, II (declaração completa em até 15 dias).
+PEDIDOS_TITULAR = {'acesso': 'Acesso aos meus dados', 'correcao': 'Correção de dados',
+                   'eliminacao': 'Eliminação de dados', 'portabilidade': 'Portabilidade dos dados',
+                   'revogacao': 'Revogação do consentimento', 'informacao': 'Informação sobre compartilhamento',
+                   'oposicao': 'Oposição a um tratamento', 'outro': 'Outro pedido sobre os meus dados'}
+PRAZO_TITULAR_DIAS = 15
 # Balão de entrada: sem elas não dá para responder (Política, "bases legais"; LGPD, art. 9º, § 3º). A consulta
 # processual e a leitura de documento têm balão próprio, no primeiro uso (consentimento por finalidade, art. 8º, § 4º).
 FINALIDADES_ENTRADA = ('responder_perguntas', 'transferencia_internacional', 'dados_saude_trabalho')
@@ -127,6 +144,13 @@ class PedidoAprovacao(BaseModel):
 
 class PedidoFinalidade(BaseModel):
     finalidade: str
+
+
+class PedidoTitular(BaseModel):
+    tipo: str
+    mensagem: str = ''
+    contato: str | None = None
+    aprovacao: str | None = None
 
 
 class PedidoContratacao(BaseModel):
@@ -167,6 +191,39 @@ class LimitePorHora:
 
 
 TOKENS_SEM_FINAL = 6000   # mediana medida no Groq em 2026-12-11: 5.560 e 6.137 tokens por pergunta (2 chamadas)
+
+
+class DonosDasLeituras:
+    """Cada leitura de documento pertence a quem a enviou (isolamento por pessoa; docs/lgpd.md, "Segurança").
+
+    O resultado tem dados do documento (nome, CPF, salário). O id da tarefa já é sorteado (uuid4), mas sozinho seria
+    um segredo ao portador: um link copiado, um log, uma extensão do navegador. Por isso o GET também precisa da
+    mesma aprovação (X-Aprovacao) que fez o POST; quem não tem recebe 404, como se a leitura não existisse.
+    Guarda só o hash da aprovação, na memória, pelo tempo de vida da leitura.
+    """
+
+    def __init__(self, validade=1200, maximo=5000, relogio=time.monotonic):
+        self.validade, self.maximo, self.relogio = validade, maximo, relogio
+        self.donos = {}                            # tarefa → (hash da aprovação, instante)
+        self.trava = threading.Lock()
+
+    @staticmethod
+    def _hash(aprovacao):
+        return hashlib.sha256(('leitura:' + (aprovacao or '')).encode()).hexdigest()
+
+    def guardar(self, tarefa, aprovacao):
+        agora = self.relogio()
+        with self.trava:
+            if len(self.donos) >= self.maximo:
+                self.donos = {t: v for t, v in self.donos.items() if agora - v[1] < self.validade}
+            self.donos[tarefa] = (self._hash(aprovacao), agora)
+
+    def confere(self, tarefa, aprovacao):
+        with self.trava:
+            item = self.donos.get(tarefa)
+        if item is None or self.relogio() - item[1] >= self.validade:
+            return False
+        return hmac.compare_digest(item[0], self._hash(aprovacao))
 
 
 class OrcamentoTokens:
@@ -240,6 +297,8 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
     except (TypeError, ValueError):
         aceita_publico = False
     limite_aprovacoes = LimitePorHora(aprovacoes_por_hora)       # também conta as tentativas de contratação
+    limite_titular = LimitePorHora(5)                             # pedidos de direitos por IP por hora
+    donos_leituras = DonosDasLeituras()
     vagas = threading.BoundedSemaphore(max_simultaneas)
     abuso = abuso or RegistroAbuso()  # sem `registrar`, só conta e avisa no log
 
@@ -344,6 +403,84 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
     @app.get('/cancelar')
     def pagina_cancelar():
         return FileResponse(PAGINA_CANCELAR, media_type='text/html; charset=utf-8')
+
+    @app.get('/direitos')
+    def pagina_direitos():
+        return FileResponse(PAGINA_DIREITOS, media_type='text/html; charset=utf-8')
+
+    def versao_do_texto(nome, data):
+        if not DATA_VERSAO.match(data):
+            raise HTTPException(404, 'Versão não encontrada.')
+        caminho = VERSOES / f'{nome}-{data}.html'
+        if not caminho.exists():
+            raise HTTPException(404, 'Versão não encontrada.')
+        return FileResponse(caminho, media_type='text/html; charset=utf-8')
+
+    @app.get('/termos/{data}')
+    def termos_versao(data: str):
+        return versao_do_texto('termos', data)
+
+    @app.get('/privacidade/{data}')
+    def privacidade_versao(data: str):
+        return versao_do_texto('privacidade', data)
+
+    @app.get('/api/aprovacao/{id_aprovacao}')
+    def ver_aprovacao(id_aprovacao: str):
+        """Acesso e portabilidade (art. 18, II e V): tudo o que o banco tem sobre esta aprovação."""
+        if aprovacoes is None or len(id_aprovacao) > 64 or not id_aprovacao.startswith('ap_'):
+            raise HTTPException(404, 'Aprovação não encontrada.')
+        try:
+            linha = aprovacoes.obter(id_aprovacao)
+        except Exception:
+            raise HTTPException(503, 'Não foi possível consultar agora. Tente de novo em instantes.') from None
+        if linha is None:
+            raise HTTPException(404, 'Aprovação não encontrada. Ela pode ter sido apagada pelo prazo de guarda.')
+        datas = VERSAO_ACEITA.match(linha['versao'])
+        iso = lambda d: d.isoformat() if hasattr(d, 'isoformat') else d
+        return dict(id=linha['id'], tipo=linha['tipo'], versao=linha['versao'], finalidades=list(linha['finalidades']),
+                    termos_sha256=linha['termos_sha256'], politica_sha256=linha['politica_sha256'],
+                    criado_em=iso(linha['criado_em']), revogado_em=iso(linha['revogado_em']),
+                    vigente=linha['revogado_em'] is None and linha['versao'] == aprovacoes.versao,
+                    termos=f'/termos/{datas.group(1)}' if datas else None,
+                    politica=f'/privacidade/{datas.group(2)}' if datas else None)
+
+    @app.post('/api/direitos')
+    def pedir_direito(dados: PedidoTitular, request: Request):
+        """Pedido do titular (art. 18): vai por e-mail ao contato, com protocolo; nada fica no servidor."""
+        if dados.tipo not in PEDIDOS_TITULAR or len(dados.mensagem) > 2000 or len(dados.aprovacao or '') > 64:
+            raise HTTPException(400, 'Pedido inválido.')
+        contato = (dados.contato or '').strip()
+        if contato and (len(contato) > 254 or not EMAIL.match(contato)):
+            raise HTTPException(400, 'O e-mail para resposta não parece válido.')
+        if not limite_titular.permitir(_ip(request, confiar_proxy)):
+            recusar(request, 429, 'limite_hora', 'Muitos pedidos nesta hora. Tente mais tarde ou escreva para o contato.')
+        if enviador is None:
+            raise HTTPException(503, 'O envio de pedidos está desligado agora. Escreva para o e-mail de contato da '
+                                     'Política de Privacidade.')
+        hoje = time.strftime('%Y-%m-%d')
+        protocolo = f"LGPD-{hoje.replace('-', '')}-{secrets.token_hex(3).upper()}"
+        prazo = time.strftime('%Y-%m-%d', time.localtime(time.time() + PRAZO_TITULAR_DIAS * 86400))
+        aprovacao = ''
+        if dados.aprovacao and aprovacoes is not None and dados.aprovacao.startswith('ap_'):
+            try:
+                linha = aprovacoes.obter(dados.aprovacao)
+            except Exception:
+                linha = None
+            aprovacao = (f"Aprovação informada: {linha['id']} · {linha['versao']} · finalidades "
+                         f"{', '.join(linha['finalidades'])} · revogada: {'sim' if linha['revogado_em'] else 'não'}"
+                         if linha else f'Aprovação informada: {dados.aprovacao} (não encontrada)')
+        corpo = (f"Pedido de titular de dados (LGPD, art. 18) pela página /direitos.\n\n"
+                 f"Protocolo: {protocolo}\nTipo: {PEDIDOS_TITULAR[dados.tipo]}\nData: {hoje}\n"
+                 f"Responder até: {prazo} ({PRAZO_TITULAR_DIAS} dias, art. 19, II)\n"
+                 f"Responder para: {contato or '(a pessoa não deixou e-mail)'}\n{aprovacao}\n\n"
+                 f"Mensagem:\n{dados.mensagem.strip() or '(sem mensagem)'}\n\n"
+                 "Este e-mail não entra na limpeza de 90 dias: guarde-o por 5 anos como prova do atendimento.\n")
+        enviado = enviador.enviar_mensagem(f'[Lexo.AI titular] {PEDIDOS_TITULAR[dados.tipo]} · {protocolo}', corpo,
+                                           responder_para=contato or None)
+        if not enviado:
+            raise HTTPException(503, 'Não foi possível enviar o pedido agora. Tente de novo ou escreva para o contato.')
+        mt.APROVACOES.labels('titular', dados.tipo).inc()
+        return dict(protocolo=protocolo, tipo=dados.tipo, data=hoje, prazo_resposta=prazo, resposta_por_email=bool(contato))
 
     @app.get('/contratar')
     def pagina_contratar():
@@ -651,12 +788,15 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
             raise HTTPException(503, 'A leitura de documentos está parada agora. Tente de novo mais tarde.') from None
         except Exception:
             raise HTTPException(503, 'Não foi possível receber o documento agora. Tente de novo em instantes.') from None
+        donos_leituras.guardar(tarefa, request.headers.get('x-aprovacao'))
         return JSONResponse(dict(tarefa=tarefa, status='na_fila'), status_code=202)
 
     @app.get(ROTA_DOCUMENTO + '/{tarefa}')
-    def andamento_documento(tarefa: str):
+    def andamento_documento(tarefa: str, request: Request):
         if documentos is None:
             raise HTTPException(503, 'A leitura de documentos não está disponível agora.')
+        if not donos_leituras.confere(tarefa, request.headers.get('x-aprovacao')):
+            raise HTTPException(404, 'Leitura não encontrada: ela pode ter expirado. Envie o documento de novo.')
         try:
             estado = documentos.consultar(tarefa)
         except Exception:

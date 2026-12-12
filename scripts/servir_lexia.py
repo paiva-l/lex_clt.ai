@@ -58,7 +58,9 @@ Configuração por variáveis de ambiente (nenhuma chave fica no código nem no 
   LEXIA_REDIS_URL           fila da leitura de documentos (ex.: redis://127.0.0.1:16379/0): a API só põe na fila e o
                             worker (scripts/worker_documentos.py, compose.worker.yaml) lê, isolado. Sem ela, a leitura
                             roda no próprio processo, sem isolamento (só para desenvolvimento; precisa de pymupdf,
-                            rapidocr e opencv instalados)
+                            rapidocr e opencv instalados). Com senha no Redis: redis://:SENHA@127.0.0.1:16379/0
+  LEXIA_CHAVE_FILA          chave AES-256 (32 bytes em base64) que cifra o arquivo e o resultado da leitura enquanto
+                            estão no Redis (src/documentos/cifra.py). A mesma no serviço e no worker
   LEXIA_REGISTRO_DOCUMENTOS JSONL do registro da leitura de documentos (padrão logs/documentos.jsonl; com a fila, quem
                             grava é o worker): só contagens (status, tipo, páginas, motivos da recusa), nunca o texto
   LEXIA_RETENCAO_DIAS       dias que as linhas dos registros ficam guardadas (padrão 90; src/integracao/retencao.py)
@@ -281,9 +283,13 @@ def main():
     if os.environ.get('LEXIA_DOCUMENTOS', '1') != '0' and os.environ.get('LEXIA_REDIS_URL'):
         from redis import Redis
         from src.documentos.fila import FilaDocumentos
-        documentos = FilaDocumentos(Redis.from_url(os.environ['LEXIA_REDIS_URL']))
+        from src.documentos.cifra import Cifra
+        cifra = Cifra.do_ambiente()
+        documentos = FilaDocumentos(Redis.from_url(os.environ['LEXIA_REDIS_URL']), cifra=cifra)
         modo_documentos = ('ligada (fila no Redis; worker ' + ('conectado' if documentos.disponivel() else
-                           'AINDA NÃO conectado: docker compose -f compose.worker.yaml up -d') + ')')
+                           'AINDA NÃO conectado: docker compose --env-file .env.servico.local -f compose.worker.yaml up -d') + '; '
+                           + ('arquivo e resultado cifrados no Redis (AES-256-GCM)' if cifra is not None else
+                              'SEM CIFRA no Redis: defina LEXIA_CHAVE_FILA aqui e no worker') + ')')
     elif os.environ.get('LEXIA_DOCUMENTOS', '1') != '0':
         try:
             import cv2, pymupdf, rapidocr  # noqa: E401, F401 — só confere se a leitura pode rodar

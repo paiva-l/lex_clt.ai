@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Seus direitos · Lexo.AI</title>
+<style>
+  :root { --fundo: #faf8f4; --tinta: #1f2a24; --suave: #5b665f; --borda: #e4e0d8; --destaque: #2f5d4a; --erro: #b3261e; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fundo: #161b18; --tinta: #e8ece9; --suave: #a3ada6; --borda: #2c3530; --destaque: #8cc4a8; --erro: #f2b8b5; }
+  }
+  body { margin: 0; background: var(--fundo); color: var(--tinta);
+         font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.7rem; margin: 0 0 4px; }
+  h2 { font-size: 1.15rem; margin: 32px 0 8px; color: var(--destaque); }
+  .sub { color: var(--suave); margin: 0 0 24px; }
+  a { color: var(--destaque); }
+  ul { padding-left: 1.2em; }
+  li { margin: 4px 0; }
+  .cartao { border: 1px solid var(--borda); border-radius: 12px; padding: 12px 18px; margin: 12px 0; }
+  dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 15px; }
+  dt { color: var(--suave); }
+  dd { margin: 0; word-break: break-word; }
+  .acoes { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  button { font: inherit; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--destaque);
+           background: transparent; color: var(--destaque); cursor: pointer; }
+  button.principal { background: var(--destaque); color: var(--fundo); border: 0; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  label { display: block; margin: 14px 0 4px; font-weight: 600; }
+  label.linha { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; }
+  select, textarea, input[type=email] { font: inherit; width: 100%; box-sizing: border-box; padding: 8px 10px;
+           border-radius: 8px; border: 1px solid var(--borda); background: transparent; color: inherit; }
+  textarea { min-height: 110px; }
+  .nota { color: var(--suave); font-size: 15px; }
+  .erro { color: var(--erro); }
+  .ok { border-left: 4px solid var(--destaque); padding: 8px 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Seus direitos sobre os seus dados</h1>
+  <p class="sub">Pela Lei Geral de Proteção de Dados (art. 18), você pode pedir, a qualquer momento e de graça, acesso,
+     correção, eliminação e portabilidade dos seus dados, e revogar o seu consentimento. Respondemos em até
+     <strong>15 dias</strong> (art. 19, II).</p>
+
+  <h2 id="meus-dados">O que a Lexo.AI tem sobre você</h2>
+  <p>Não pedimos cadastro e não guardamos o texto das perguntas, as respostas, os documentos nem o seu IP. O único
+     dado ligado a você é a <strong>aprovação</strong> que você deu no balão de privacidade, encontrada pelo código
+     guardado neste navegador.</p>
+  <div class="cartao" id="aprovacao" aria-live="polite"><p class="nota">Procurando a aprovação deste navegador…</p></div>
+
+  <h2 id="textos">Os textos que você aceitou</h2>
+  <p>Cada versão dos Termos de Uso e da Política de Privacidade continua disponível no endereço dela, mesmo depois de
+     uma versão nova.</p>
+  <ul id="listaTextos">
+    <li><a href="/termos">Termos de Uso, versão atual</a></li>
+    <li><a href="/privacidade">Política de Privacidade, versão atual</a></li>
+  </ul>
+
+  <h2 id="pedido">Fazer um pedido</h2>
+  <ul class="nota">
+    <li><strong>Acesso:</strong> saber se tratamos dados seus e quais (art. 18, I e II).</li>
+    <li><strong>Correção:</strong> corrigir dados incompletos, errados ou desatualizados (III).</li>
+    <li><strong>Eliminação:</strong> apagar dados desnecessários ou tratados com o seu consentimento (IV e VI). A prova
+        da aprovação pode ficar guardada pelo prazo da Política, quando a lei exigir (art. 16).</li>
+    <li><strong>Portabilidade:</strong> receber os seus dados num formato que outro serviço leia (V). Para a
+        aprovação, o botão "Baixar" acima já entrega o arquivo.</li>
+    <li><strong>Revogação do consentimento:</strong> vale na hora pelo botão acima; também pode pedir aqui (IX).</li>
+    <li><strong>Informação sobre compartilhamento e oposição</strong> (VII e § 2º).</li>
+  </ul>
+  <form id="formPedido">
+    <label for="tipo">O que você quer pedir?</label>
+    <select id="tipo" required>
+      <option value="acesso">Acesso aos meus dados</option>
+      <option value="correcao">Correção de dados</option>
+      <option value="eliminacao">Eliminação de dados</option>
+      <option value="portabilidade">Portabilidade dos dados</option>
+      <option value="revogacao">Revogação do consentimento</option>
+      <option value="informacao">Informação sobre compartilhamento</option>
+      <option value="oposicao">Oposição a um tratamento</option>
+      <option value="outro">Outro pedido sobre os meus dados</option>
+    </select>
+    <label for="mensagem">Explique o pedido (opcional)</label>
+    <textarea id="mensagem" maxlength="2000" placeholder="Por exemplo: o que você quer corrigir, ou qual dado quer apagar."></textarea>
+    <label for="contato">Seu e-mail, para receber a resposta (opcional)</label>
+    <input type="email" id="contato" maxlength="254" autocomplete="email" />
+    <label class="linha" id="rotuloIncluir" hidden><input type="checkbox" id="incluirAprovacao" checked />
+      <span>Incluir o código da minha aprovação, para acharmos os dados ligados a ela.</span></label>
+    <p class="nota">O pedido, a mensagem e o e-mail que você informar vão por e-mail para quem mantém a Lexo.AI e são
+       guardados por 5 anos, para comprovar que o pedido foi atendido. Sem e-mail, guarde o protocolo: responderemos
+       por ele se você escrever para o contato.</p>
+    <div class="acoes"><button type="submit" class="principal" id="enviarPedido">Enviar o pedido</button></div>
+  </form>
+  <div id="resultadoPedido" aria-live="polite"></div>
+
+  <h2>Ou por e-mail</h2>
+  <p>Escreva para <a href="mailto:digital.forensics.tracing@gmail.com?subject=Pedido%20LGPD">digital.forensics.tracing@gmail.com</a>.
+     Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD, gov.br/anpd).</p>
+
+  <p><a href="/privacidade">Política de Privacidade</a> · <a href="/termos">Termos de Uso</a> ·
+     <a href="/">Voltar para a Lexo.AI</a></p>
+</main>
+<script>
+  const CHAVE = 'lexo_aprovacao';
+  const caixa = document.getElementById('aprovacao');
+  const lista = document.getElementById('listaTextos');
+  function guardada() { try { return JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch { return null; } }
+  function el(tag, texto, classe) { const e = document.createElement(tag); if (texto != null) e.textContent = texto; if (classe) e.className = classe; return e; }
+  const NOMES = {responder_perguntas: 'responder às perguntas', transferencia_internacional: 'envio ao provedor de IA nos EUA',
+                 dados_saude_trabalho: 'informações de saúde do trabalho', consulta_processual: 'consulta processual',
+                 ler_documentos: 'leitura de documentos'};
+  const data = iso => iso ? new Date(iso).toLocaleString('pt-BR') : '—';
+  let dados = null;
+
+  async function carregar(id = (guardada() || {}).id, aviso = null) {
+    caixa.replaceChildren();
+    if (aviso) caixa.append(el('p', aviso, 'ok'));
+    if (!id) {
+      caixa.append(el('p', 'Não há aprovação guardada neste navegador. Se você usou a Lexo.AI em outro navegador ou ' +
+                           'limpou os dados do site, não temos como achar a sua aprovação: faça um pedido abaixo.', 'nota'));
+      return;
+    }
+    try {
+      const r = await fetch('/api/aprovacao/' + encodeURIComponent(id));
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(typeof d.detail === 'string' ? d.detail : 'Não foi possível consultar agora.');
+      dados = d;
+    } catch (err) {
+      caixa.append(el('p', err.message, 'erro'));
+      return;
+    }
+    document.getElementById('rotuloIncluir').hidden = false;
+    const dl = el('dl');
+    for (const [rotulo, valor] of [
+      ['Código', dados.id], ['Situação', dados.revogado_em ? 'revogada' : (dados.vigente ? 'valendo' : 'de uma versão antiga dos textos')],
+      ['Aceita em', data(dados.criado_em)], ['Revogada em', data(dados.revogado_em)],
+      ['Autoriza', dados.finalidades.map(f => NOMES[f] || f).join('; ')], ['Versão dos textos', dados.versao]]) {
+      dl.append(el('dt', rotulo), el('dd', valor));
+    }
+    const acoes = el('div', null, 'acoes');
+    const baixar = el('button', 'Baixar os meus dados (portabilidade)'); baixar.type = 'button'; baixar.id = 'baixar';
+    baixar.addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify({fonte: 'Lexo.AI', exportado_em: new Date().toISOString(), aprovacao: dados}, null, 2)],
+                            {type: 'application/json'});
+      const a = el('a'); a.href = URL.createObjectURL(blob); a.download = `lexo-ai-meus-dados-${dados.id}.json`;
+      document.body.appendChild(a); a.click(); a.remove();
+    });
+    acoes.append(baixar);
+    if (!dados.revogado_em) {
+      const revogar = el('button', 'Revogar a minha aprovação'); revogar.type = 'button'; revogar.id = 'revogar';
+      revogar.addEventListener('click', async () => {
+        revogar.disabled = true;
+        const r = await fetch('/api/aprovacao/' + encodeURIComponent(dados.id), {method: 'DELETE'}).catch(() => null);
+        if (r && (r.ok || r.status === 404)) {
+          localStorage.removeItem(CHAVE);
+          await carregar(dados.id, 'Aprovação revogada. A Lexo.AI vai pedir a sua aprovação de novo antes da próxima pergunta.');
+        }
+        else { revogar.disabled = false; caixa.append(el('p', 'Não foi possível revogar agora. Tente de novo.', 'erro')); }
+      });
+      acoes.append(revogar);
+    }
+    caixa.append(dl, acoes);
+    if (dados.termos && !lista.querySelector('[data-aceita]')) {
+      const li = (href, texto) => { const i = el('li'); i.dataset.aceita = '1'; const a = el('a', texto); a.href = href; i.append(a); return i; };
+      lista.append(li(dados.termos, `Termos de Uso que você aceitou (${dados.termos.split('/').pop()})`),
+                   li(dados.politica, `Política de Privacidade que você aceitou (${dados.politica.split('/').pop()})`));
+    }
+  }
+  carregar();
+
+  const form = document.getElementById('formPedido');
+  const resultado = document.getElementById('resultadoPedido');
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const botao = document.getElementById('enviarPedido');
+    botao.disabled = true; resultado.replaceChildren(el('p', 'Enviando…', 'nota'));
+    const ap = guardada();
+    const campo = id => document.getElementById(id).value.trim();
+    const corpo = {tipo: campo('tipo'), mensagem: campo('mensagem'), contato: campo('contato') || null,
+                   aprovacao: ap && ap.id && document.getElementById('incluirAprovacao').checked ? ap.id : null};
+    try {
+      const r = await fetch('/api/direitos', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(corpo)});
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(typeof d.detail === 'string' ? d.detail : 'Não foi possível enviar o pedido agora.');
+      form.reset();
+      resultado.replaceChildren(el('p', `Pedido recebido. Protocolo ${d.protocolo}. Respondemos até ` +
+        `${d.prazo_resposta.split('-').reverse().join('/')}` + (d.resposta_por_email ? ', pelo e-mail que você informou.' :
+        '. Guarde o protocolo.'), 'ok'));
+    } catch (err) {
+      resultado.replaceChildren(el('p', err.message, 'erro'));
+    } finally { botao.disabled = false; }
+  });
+</script>
+</body>
+</html>
