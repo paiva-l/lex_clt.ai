@@ -31,7 +31,8 @@ Este é o documento de passagem para retomar o trabalho em outra sessão ou máq
 6. **Pendências de fonte, que dependem da usuária:**
    - livro oficial de súmulas e OJs do TST de 2026, ou a resolução dos cancelamentos, para confirmar os 22 enunciados em quarentena;
    - ~~divisor 220 da LC 150~~: decidido em 2026-11-23 (opção B, nota que só informa).
-7. **Candidato para a v3.7, adiado:** melhoria automática do harness com o harness2 (google-research). Ver a seção de 2026-12-12 abaixo.
+7. **MLflow (2026-12-12):** registro das versões do motor (`lexia-motor`: v3.5 `anterior`, v3.6 `em-uso`) e histórico das avaliações, local (`docs/mlflow.md`). Uma versão nova entra como `candidato`, passa a `aprovado` depois do juiz e da aprovação da usuária, e só então `promover`.
+8. **Candidato para a v3.7, adiado:** melhoria automática do harness com o harness2 (google-research). Ver a seção de 2026-12-12 abaixo.
 
 ## Atualização de 2026-12-12: harness2 (melhoria automática do harness), avaliado e adiado
 

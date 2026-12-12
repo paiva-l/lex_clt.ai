@@ -1,0 +1,3 @@
+# MLflow local: registro das versões do motor e histórico das avaliações (docs/mlflow.md).
+# Não é preciso para o serviço; só para scripts/mlflow_lexia.py.
+mlflow==3.18.1

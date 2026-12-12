@@ -78,6 +78,8 @@ Configuração por variáveis de ambiente (nenhuma chave fica no código nem no 
   LEXIA_MOTOR               'v36' (padrão, motor congelado) ou 'agentes': Triagem, Pesquisa, Análise, Comunicação e
                             Validação (src/agentes, adaptados do repositório da equipe), com a mesma busca, os mesmos
                             modelos e o validador v3; LEXIA_NLI e LEXIA_CACHE_SEMANTICO valem também para ele
+  LEXIA_MLFLOW_URI          banco do MLflow (ex.: sqlite:///mlflow.db; scripts/mlflow_lexia.py, docs/mlflow.md). Com
+                            ela, a partida avisa se o apelido em-uso de lexia-motor não é a versão carregada
   LEXIA_PUBLICO             público do motor de agentes: 'leigo' (padrão) ou 'advogado' (Agente de Comunicação)
   LEXIA_AGENTES_EXPANDIR    '0' desliga a expansão da consulta (vocabulário leigo -> termos da lei) do Agente de Pesquisa
 As variáveis também podem ficar em .env.servico.local (fora do Git; modelo em .env.servico.example): o arquivo é lido
@@ -377,6 +379,10 @@ def main():
           f'{"para " + os.environ["LEXIA_OTLP_URL"] if traces else "desligados"} · aprovação LGPD '
           f'{"no Postgres" if modo_aprovacoes == "postgres" else "na memória" if aprovacoes else "desligada"} '
           f'({aprovacoes.versao if aprovacoes else "-"})', flush=True)
+    if os.environ.get('LEXIA_MLFLOW_URI'):
+        os.environ.setdefault('MLFLOW_DISABLE_AGENT_HINT', '1')
+        from src.integracao.mlflow_lexia import conferir_em_uso
+        print(conferir_em_uso(servico.versao), flush=True)   # só avisa; quem manda é versao_congelada.json
     try:
         # Sem log de acesso: o do uvicorn tem o IP de cada pedido e iria para o log do contêiner, sem prazo
         # (Política de Privacidade: o IP não é gravado). Erros continuam no log.
