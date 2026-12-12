@@ -340,6 +340,33 @@
     .menu-toggle { display: inline-flex; margin-right: 10px; }
     .footer { flex-direction: column; gap: 4px; text-align: center; }
   }
+  /* Balão de privacidade (LGPD): ao entrar, na consulta processual e no envio de documento. Mesmo lugar do balão
+     da avaliação; não cobre a página, mas nada é enviado sem a autorização */
+  .aprovacao {
+    position: fixed; right: 28px; bottom: 132px; z-index: 60; width: min(380px, calc(100vw - 32px));
+    max-height: calc(100vh - 160px); overflow: auto;
+    background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-md);
+    box-shadow: 0 12px 32px rgba(42, 27, 20, .22); padding: 14px 16px 16px; font-size: 13.5px; line-height: 1.45;
+    opacity: 0; transform: translateY(10px); transition: opacity .25s ease, transform .25s ease;
+  }
+  .aprovacao.visivel { opacity: 1; transform: none; }
+  .aprovacao .titulo { margin: 0 24px 6px 0; font-weight: 600; font-size: 15px; }
+  .aprovacao p { margin: 0 0 8px; }
+  .aprovacao label { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; }
+  .aprovacao label.destaque { background: #f6ecd9; border: 1px solid #e2cfa9; border-radius: 10px; padding: 8px; }
+  .aprovacao a { color: var(--warm); }
+  .aprovacao .acoes { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; flex-wrap: wrap; }
+  .aprovacao .acoes button { font: inherit; padding: 7px 14px; border-radius: 999px; cursor: pointer;
+                             border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+  .aprovacao .acoes button.confirmar { background: var(--grad-btn); color: var(--on-dark); border: 0; }
+  .aprovacao .acoes button:disabled { opacity: .45; cursor: not-allowed; }
+  .aprovacao .fechar {
+    position: absolute; top: 6px; right: 8px; border: 0; background: none; color: var(--muted); font-size: 20px;
+    line-height: 1; cursor: pointer; padding: 4px;
+  }
+  .aprovacao .erro { color: #6b2a14; }
+  @media (prefers-reduced-motion: reduce) { .aprovacao { transition: none; } }
+  .footer a { color: inherit; }
 </style>
 </head>
 <body>
@@ -460,7 +487,9 @@
     </section>
 
     <footer class="footer">
-      <span>A Lexo.AI informa e orienta, mas não substitui a análise de um advogado.</span>
+      <span>A Lexo.AI informa e orienta, mas não substitui a análise de um advogado.
+        <a href="/termos" target="_blank" rel="noopener">Termos de Uso</a> ·
+        <a href="/privacidade" target="_blank" rel="noopener">Privacidade</a></span>
       <span>Clareza é o primeiro passo. <span class="versao" id="versao"></span></span>
     </footer>
   </main>
@@ -491,6 +520,10 @@
   //   POST /api/documento           o arquivo (PDF ou foto) no corpo → 202 {tarefa}: vai para a fila do worker
   //   GET  /api/documento/{tarefa}  na_fila (posicao) | lendo | resultado da leitura por regras (src/documentos)
   //   POST /api/avaliacao           {resposta: código do evento final, voto: sim|nao, motivo?} → registro e e-mail
+  //   POST /api/aprovacao           {versao, finalidades} → {id}: balão de entrada (Termos e Política, LGPD)
+  //   POST /api/aprovacao/{id}/finalidades  {finalidade}: balão da consulta processual ou do documento. Com
+  //                                 `aprovacao` no /saude, pergunta, documento e consulta levam o cabeçalho
+  //                                 X-Aprovacao; sem o uso autorizado, o servidor responde 428
   const PLACEHOLDER = input.placeholder;
   const PLACEHOLDER_PROC = 'Número completo do processo: NNNNNNN-DD.AAAA.J.TR.OOOO';
   const TIPOS = [['ultima_movimentacao', 'Última movimentação'], ['listar_movimentacoes', 'Últimas movimentações'],
@@ -508,11 +541,160 @@
     return d;
   }
 
-  fetch('/saude').then(r => r.json()).then(d => {
+  let exigencia = null;   // {versao, finalidades} da aprovação pedida pelo servidor (null: não pede)
+  const saudePronta = fetch('/saude').then(r => r.json()).then(d => {
     document.getElementById('versao').textContent = `· LexIA ${d.versao}`;
     consultaDisponivel = d.consulta_processual;
     documentosDisponivel = d.documentos;
+    exigencia = d.aprovacao && d.aprovacao.exigida ? d.aprovacao : null;
   }).catch(() => { consultaDisponivel = false; documentosDisponivel = false; });
+
+  // ----- Aprovação de privacidade (LGPD), em balão flutuante -----
+  // Três momentos, cada um com o seu balão e a sua finalidade: ao entrar na página (Termos, Política e envio ao
+  // provedor de IA), no primeiro uso da consulta processual (número ao DataJud) e no primeiro envio de documento.
+  // O navegador guarda só {id, versao, finalidades}: um código sorteado, sem nada que identifique a pessoa.
+  const CHAVE_APROVACAO = 'lexo_aprovacao';
+  const FINALIDADES = ['responder_perguntas', 'transferencia_internacional', 'dados_saude_trabalho'];
+  const BALOES = {
+    entrada: {
+      titulo: 'Sua privacidade',
+      texto: `<p>Para responder, a Lexo.AI usa o texto que você escreve. Não pedimos cadastro e não guardamos a
+          pergunta, a resposta nem o seu IP. Antes de responder, retiramos os dados pessoais e sensíveis (saúde,
+          religião, orientação sexual, raça, opinião política) que reconhecemos. Guardamos só esta aprovação, que
+          você pode revogar na <a href="/privacidade#revogar" target="_blank" rel="noopener">Política</a>.</p>`,
+      caixas: [
+        `Li e aceito os <a href="/termos" target="_blank" rel="noopener">Termos de Uso</a> e a
+         <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>, e sou responsável pelo que
+         escrevo e envio.`,
+        `<strong>Autorizo que a minha pergunta, sem os dados reconhecidos, seja enviada a um provedor de IA nos Estados
+         Unidos, inclusive informações de saúde ligadas ao trabalho que eu escrever (como gravidez, acidente ou
+         afastamento), só para responder a ela.</strong>`],
+      recusa: 'Sem a sua aprovação, a Lexo.AI não consegue responder: a pergunta precisa ir ao modelo de linguagem. ' +
+              'Você pode ler os Termos de Uso e a Política de Privacidade e aceitar quando quiser.',
+    },
+    consulta_processual: {
+      titulo: 'Consulta processual',
+      texto: `<p>Para consultar, o número do processo é enviado à API pública do DataJud, do Conselho Nacional de
+          Justiça. Mostramos só processos públicos da Justiça do Trabalho. O número fica no registro só como código
+          (hash), sem o texto. <a href="/privacidade#consulta" target="_blank" rel="noopener">Saiba mais</a>.</p>`,
+      caixas: [`<strong>Autorizo o envio do número do processo ao DataJud (CNJ) para as consultas que eu fizer.</strong>`],
+      recusa: 'Sem a sua autorização, não consulto o processo, porque o número precisa ir ao DataJud (CNJ).',
+    },
+    ler_documentos: {
+      titulo: 'Leitura de documento',
+      texto: `<p>O arquivo é lido só no servidor da Lexo.AI, sem nenhuma IA externa. Ele fica só na memória e é
+          apagado quando a leitura começa; o resultado some em 5 minutos. Um atestado ou laudo pode ter dados de
+          saúde: eles não são guardados. <a href="/privacidade#documento" target="_blank" rel="noopener">Saiba mais</a>.</p>`,
+      caixas: [`<strong>Autorizo a leitura dos documentos que eu enviar, inclusive dos dados de saúde que eles tiverem,
+          só para mostrar o resultado a mim.</strong>`],
+      recusa: 'Sem a sua autorização, não leio o documento. Você pode copiar o trecho que quer entender e colar aqui ' +
+              'como pergunta (sem dados pessoais).',
+    },
+  };
+  function aprovacaoGuardada() {
+    try {
+      const ap = JSON.parse(localStorage.getItem(CHAVE_APROVACAO) || 'null');
+      return ap && ap.id && exigencia && ap.versao === exigencia.versao ? {finalidades: [], ...ap} : null;
+    } catch { return null; }
+  }
+  function guardarAprovacao(ap) { try { localStorage.setItem(CHAVE_APROVACAO, JSON.stringify(ap)); } catch {} }
+  function esquecerAprovacao() { try { localStorage.removeItem(CHAVE_APROVACAO); } catch {} }
+
+  let balaoAprovacao = null;   // {tipo, promessa, fechar}
+  function fecharBalaoAprovacao() { if (balaoAprovacao) balaoAprovacao.fechar(null); }
+
+  // Mostra o balão do momento e resolve com true (autorizou) ou false ("Agora não"/×).
+  function pedirAprovacao(tipo) {
+    if (balaoAprovacao && balaoAprovacao.tipo === tipo) return balaoAprovacao.promessa;
+    fecharBalaoAprovacao();
+    fecharAvaliacao(true);
+    const conf = BALOES[tipo];
+    let fechar;
+    const promessa = new Promise(resolver => {
+      const b = el('div', null, 'aprovacao');
+      b.id = 'aprovacao'; b.dataset.tipo = tipo;
+      b.setAttribute('role', 'dialog'); b.setAttribute('aria-labelledby', 'aprovacaoTitulo');
+      b.innerHTML = `<button type="button" class="fechar" aria-label="Fechar sem autorizar">×</button>
+        <p class="titulo" id="aprovacaoTitulo">${conf.titulo}</p>${conf.texto}
+        ${conf.caixas.map((c, i) => `<label${i === conf.caixas.length - 1 ? ' class="destaque"' : ''}>
+          <input type="checkbox" /><span>${c}</span></label>`).join('')}
+        <p class="erro" role="alert" hidden></p>
+        <div class="acoes"><button type="button" class="recusar">Agora não</button>
+          <button type="button" class="confirmar" disabled>${tipo === 'entrada' ? 'Concordo' : 'Autorizo'}</button></div>`;
+      const caixas = [...b.querySelectorAll('input[type=checkbox]')];
+      const confirmar = b.querySelector('.confirmar'), erro = b.querySelector('.erro');
+      caixas.forEach(c => c.addEventListener('change', () => { confirmar.disabled = !caixas.every(x => x.checked); }));
+      fechar = ok => {
+        if (!balaoAprovacao || balaoAprovacao.promessa !== promessa) return;
+        balaoAprovacao = null;
+        b.classList.remove('visivel'); setTimeout(() => b.remove(), 260);
+        resolver(!!ok);
+      };
+      b.querySelector('.recusar').addEventListener('click', () => fechar(false));
+      b.querySelector('.fechar').addEventListener('click', () => fechar(false));
+      confirmar.addEventListener('click', async () => {
+        confirmar.disabled = true; erro.hidden = true;
+        try {
+          if (tipo === 'entrada') {
+            const r = await fetch('/api/aprovacao', {method: 'POST', headers: {'Content-Type': 'application/json'},
+              body: JSON.stringify({versao: exigencia.versao, finalidades: exigencia.finalidades || FINALIDADES})});
+            const d = await lerJson(r, 'Não foi possível guardar a sua aprovação agora.');
+            guardarAprovacao({id: d.id, versao: d.versao, finalidades: d.finalidades || []});
+          } else {
+            const ap = aprovacaoGuardada();
+            const r = await fetch(`/api/aprovacao/${encodeURIComponent(ap.id)}/finalidades`, {method: 'POST',
+              headers: {'Content-Type': 'application/json'}, body: JSON.stringify({finalidade: tipo})});
+            if (r.status === 428) { esquecerAprovacao(); fechar(false); return; }
+            const d = await lerJson(r, 'Não foi possível guardar a sua autorização agora.');
+            guardarAprovacao({...ap, finalidades: d.finalidades});
+          }
+          fechar(true);
+        } catch (err) {
+          erro.textContent = err.message || 'Não foi possível guardar agora.'; erro.hidden = false;
+          confirmar.disabled = !caixas.every(x => x.checked);
+        }
+      });
+      document.body.appendChild(b);
+      setTimeout(() => b.classList.add('visivel'), 20);
+    });
+    balaoAprovacao = {tipo, promessa, fechar: ok => fechar(ok)};
+    return promessa;
+  }
+
+  // Garante a autorização do uso (`finalidade`); devolve o cabeçalho ou lança o erro com o motivo da recusa.
+  async function cabecalhoAprovacao(finalidade) {
+    await saudePronta;
+    if (!exigencia) return {};
+    if (!aprovacaoGuardada() && !(await pedirAprovacao('entrada'))) throw new Error(BALOES.entrada.recusa);
+    let ap = aprovacaoGuardada();
+    if (!ap) throw new Error(BALOES.entrada.recusa);
+    if (BALOES[finalidade] && !ap.finalidades.includes(finalidade)) {
+      if (!(await pedirAprovacao(finalidade))) throw new Error((aprovacaoGuardada() ? BALOES[finalidade] : BALOES.entrada).recusa);
+      ap = aprovacaoGuardada();
+      if (!ap) throw new Error(BALOES.entrada.recusa);
+    }
+    return {'X-Aprovacao': ap.id};
+  }
+  // Mostra o balão sem esperar (ao entrar na página, ao abrir a consulta processual, ao escolher um arquivo).
+  function oferecerAprovacao(finalidade) { cabecalhoAprovacao(finalidade).catch(() => {}); }
+
+  // fetch com a aprovação. 428: revogada, versão nova ou uso ainda não autorizado; pede de novo e tenta uma vez mais.
+  async function enviarAprovado(url, opcoes, finalidade = 'responder_perguntas') {
+    const pedir = async () => fetch(url, {...opcoes, headers: {...(opcoes.headers || {}), ...(await cabecalhoAprovacao(finalidade))}});
+    let r = await pedir();
+    if (r.status === 428) {
+      const cab = nome => (r.headers && r.headers.get && r.headers.get(nome)) || null;
+      const falta = cab('X-Aprovacao-Finalidade') || 'entrada';
+      exigencia = {...(exigencia || {finalidades: FINALIDADES}), exigida: true,
+                   versao: cab('X-Aprovacao-Versao') || (exigencia && exigencia.versao)};
+      const ap = aprovacaoGuardada();
+      if (falta === 'entrada' || !ap) esquecerAprovacao();
+      else guardarAprovacao({...ap, finalidades: ap.finalidades.filter(f => f !== falta)});
+      r = await pedir();
+    }
+    return r;
+  }
+  saudePronta.then(() => { if (exigencia && !aprovacaoGuardada()) oferecerAprovacao(null); });
 
   function el(tag, texto, classe) {
     const e = document.createElement(tag);
@@ -613,6 +795,7 @@
     let bruto = '';
     const tratar = ev => {
       if (ev.tipo === 'etapa') etapa(b, ev.mensagem, true);
+      else if (ev.tipo === 'dados_sensiveis') caixa(b, 'aviso', ev.mensagem);
       else if (ev.tipo === 'texto') { bruto += ev.delta; b.texto.innerHTML = formatar(bruto); }
       else if (ev.tipo === 'descartar') { bruto = ''; b.texto.innerHTML = ''; caixa(b, 'aviso', ev.mensagem); }
       else if (ev.tipo === 'final') {
@@ -625,7 +808,7 @@
     };
     etapa(b, 'Enviando…', true);
     try {
-      const r = await fetch('/api/perguntar', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      const r = await enviarAprovado('/api/perguntar', {method: 'POST', headers: {'Content-Type': 'application/json'},
                                                body: JSON.stringify({pergunta})});
       if (!r.ok) {
         const d = await r.json().catch(() => ({}));
@@ -673,6 +856,7 @@
     }
     modoProcesso = true;
     content.classList.add('modo-processo');
+    oferecerAprovacao('consulta_processual');
     input.placeholder = PLACEHOLDER_PROC;
     const b = addMessage('', 'bot');
     b.append(el('p', 'Envie o número completo do processo, com os 20 dígitos do padrão CNJ ' +
@@ -777,8 +961,9 @@
     const b = bolhaBot();
     etapa(b, 'Consultando o DataJud (CNJ)…', true);
     try {
-      const r = await fetch('/api/consultar_processo', {method: 'POST', headers: {'Content-Type': 'application/json'},
-                                                        body: JSON.stringify({numero, tipo: tipoConsulta})});
+      const r = await enviarAprovado('/api/consultar_processo', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                                        body: JSON.stringify({numero, tipo: tipoConsulta})},
+                                     'consulta_processual');
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(typeof d.detail === 'string' ? d.detail : 'Não foi possível consultar agora.');
       etapa(b, '', false);
@@ -795,8 +980,9 @@
     const b = bolhaBot();
     etapa(b, 'Enviando o documento…', true);
     try {
-      const r = await fetch('/api/documento', {method: 'POST', body: file,
-                                               headers: {'Content-Type': file.type || 'application/octet-stream'}});
+      const r = await enviarAprovado('/api/documento', {method: 'POST', body: file,
+                                               headers: {'Content-Type': file.type || 'application/octet-stream'}},
+                                     'ler_documentos');
       const {tarefa} = await lerJson(r, 'Não foi possível enviar o documento.');
       let d, inicio = Date.now();
       for (;;) {
@@ -927,6 +1113,7 @@
   document.getElementById('attachBtn').addEventListener('click', () => fileInput.click());
   fileInput.addEventListener('change', () => {
     fileName.textContent = fileInput.files[0] ? fileInput.files[0].name : '';
+    if (fileInput.files[0] && documentosDisponivel !== false) oferecerAprovacao('ler_documentos');
     updateSend();
   });
 

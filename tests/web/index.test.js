@@ -287,3 +287,196 @@ describe('balão de avaliação da resposta', () => {
     expect(document.querySelector('.avaliacao')).toBeNull();
   });
 });
+
+describe('LGPD: balão de privacidade ao entrar, na consulta processual e no documento', () => {
+  const VERSAO = 'termos-2026-12-12.politica-2026-12-12';
+  const ENTRADA = ['responder_perguntas', 'transferencia_internacional', 'dados_saude_trabalho'];
+  const FINAL = { tipo: 'final', texto: 'Até dez dias.', status: 'aprovada', segundos: 3, fontes: [] };
+
+  function abrirComAprovacao({ guardada, respostas } = {}) {
+    const pedidos = [], aprovacoes = [], usos = [], consultas = [], documentos = [];
+    let fila = respostas || [() => ({ ok: true, status: 200, body: corpoEmPedacos([sse(FINAL)]) })];
+    let finalidades = [...ENTRADA];
+    const p = abrirPagina('index.html', {
+      '/saude': () => respostaJson({ versao: 'teste', consulta_processual: true, documentos: true,
+                                     aprovacao: { exigida: true, versao: VERSAO, finalidades: ENTRADA,
+                                                  por_uso: ['consulta_processual', 'ler_documentos'] } }),
+      '/api/aprovacao': opcoes => { aprovacoes.push(JSON.parse(opcoes.body));
+                                    return respostaJson({ id: `ap_${aprovacoes.length}`, versao: VERSAO, finalidades }); },
+      '/api/aprovacao/ap_1/finalidades': opcoes => { const f = JSON.parse(opcoes.body).finalidade; usos.push(f);
+                                                     finalidades = [...finalidades, f]; return respostaJson({ finalidades }); },
+      '/api/perguntar': opcoes => { pedidos.push(opcoes.headers); return (fila.length > 1 ? fila.shift() : fila[0])(); },
+      '/api/consultar_processo': opcoes => { consultas.push(opcoes.headers);
+                                             return respostaJson({ status: 'ok', texto: 'Movimentação: audiência.' }); },
+      '/api/documento': opcoes => { documentos.push(opcoes.headers);
+                                    return respostaJson({ detail: 'parar aqui' }, 503); },
+    }, { localStorage: guardada ? { lexo_aprovacao: JSON.stringify(guardada) } : {} });
+    return { ...p, pedidos, aprovacoes, usos, consultas, documentos };
+  }
+  const balao = doc => doc.getElementById('aprovacao');
+  const autorizar = doc => {
+    const b = balao(doc);
+    b.querySelectorAll('input[type=checkbox]').forEach(c => {
+      c.checked = true; c.dispatchEvent(new c.ownerDocument.defaultView.Event('change'));
+    });
+    b.querySelector('.confirmar').click();
+  };
+
+  it('aparece ao entrar na página, flutuante, com os links e só libera com as duas caixas', async () => {
+    const { document, aprovacoes, window } = abrirComAprovacao();
+    const b = await esperar(() => balao(document));
+    expect(b.dataset.tipo).toBe('entrada');
+    expect(b.classList.contains('aprovacao')).toBe(true);
+    expect(document.querySelector('.aprovacao-fundo')).toBeNull();          // não é janela que cobre a página
+    expect(b.querySelector('a[href="/termos"]')).not.toBeNull();
+    expect(b.querySelector('a[href="/privacidade"]')).not.toBeNull();
+    const confirmar = b.querySelector('.confirmar');
+    expect(confirmar.disabled).toBe(true);
+    autorizar(document);
+    await esperar(() => aprovacoes.length === 1);
+    expect(aprovacoes[0]).toEqual({ versao: VERSAO, finalidades: ENTRADA });
+    await esperar(() => window.localStorage.getItem('lexo_aprovacao'));
+    expect(JSON.parse(window.localStorage.getItem('lexo_aprovacao'))).toMatchObject({ id: 'ap_1', versao: VERSAO });
+    await esperar(() => !balao(document));
+  });
+
+  it('a pergunta só sai depois da aprovação, com o código no cabeçalho', async () => {
+    const { window, document, pedidos } = abrirComAprovacao();
+    await esperar(() => balao(document));
+    enviar(window, PERGUNTA);
+    await new Promise(ok => setTimeout(ok, 30));
+    expect(pedidos).toEqual([]);
+    autorizar(document);
+    await esperar(() => pedidos.length === 1);
+    expect(pedidos[0]['X-Aprovacao']).toBe('ap_1');
+  });
+
+  it('"Agora não" fecha o balão; a pergunta pede de novo e não sai sem aprovação', async () => {
+    const { window, document, pedidos } = abrirComAprovacao();
+    (await esperar(() => balao(document))).querySelector('.recusar').click();
+    await esperar(() => !balao(document));
+    enviar(window, PERGUNTA);
+    const b = await esperar(() => balao(document));
+    b.querySelector('.recusar').click();
+    await esperar(() => bolha(document)?.querySelector('.caixa.erro'));
+    expect(bolha(document).querySelector('.caixa.erro').textContent).toMatch(/Sem a sua aprovação/);
+    expect(pedidos).toEqual([]);
+  });
+
+  it('com a aprovação guardada, não mostra o balão de entrada', async () => {
+    const { window, document, pedidos } = abrirComAprovacao({ guardada: { id: 'ap_9', versao: VERSAO, finalidades: ENTRADA } });
+    enviar(window, PERGUNTA);
+    await esperar(() => pedidos.length === 1);
+    expect(pedidos[0]['X-Aprovacao']).toBe('ap_9');
+    expect(balao(document)).toBeNull();
+  });
+
+  it('a consulta processual pede a autorização própria antes de enviar o número', async () => {
+    const { window, document, usos, consultas } = abrirComAprovacao();
+    await esperar(() => balao(document));
+    autorizar(document);
+    await esperar(() => !balao(document));
+    enviar(window, CNJ);
+    const b = await esperar(() => balao(document)?.dataset.tipo === 'consulta_processual' && balao(document));
+    expect(b.textContent).toMatch(/DataJud/);
+    expect(consultas).toEqual([]);
+    autorizar(document);
+    await esperar(() => consultas.length === 1);
+    expect(usos).toEqual(['consulta_processual']);
+    expect(consultas[0]['X-Aprovacao']).toBe('ap_1');
+  });
+
+  it('abrir o card da consulta processual já mostra o balão dela', async () => {
+    const { document } = abrirComAprovacao({ guardada: { id: 'ap_1', versao: VERSAO, finalidades: ENTRADA } });
+    await new Promise(ok => setTimeout(ok, 20));
+    document.querySelector('.help-card[data-processo]').click();
+    const b = await esperar(() => balao(document));
+    expect(b.dataset.tipo).toBe('consulta_processual');
+  });
+
+  it('escolher um arquivo mostra o balão da leitura; sem autorizar, o documento não é enviado', async () => {
+    const { window, document, documentos } = abrirComAprovacao({ guardada: { id: 'ap_1', versao: VERSAO, finalidades: ENTRADA } });
+    await new Promise(ok => setTimeout(ok, 20));
+    enviarArquivo(window, 'atestado.pdf', 'application/pdf');
+    const b = await esperar(() => balao(document));
+    expect(b.dataset.tipo).toBe('ler_documentos');
+    expect(b.textContent).toMatch(/dados de saúde/);
+    b.querySelector('.recusar').click();
+    await esperar(() => bolha(document)?.querySelector('.caixa.erro'));
+    expect(bolha(document).querySelector('.caixa.erro').textContent).toMatch(/não leio o documento/);
+    expect(documentos).toEqual([]);
+  });
+
+  it('autorizada a leitura, o documento sai com o código', async () => {
+    const { window, document, documentos, usos } = abrirComAprovacao({ guardada: { id: 'ap_1', versao: VERSAO, finalidades: ENTRADA } });
+    await new Promise(ok => setTimeout(ok, 20));
+    enviarArquivo(window, 'atestado.pdf', 'application/pdf');
+    await esperar(() => balao(document));
+    autorizar(document);
+    await esperar(() => documentos.length === 1);
+    expect(usos).toEqual(['ler_documentos']);
+    expect(documentos[0]['X-Aprovacao']).toBe('ap_1');
+  });
+
+  it('428 do servidor (aprovação revogada) mostra o balão de novo e reenvia', async () => {
+    const recusa = () => ({ ok: false, status: 428, json: async () => ({ detail: 'x' }),
+                            headers: { get: n => ({ 'X-Aprovacao-Versao': VERSAO, 'X-Aprovacao-Finalidade': 'entrada' })[n] } });
+    const ok = () => ({ ok: true, status: 200, body: corpoEmPedacos([sse(FINAL)]) });
+    const { window, document, pedidos } = abrirComAprovacao({ guardada: { id: 'ap_revogada', versao: VERSAO, finalidades: ENTRADA },
+                                                              respostas: [recusa, ok] });
+    enviar(window, PERGUNTA);
+    await esperar(() => balao(document));
+    expect(window.localStorage.getItem('lexo_aprovacao')).toBeNull();
+    autorizar(document);
+    await esperar(() => pedidos.length === 2);
+    expect(pedidos.map(h => h['X-Aprovacao'])).toEqual(['ap_revogada', 'ap_1']);
+  });
+
+  it('avisa quais categorias de dado sensível saíram da pergunta', async () => {
+    const aviso = { tipo: 'dados_sensiveis', categorias: ['saude'],
+                    mensagem: 'Para proteger você, retiramos da pergunta o que identificava dado de saúde.' };
+    const { document } = perguntarCom([sse(aviso), sse(FINAL)]);
+    const caixa = await esperar(() => bolha(document)?.querySelector('.caixa.aviso'));
+    expect(caixa.textContent).toBe(aviso.mensagem);
+  });
+
+  it('o rodapé liga os Termos de Uso e a Privacidade', () => {
+    const { document } = abrirPagina('index.html');
+    expect(document.querySelector('.footer a[href="/termos"]')).not.toBeNull();
+    expect(document.querySelector('.footer a[href="/privacidade"]')).not.toBeNull();
+  });
+});
+
+describe('Política de Privacidade: revogar a aprovação', () => {
+  it('revoga no servidor e apaga o código do navegador', async () => {
+    const apagados = [];
+    const p = abrirPagina('privacidade.html', {
+      '/api/aprovacao/ap_7': opcoes => { apagados.push(opcoes.method); return respostaJson({ revogada: true }); },
+    }, { localStorage: { lexo_aprovacao: JSON.stringify({ id: 'ap_7', versao: 'v' }) } });
+    p.document.getElementById('revogar').click();
+    await esperar(() => p.document.getElementById('estadoAprovacao').textContent.startsWith('Aprovação revogada'));
+    expect(apagados).toEqual(['DELETE']);
+    expect(p.window.localStorage.getItem('lexo_aprovacao')).toBeNull();
+  });
+});
+
+describe('cancelamento da API', () => {
+  it('só libera com a chave e a confirmação, e mostra o protocolo', async () => {
+    const pedidos = [];
+    const p = abrirPagina('cancelar.html', {
+      '/v1/cancelar': opcoes => { pedidos.push(opcoes.headers.Authorization);
+                                  return respostaJson({ cancelado: true, protocolo: 'cn_1', data: '2026-12-12', id_chave: 'ab12' }); },
+    });
+    const doc = p.document, ev = nome => new p.window.Event(nome, { bubbles: true });
+    const botao = doc.getElementById('botao');
+    doc.getElementById('chave').value = 'lx_abc';
+    doc.getElementById('chave').dispatchEvent(ev('input'));
+    expect(botao.disabled).toBe(true);
+    doc.getElementById('certeza').checked = true;
+    doc.getElementById('certeza').dispatchEvent(ev('change'));
+    expect(botao.disabled).toBe(false);
+    doc.getElementById('cancelar').dispatchEvent(new p.window.Event('submit', { cancelable: true }));
+    await esperar(() => doc.getElementById('resultado').textContent.includes('cn_1'));
+    expect(pedidos).toEqual(['Bearer lx_abc']);
+  });
+});

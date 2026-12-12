@@ -1,0 +1,388 @@
+"""LGPD (2026-12-12; docs/lgpd.md): Política e Termos, aprovação guardada sozinha no banco, retirada de dados
+sensíveis, contratação com divulgação do plano e cancelamento simples."""
+import json
+import os
+import re
+import tempfile
+import unittest
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from src.agentes import casos_sensiveis as cs
+from src.integracao import aprovacoes as ap
+from src.integracao import contratacao as ct
+from src.integracao import dados_sensiveis as ds
+from src.integracao import metricas as mt
+from src.integracao.api import FINALIDADES_ENTRADA, FINALIDADES_POR_USO, criar_app
+from src.integracao.chaves_api import ChavesAPI, listar
+
+WEB = Path('src/integracao/web')
+
+
+class ServicoFalso:
+    versao = 'agentes-teste'
+
+    def __init__(self):
+        self.perguntas = []
+
+    def responder(self, pergunta, publico=None):
+        self.perguntas.append(pergunta)
+        yield dict(tipo='final', texto='ok', status='aprovada', fontes=[], versao='agentes-teste', segundos=0.1,
+                   tokens=100)
+
+
+def _app(**kw):
+    servico = kw.pop('servico', ServicoFalso())
+    aprovacoes = kw.pop('aprovacoes', ap.AprovacoesMemoria())
+    return TestClient(criar_app(servico, aprovacoes=aprovacoes, **kw)), servico, aprovacoes
+
+
+def _aprovar(c, aprovacoes):
+    r = c.post('/api/aprovacao', json=dict(versao=aprovacoes.versao, finalidades=list(FINALIDADES_ENTRADA)))
+    assert r.status_code == 200, r.text
+    return r.json()['id']
+
+
+class TestTextos(unittest.TestCase):
+    def test_paginas_servidas_e_versionadas(self):
+        c, _, _ = _app()
+        for rota, trecho in (('/privacidade', 'Política de Privacidade'), ('/termos', 'Termos de Uso'),
+                             ('/cancelar', 'Cancelar a API')):
+            r = c.get(rota)
+            self.assertEqual(r.status_code, 200, rota)
+            self.assertIn(trecho, r.text)
+        docs = ap.documentos_vigentes()
+        self.assertRegex(docs['versao'], r'^termos-\d{4}-\d{2}-\d{2}\.politica-\d{4}-\d{2}-\d{2}$')
+
+    def test_politica_cobre_o_que_a_lgpd_pede(self):
+        texto = (WEB / 'privacidade.html').read_text(encoding='utf-8')
+        for item in ('art. 7º, I', 'art. 11, I', 'art. 33, VIII', 'art. 7º, IX', 'art. 18', 'art. 48', 'art. 14',
+                     'Groq', 'Estados Unidos', 'DataJud', 'Google Fonts', 'localStorage', 'Revogar a minha aprovação',
+                     '90 dias', 'só a sua aprovação', 'ANPD', 'digital.forensics.tracing@gmail.com'):
+            self.assertIn(item, texto, item)
+        self.assertNotIn('não usa cookies nem guarda o histórico da conversa no seu navegador: ao fechar a aba, a '
+                         'conversa some. As fontes', texto)    # a frase velha, que ignorava o localStorage
+
+    def test_termos_tem_responsabilidade_e_clausula_de_remocao(self):
+        texto = (WEB / 'termos.html').read_text(encoding='utf-8')
+        for item in ('Responsabilidade pelo conteúdo que você envia', 'Remoção de conteúdo e suspensão pelo serviço',
+                     'suspender ou revogar uma chave', 'não é consultoria jurídica', 'art. 49', 'art. 101, I',
+                     '/cancelar', 'nova análise'):
+            self.assertIn(item, texto, item)
+
+    def test_pagina_principal_liga_termos_e_privacidade(self):
+        c, _, _ = _app()
+        html = c.get('/').text
+        self.assertIn('href="/termos"', html)
+        self.assertIn('href="/privacidade"', html)
+        self.assertIn('X-Aprovacao', html)
+
+
+class TestAprovacao(unittest.TestCase):
+    def test_sem_aprovacao_428_e_nada_chega_ao_motor(self):
+        c, servico, aprovacoes = _app()
+        r = c.post('/api/perguntar', json=dict(pergunta='Tenho direito a férias?'))
+        self.assertEqual(r.status_code, 428)
+        self.assertEqual(r.headers['x-aprovacao-versao'], aprovacoes.versao)
+        self.assertEqual(servico.perguntas, [])
+        for rota, corpo in (('/api/consultar_processo', dict(numero='0000000-00.2024.5.02.0000')),):
+            self.assertEqual(c.post(rota, json=corpo).status_code, 503)   # sem consulta: 503 vem antes
+        self.assertEqual(c.post('/api/perguntar', json=dict(pergunta='Tenho direito a férias?'),
+                                headers={'X-Aprovacao': 'ap_inventado'}).status_code, 428)
+
+    def test_com_aprovacao_responde_e_saude_informa_a_versao(self):
+        c, servico, aprovacoes = _app()
+        saude = c.get('/saude').json()['aprovacao']
+        self.assertEqual(saude['versao'], aprovacoes.versao)
+        self.assertEqual(saude['finalidades'], list(FINALIDADES_ENTRADA))
+        id_ap = _aprovar(c, aprovacoes)
+        r = c.post('/api/perguntar', json=dict(pergunta='Tenho direito a férias?'), headers={'X-Aprovacao': id_ap})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(servico.perguntas, ['Tenho direito a férias?'])
+
+    def test_banco_guarda_so_a_aprovacao(self):
+        c, _, aprovacoes = _app()
+        id_ap = _aprovar(c, aprovacoes)
+        c.post('/api/perguntar', json=dict(pergunta='Meu CPF é 123.456.789-09, tenho férias?'),
+               headers={'X-Aprovacao': id_ap})
+        linha = aprovacoes.obter(id_ap)
+        self.assertEqual(set(linha), set(ap.COLUNAS))
+        gravado = json.dumps(linha, default=str, ensure_ascii=False)
+        for proibido in ('123.456', 'férias', 'testclient', '127.0.0.1'):
+            self.assertNotIn(proibido, gravado)
+        self.assertEqual(linha['termos_sha256'], ap.documentos_vigentes()['termos_sha256'])
+        self.assertEqual(linha['finalidades'], list(FINALIDADES_ENTRADA))
+
+    def test_revogar_vale_na_hora(self):
+        c, _, aprovacoes = _app()
+        id_ap = _aprovar(c, aprovacoes)
+        self.assertEqual(c.delete(f'/api/aprovacao/{id_ap}').json(), dict(revogada=True))
+        self.assertEqual(c.delete(f'/api/aprovacao/{id_ap}').status_code, 404)
+        self.assertEqual(c.post('/api/perguntar', json=dict(pergunta='Tenho direito a férias?'),
+                                headers={'X-Aprovacao': id_ap}).status_code, 428)
+
+    def test_versao_nova_dos_textos_pede_de_novo(self):
+        c, _, aprovacoes = _app()
+        id_ap = _aprovar(c, aprovacoes)
+        aprovacoes.documentos = dict(aprovacoes.documentos, versao='termos-2027-01-01.politica-2027-01-01')
+        self.assertEqual(c.post('/api/perguntar', json=dict(pergunta='Tenho direito a férias?'),
+                                headers={'X-Aprovacao': id_ap}).status_code, 428)
+        velha = c.post('/api/aprovacao', json=dict(versao='termos-2026-12-12.politica-2026-12-12',
+                                                   finalidades=list(FINALIDADES_ENTRADA)))
+        self.assertEqual(velha.status_code, 409)
+
+    def test_aprovacao_exige_todas_as_finalidades(self):
+        c, _, aprovacoes = _app()
+        for finalidades in ([], ['responder_perguntas'], list(FINALIDADES_ENTRADA) + ['vender_dados']):
+            r = c.post('/api/aprovacao', json=dict(versao=aprovacoes.versao, finalidades=finalidades))
+            self.assertEqual(r.status_code, 400, finalidades)
+
+    def test_consulta_e_documento_pedem_autorizacao_propria(self):
+        class Consulta:
+            def consultar(self, numero, tipo):
+                return dict(status='ok', texto='ok', origem='datajud')
+
+        class Documentos:
+            def disponivel(self):
+                return True
+
+            def enviar(self, dados):
+                return 't1'
+        c, _, aprovacoes = _app(consulta=Consulta(), documentos=Documentos())
+        self.assertEqual(c.get('/saude').json()['aprovacao']['por_uso'], list(FINALIDADES_POR_USO))
+        id_ap = _aprovar(c, aprovacoes)
+        cab = {'X-Aprovacao': id_ap}
+        pdf = b'%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF'
+
+        def consultar():
+            return c.post('/api/consultar_processo', json=dict(numero='0000123-45.2023.5.10.0001'), headers=cab)
+
+        def enviar():
+            return c.post('/api/documento', content=pdf, headers=dict(cab, **{'Content-Type': 'application/pdf'}))
+        for chamar, finalidade in ((consultar, 'consulta_processual'), (enviar, 'ler_documentos')):
+            r = chamar()
+            self.assertEqual(r.status_code, 428, finalidade)
+            self.assertEqual(r.headers['x-aprovacao-finalidade'], finalidade)
+            ok = c.post(f'/api/aprovacao/{id_ap}/finalidades', json=dict(finalidade=finalidade))
+            self.assertIn(finalidade, ok.json()['finalidades'])
+            self.assertIn(chamar().status_code, (200, 202), finalidade)
+        linha = aprovacoes.obter(id_ap)
+        self.assertEqual(linha['finalidades'], list(FINALIDADES_ENTRADA) + ['consulta_processual', 'ler_documentos'])
+        # sem a aprovação de entrada, a falta apontada é a da entrada
+        r = c.post('/api/consultar_processo', json=dict(numero='0000123-45.2023.5.10.0001'))
+        self.assertEqual(r.headers['x-aprovacao-finalidade'], 'entrada')
+
+    def test_autorizacao_de_uso_so_numa_aprovacao_valida(self):
+        c, _, aprovacoes = _app()
+        id_ap = _aprovar(c, aprovacoes)
+        self.assertEqual(c.post(f'/api/aprovacao/{id_ap}/finalidades', json=dict(finalidade='vender')).status_code, 400)
+        self.assertEqual(c.post('/api/aprovacao/ap_inventada/finalidades',
+                                json=dict(finalidade='ler_documentos')).status_code, 428)
+        c.delete(f'/api/aprovacao/{id_ap}')
+        self.assertEqual(c.post(f'/api/aprovacao/{id_ap}/finalidades',
+                                json=dict(finalidade='ler_documentos')).status_code, 428)
+
+    def test_sem_armazenamento_nao_pede(self):
+        c = TestClient(criar_app(ServicoFalso()))
+        self.assertNotIn('aprovacao', c.get('/saude').json())
+        self.assertEqual(c.post('/api/perguntar', json=dict(pergunta='Tenho direito a férias?')).status_code, 200)
+
+    def test_banco_fora_do_ar_responde_503(self):
+        class Quebrado(ap.AprovacoesMemoria):
+            def valida(self, *a, **k):
+                raise ConnectionError
+        c, _, _ = _app(aprovacoes=Quebrado())
+        self.assertEqual(c.post('/api/perguntar', json=dict(pergunta='Tenho direito a férias?'),
+                                headers={'X-Aprovacao': 'ap_x'}).status_code, 503)
+
+    def test_tabela_do_postgres_nao_tem_coluna_de_conteudo(self):
+        colunas = re.findall(r'^ {4}(\w+) ', ap.CRIAR_TABELA, re.M)
+        self.assertEqual(tuple(colunas), ap.COLUNAS)
+        for proibida in ('ip', 'pergunta', 'resposta', 'nome', 'email', 'texto'):
+            self.assertNotIn(proibida, colunas)
+
+    @unittest.skipUnless(os.environ.get('LEXIA_TESTE_POSTGRES'), 'defina LEXIA_TESTE_POSTGRES com a URL do banco')
+    def test_postgres_de_verdade(self):
+        banco = ap.AprovacoesPostgres(os.environ['LEXIA_TESTE_POSTGRES'])
+        try:
+            linha = banco.registrar('uso_pagina', FINALIDADES_ENTRADA)
+            self.assertTrue(banco.valida(linha['id']))
+            self.assertFalse(banco.valida(linha['id'], finalidade='ler_documentos'))
+            self.assertIn('ler_documentos', banco.acrescentar(linha['id'], 'ler_documentos'))
+            self.assertEqual(banco.acrescentar(linha['id'], 'ler_documentos').count('ler_documentos'), 1)
+            self.assertTrue(banco.valida(linha['id'], finalidade='ler_documentos'))
+            self.assertTrue(banco.revogar(linha['id']))
+            self.assertFalse(banco.valida(linha['id']))
+            self.assertFalse(banco.revogar(linha['id']))
+            self.assertIsNone(banco.acrescentar(linha['id'], 'consulta_processual'))
+            banco._executar('DELETE FROM lexia_aprovacoes WHERE id = %s', (linha['id'],))
+        finally:
+            banco.fechar()
+
+
+class TestDadosSensiveis(unittest.TestCase):
+    CASOS = (
+        ('Sou portador de HIV e fui demitido, é discriminação?', ['saude'], 'doença grave'),
+        ('Tenho CID F32.1 e a empresa me demitiu', ['saude'], '[CID]'),
+        ('Sou evangélica e não querem me dar folga no sábado', ['religiao'], '[religião]'),
+        ('Fui demitido por ser gay', ['orientacao_sexual'], '[orientação sexual]'),
+        ('Sou mulher trans e me chamam pelo nome antigo', ['identidade_genero'], 'mulher [identidade de gênero]'),
+        ('Fui chamado de macaco por ser negro, isso é racismo?', ['raca_cor'], 'por ser [raça ou cor]'),
+        ('Sou filiado ao PT e meu chefe me persegue', ['opiniao_politica'], '[opinião política]'),
+        ('Fiz exame de DNA na admissão, pode?', ['genetico'], '[dado genético]'),
+        ('Tive câncer de mama e voltei do INSS, posso ser demitida?', ['saude'], 'doença grave'),
+    )
+    FICAM = ('Estou grávida e fui demitida', 'Sou filiado ao novo sindicato', 'Moro no Espírito Santo, tenho férias?',
+             'A foto da carteira está em preto e branco', 'Meu nome está na lista negra',
+             'Sofri acidente de trabalho e estou afastado pelo INSS', 'Sou pessoa com deficiência, tenho cota?',
+             'O ponto biométrico não registrou minha hora extra', 'Tive doença ocupacional, tenho estabilidade?')
+
+    def test_retira_e_troca_por_expressao_geral(self):
+        for texto, categorias, troca in self.CASOS:
+            limpo, achadas = ds.limpar(texto)
+            self.assertEqual(achadas, categorias, texto)
+            self.assertIn(troca, limpo, texto)
+
+    def test_mantem_o_que_a_resposta_trabalhista_precisa(self):
+        for texto in self.FICAM:
+            self.assertEqual(ds.limpar(texto), (texto, []), texto)
+
+    def test_casos_de_risco_continuam_reconhecidos(self):
+        limpo, achadas = ds.limpar('Estou com depressão e quero me matar por causa do chefe')
+        self.assertEqual(achadas, ['saude'])
+        self.assertEqual(cs.risco_imediato(limpo), 'suicidio')
+
+    def test_aviso_so_com_categorias(self):
+        msg = ds.aviso(['saude', 'religiao'])
+        self.assertIn('dado de saúde e religião', msg)
+        self.assertEqual(ds.aviso([]), '')
+
+    def test_pagina_motor_recebe_limpa_e_pessoa_e_avisada(self):
+        c, servico, aprovacoes = _app()
+        id_ap = _aprovar(c, aprovacoes)
+        antes = mt.DADOS_SENSIVEIS.labels('saude')._value.get()
+        r = c.post('/api/perguntar', json=dict(pergunta='Sou portador de HIV e fui demitido, é discriminação?'),
+                   headers={'X-Aprovacao': id_ap})
+        eventos = [json.loads(l[6:]) for l in r.text.split('\n\n') if l.startswith('data: ')]
+        self.assertEqual(eventos[0]['tipo'], 'dados_sensiveis')
+        self.assertEqual(eventos[0]['categorias'], ['saude'])
+        self.assertNotIn('HIV', json.dumps(eventos, ensure_ascii=False))
+        self.assertEqual(servico.perguntas, ['Sou portador de doença grave e fui demitido, é discriminação?'])
+        self.assertEqual(mt.DADOS_SENSIVEIS.labels('saude')._value.get(), antes + 1)
+        self.assertNotIn('HIV', mt.exportar()[0].decode())
+
+    def test_api_dos_escritorios_informa_o_que_saiu(self):
+        with tempfile.TemporaryDirectory() as d:
+            chaves = ChavesAPI(Path(d) / 'chaves.json')
+            chave, _ = chaves.criar('Escritório Teste')
+            c, servico, _ = _app(chaves=chaves)
+            r = c.post('/v1/perguntar', json=dict(pergunta='Fui demitido por ser gay, cabe indenização?'),
+                       headers={'Authorization': f'Bearer {chave}'})
+            self.assertEqual(r.status_code, 200)
+            self.assertEqual(r.json()['dados_sensiveis_removidos'], ['orientacao_sexual'])
+            self.assertNotIn('gay', servico.perguntas[0])
+
+
+class TestContratacaoECancelamento(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        pasta = Path(self.tmp.name)
+        self.caminho_chaves = pasta / 'chaves.json'
+        self.chaves = ChavesAPI(self.caminho_chaves)
+        self.convites = ct.Convites(pasta / 'convites.json')
+        self.c, _, self.aprovacoes = _app(chaves=self.chaves, convites=self.convites)
+        self.planos = ct.carregar_planos()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _corpo(self, convite, **kw):
+        return dict(dict(convite=convite, plano='piloto', plano_versao=self.planos['versao'],
+                         documentos_versao=self.aprovacoes.versao,
+                         aceites=dict(plano=True, termos=True, politica=True, transferencia=True)), **kw)
+
+    def test_divulgacao_completa_antes_do_aceite(self):
+        html = self.c.get('/contratar').text
+        divulgacao, aceite = html.index('1. O plano'), html.index('3. Aceite')
+        plano = self.planos['planos'][0]
+        for campo in ct.CAMPOS_OBRIGATORIOS:
+            posicao = html.find(plano[campo].split(':')[0][:40])
+            self.assertGreater(posicao, divulgacao, campo)
+            self.assertLess(posicao, aceite, campo)
+        self.assertIn(f'data-planos-versao="{self.planos["versao"]}"', html)
+        self.assertIn(f'data-documentos-versao="{self.aprovacoes.versao}"', html)
+        self.assertNotIn('{{', html)
+
+    def test_plano_sem_campo_da_divulgacao_nao_carrega(self):
+        with tempfile.TemporaryDirectory() as d:
+            ruim = json.loads(ct.PLANOS.read_text(encoding='utf-8'))
+            ruim['planos'][0]['cancelamento'] = ''
+            caminho = Path(d) / 'planos.json'
+            caminho.write_text(json.dumps(ruim), encoding='utf-8')
+            with self.assertRaises(ValueError):
+                ct.carregar_planos(caminho)
+            ruim['planos'][0].update(cancelamento='x', preco_centavos=9900, renovacao='Mensal.')
+            caminho.write_text(json.dumps(ruim), encoding='utf-8')
+            with self.assertRaises(ValueError):       # plano pago sem dizer como renova
+                ct.carregar_planos(caminho)
+
+    def test_contrata_cancela_e_a_chave_para_na_hora(self):
+        convite, _ = self.convites.criar('Escritório Exemplo', 'piloto')
+        r = self.c.post('/api/contratacao', json=self._corpo(convite))
+        self.assertEqual(r.status_code, 200, r.text)
+        d = r.json()
+        self.assertTrue(d['chave'].startswith('lx_'))
+        contrato = self.aprovacoes.obter(d['protocolo'])
+        self.assertEqual((contrato['tipo'], contrato['referencia']), ('contratacao_api', d['id_chave']))
+        registro = next(x for x in listar(self.caminho_chaves) if x['id'] == d['id_chave'])
+        self.assertEqual((registro['plano'], registro['aprovacao']), ('piloto', d['protocolo']))
+        self.assertEqual(registro['perguntas_por_hora'], self.planos['planos'][0]['perguntas_por_hora'])
+        self.assertNotIn(d['chave'], self.caminho_chaves.read_text(encoding='utf-8'))
+        # convite é de uso único
+        self.assertEqual(self.c.post('/api/contratacao', json=self._corpo(convite)).status_code, 403)
+
+        cabecalho = {'Authorization': f"Bearer {d['chave']}"}
+        self.assertEqual(self.c.post('/v1/perguntar', json=dict(pergunta='Tenho direito a férias?'),
+                                     headers=cabecalho).status_code, 200)
+        cancelado = self.c.post('/v1/cancelar', headers=cabecalho)
+        self.assertEqual(cancelado.status_code, 200)
+        cn = cancelado.json()
+        self.assertTrue(cn['cancelado'])
+        self.assertEqual(self.aprovacoes.obter(cn['protocolo'])['tipo'], 'cancelamento_api')
+        self.assertIsNotNone(self.aprovacoes.obter(d['protocolo'])['revogado_em'])
+        self.assertEqual(self.c.post('/v1/perguntar', json=dict(pergunta='Tenho direito a férias?'),
+                                     headers=cabecalho).status_code, 401)
+        self.assertEqual(self.c.post('/v1/cancelar', headers=cabecalho).status_code, 401)
+        registro = next(x for x in listar(self.caminho_chaves) if x['id'] == d['id_chave'])
+        self.assertEqual(registro['motivo_revogacao'], 'pelo_cliente')
+
+    def test_sem_todos_os_aceites_ou_com_versao_velha_nao_contrata(self):
+        convite, _ = self.convites.criar('Escritório Exemplo', 'piloto')
+        faltando = self._corpo(convite, aceites=dict(plano=True, termos=True, politica=True, transferencia=False))
+        self.assertEqual(self.c.post('/api/contratacao', json=faltando).status_code, 400)
+        self.assertEqual(self.c.post('/api/contratacao', json=self._corpo(convite, plano_versao='2020-01-01')).status_code, 409)
+        self.assertEqual(self.c.post('/api/contratacao', json=self._corpo(convite, documentos_versao='velha')).status_code, 409)
+        self.assertEqual(self.c.post('/api/contratacao', json=self._corpo('cv_inventado')).status_code, 403)
+        self.assertEqual(listar(self.caminho_chaves), [])
+        self.assertIsNotNone(self.convites.conferir(convite))     # o convite continua valendo
+
+    def test_convite_vencido(self):
+        from datetime import date, timedelta
+        convite, _ = self.convites.criar('Escritório Exemplo', 'piloto', dias=1, hoje=date.today() - timedelta(days=3))
+        self.assertEqual(self.c.post('/api/contratacao', json=self._corpo(convite)).status_code, 403)
+
+    def test_cancelar_sem_chave(self):
+        self.assertEqual(self.c.post('/v1/cancelar').status_code, 401)
+        self.assertEqual(self.c.post('/v1/cancelar', headers={'Authorization': 'Bearer lx_inventada'}).status_code, 401)
+
+    def test_suspensao_pela_lexo_ai_marca_o_motivo(self):
+        chave, reg = self.chaves.criar('Escritório Exemplo')
+        self.assertTrue(self.chaves.revogar(reg['id'], 'pela_lexo_ai'))
+        self.assertEqual(listar(self.caminho_chaves)[0]['motivo_revogacao'], 'pela_lexo_ai')
+        self.assertEqual(self.c.post('/v1/perguntar', json=dict(pergunta='Tenho direito a férias?'),
+                                     headers={'Authorization': f'Bearer {chave}'}).status_code, 401)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -4,7 +4,21 @@ Rotas:
   GET  /               página (src/integracao/web/index.html; front Lexo.AI desde 2026-12-04)
   GET  /classico       página anterior (src/integracao/web/classico.html)
   GET  /saude          versão em produção
-  GET  /privacidade    como os dados são tratados (LGPD)
+  GET  /privacidade    Política de Privacidade (LGPD), com o botão de revogar a aprovação
+  GET  /termos         Termos de Uso (responsabilidade pelo conteúdo, remoção e suspensão pelo serviço)
+LGPD (2026-12-12; docs/lgpd.md), ligada com `aprovacoes` (src/integracao/aprovacoes.py):
+  POST   /api/aprovacao        {"versao", "finalidades"} → {"id", "versao", "finalidades"}: balão de entrada da página
+                               (Termos, Política, envio ao provedor de IA). O banco guarda só isso (código, data,
+                               versão e hash dos textos, finalidades)
+  POST   /api/aprovacao/{id}/finalidades  {"finalidade": "consulta_processual"|"ler_documentos"}: balão do primeiro
+                               uso da consulta ou da leitura de documento → {"finalidades"}
+  DELETE /api/aprovacao/{id}   revoga. Sem cabeçalho `X-Aprovacao` que autorize o uso → 428, com `X-Aprovacao-Versao`
+                               e `X-Aprovacao-Finalidade` (entrada, consulta_processual ou ler_documentos)
+  Dados sensíveis (dados_sensiveis.py) saem da pergunta antes do motor; a página recebe um evento `dados_sensiveis`
+  com as categorias (nunca o termo), e a API dos escritórios, o campo `dados_sensiveis_removidos`.
+  GET  /contratar      divulgação do plano (planos.json) antes do aceite; POST /api/contratacao com convite de uso
+                       único (contratacao.Convites) cria a chave e guarda a aprovação `contratacao_api`
+  GET  /cancelar       página; POST /v1/cancelar (Bearer) revoga a chave na hora e devolve o protocolo
   POST /api/perguntar  {"pergunta": "..."} → text/event-stream, um evento `data: {json}` por evento do
                        `servico.Servico.responder` (etapa, texto, descartar, final)
   POST /api/consultar_processo  {"numero": "...", "tipo": "ultima_movimentacao"|"listar_movimentacoes"|
@@ -61,9 +75,12 @@ from fastapi.responses import FileResponse, JSONResponse, Response, StreamingRes
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
+from . import contratacao as ct
+from . import dados_sensiveis as ds
 from . import guardrails as g
 from . import metricas as mt
 from . import rastreio
+from .aprovacoes import FINALIDADES, documentos_vigentes
 from .abuso import RegistroAbuso
 from .avaliacao import MOTIVOS, VOTOS, Avaliacoes
 from .servico import VERSAO
@@ -71,6 +88,18 @@ from .servico import VERSAO
 PAGINA = Path(__file__).with_name('web') / 'index.html'
 PAGINA_CLASSICA = Path(__file__).with_name('web') / 'classico.html'
 PAGINA_PRIVACIDADE = Path(__file__).with_name('web') / 'privacidade.html'
+PAGINA_TERMOS = Path(__file__).with_name('web') / 'termos.html'
+PAGINA_CONTRATAR = Path(__file__).with_name('web') / 'contratar.html'
+PAGINA_CANCELAR = Path(__file__).with_name('web') / 'cancelar.html'
+# Balão de entrada: sem elas não dá para responder (Política, "bases legais"; LGPD, art. 9º, § 3º). A consulta
+# processual e a leitura de documento têm balão próprio, no primeiro uso (consentimento por finalidade, art. 8º, § 4º).
+FINALIDADES_ENTRADA = ('responder_perguntas', 'transferencia_internacional', 'dados_saude_trabalho')
+FINALIDADES_POR_USO = ('consulta_processual', 'ler_documentos')
+ACEITES_CONTRATACAO = ('plano', 'termos', 'politica', 'transferencia')
+ROTULOS_PLANO = (('preco', 'Preço'), ('periodicidade', 'Periodicidade'), ('renovacao', 'Renovação'), ('cotas', 'Cotas'),
+                 ('cancelamento', 'Cancelamento'), ('arrependimento', 'Arrependimento (7 dias)'),
+                 ('dados_apos_cancelamento', 'Seus dados depois do cancelamento'),
+                 ('suspensao', 'Suspensão pela Lexo.AI'))
 MAX_CORPO = 16 * 1024
 MAX_DOCUMENTO = 10 * 1024 * 1024
 ROTA_DOCUMENTO = '/api/documento'
@@ -89,6 +118,23 @@ class Pergunta(BaseModel):
 class PerguntaAPI(BaseModel):
     pergunta: str
     publico: str = 'advogado'
+
+
+class PedidoAprovacao(BaseModel):
+    versao: str
+    finalidades: list[str]
+
+
+class PedidoFinalidade(BaseModel):
+    finalidade: str
+
+
+class PedidoContratacao(BaseModel):
+    convite: str
+    plano: str
+    plano_versao: str
+    documentos_versao: str
+    aceites: dict[str, bool]
 
 
 class PedidoConsulta(BaseModel):
@@ -157,6 +203,18 @@ class OrcamentoTokens:
                     del self.gastos[k]
 
 
+def _html_planos(planos: dict) -> str:
+    """Cada plano com todos os campos da divulgação, antes das caixas de aceite (CDC, art. 6º, III, e art. 31)."""
+    import html
+    blocos = []
+    for p in planos['planos']:
+        marcado = ' checked' if len(planos['planos']) == 1 else ''
+        itens = ''.join(f'<dt>{rotulo}</dt><dd>{html.escape(str(p[campo]))}</dd>' for campo, rotulo in ROTULOS_PLANO)
+        blocos.append(f'<div class="plano"><label class="escolha"><input type="radio" name="plano" '
+                      f'value="{html.escape(p["id"])}"{marcado} /> {html.escape(p["nome"])}</label><dl>{itens}</dl></div>')
+    return '\n'.join(blocos)
+
+
 def _ip(request, confiar_proxy):
     if confiar_proxy:
         encaminhado = request.headers.get('x-forwarded-for')
@@ -168,7 +226,8 @@ def _ip(request, confiar_proxy):
 def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=1500, confiar_proxy=False, consulta=None,
               max_corpo=MAX_CORPO, abuso: RegistroAbuso | None = None, documentos=None, max_documento=MAX_DOCUMENTO,
               tokens_por_hora=0, avaliacoes: Avaliacoes | None = None, registrar_avaliacao=None, enviador=None,
-              avaliacoes_por_hora=60, chaves=None, registrar_api=None, metricas_token: str | None = None):
+              avaliacoes_por_hora=60, chaves=None, registrar_api=None, metricas_token: str | None = None,
+              aprovacoes=None, convites: ct.Convites | None = None, planos=ct.PLANOS, aprovacoes_por_hora=30):
     versao = getattr(servico, 'versao', VERSAO)
     app = FastAPI(title='LexIA', version=versao, docs_url=None, redoc_url=None)
     limite = LimitePorHora(limite_por_hora)
@@ -180,12 +239,41 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
         aceita_publico = 'publico' in inspect.signature(servico.responder).parameters
     except (TypeError, ValueError):
         aceita_publico = False
+    limite_aprovacoes = LimitePorHora(aprovacoes_por_hora)       # também conta as tentativas de contratação
     vagas = threading.BoundedSemaphore(max_simultaneas)
     abuso = abuso or RegistroAbuso()  # sem `registrar`, só conta e avisa no log
 
     def recusar(request, codigo, evento, mensagem, **detalhes):
         abuso.anotar(evento, _ip(request, confiar_proxy), request.url.path, **detalhes)
         raise HTTPException(codigo, mensagem)
+
+    FALTA = {'entrada': 'Para continuar, leia e aceite os Termos de Uso e a Política de Privacidade.',
+             'consulta_processual': 'Para consultar o processo, autorize o envio do número ao DataJud (CNJ).',
+             'ler_documentos': 'Para ler o documento, autorize a leitura no aviso de privacidade.'}
+
+    def exigir_aprovacao(request, finalidade='responder_perguntas'):
+        """Sem aprovação da versão em vigor que autorize este uso, 428 (antes de gastar a cota da pessoa)."""
+        if aprovacoes is None:
+            return
+        codigo = request.headers.get('x-aprovacao')
+        try:
+            if not aprovacoes.valida(codigo):
+                falta = 'entrada'
+            elif not aprovacoes.valida(codigo, finalidade=finalidade):
+                falta = finalidade
+            else:
+                return
+        except Exception:
+            raise HTTPException(503, 'Não foi possível conferir a sua aprovação agora. Tente de novo em instantes.') from None
+        mt.APROVACOES.labels('uso_pagina', 'faltou').inc()
+        raise HTTPException(428, FALTA[falta], headers={'X-Aprovacao-Versao': aprovacoes.versao,
+                                                        'X-Aprovacao-Finalidade': falta})
+
+    def tirar_sensiveis(pergunta):
+        limpa, categorias = ds.limpar(pergunta)
+        for c in categorias:
+            mt.DADOS_SENSIVEIS.labels(c).inc()
+        return limpa, categorias
 
     @app.middleware('http')
     async def limitar_corpo(request: Request, call_next):
@@ -249,10 +337,144 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
     def pagina_privacidade():
         return FileResponse(PAGINA_PRIVACIDADE, media_type='text/html; charset=utf-8')
 
+    @app.get('/termos')
+    def pagina_termos():
+        return FileResponse(PAGINA_TERMOS, media_type='text/html; charset=utf-8')
+
+    @app.get('/cancelar')
+    def pagina_cancelar():
+        return FileResponse(PAGINA_CANCELAR, media_type='text/html; charset=utf-8')
+
+    @app.get('/contratar')
+    def pagina_contratar():
+        dados = ct.carregar_planos(planos)
+        versao_docs = aprovacoes.versao if aprovacoes is not None else documentos_vigentes()['versao']
+        corpo = (PAGINA_CONTRATAR.read_text(encoding='utf-8').replace('{{PLANOS}}', _html_planos(dados))
+                 .replace('{{PLANOS_VERSAO}}', dados['versao']).replace('{{DOCUMENTOS_VERSAO}}', versao_docs))
+        return Response(corpo, media_type='text/html; charset=utf-8')
+
     @app.get('/saude')
     def saude():
-        return dict(ok=True, versao=versao, consulta_processual=consulta is not None,
-                    documentos=documentos is not None and documentos.disponivel())
+        estado = dict(ok=True, versao=versao, consulta_processual=consulta is not None,
+                      documentos=documentos is not None and documentos.disponivel())
+        if aprovacoes is not None:
+            estado['aprovacao'] = dict(exigida=True, versao=aprovacoes.versao, finalidades=list(FINALIDADES_ENTRADA),
+                                       por_uso=list(FINALIDADES_POR_USO))
+        return estado
+
+    @app.post('/api/aprovacao')
+    def aprovar(dados: PedidoAprovacao, request: Request):
+        if aprovacoes is None:
+            raise HTTPException(404, 'Not Found')
+        if not limite_aprovacoes.permitir(_ip(request, confiar_proxy)):
+            recusar(request, 429, 'limite_hora', 'Muitos pedidos nesta hora. Tente mais tarde.')
+        if dados.versao != aprovacoes.versao:
+            raise HTTPException(409, 'Os Termos ou a Política mudaram. Recarregue a página e leia a versão nova.')
+        permitidas = FINALIDADES_ENTRADA + FINALIDADES_POR_USO
+        if len(dados.finalidades) > len(permitidas) or set(FINALIDADES_ENTRADA) - set(dados.finalidades) or \
+                set(dados.finalidades) - set(permitidas):
+            raise HTTPException(400, 'Finalidades inválidas.')
+        finalidades = [f for f in permitidas if f in dados.finalidades]
+        try:
+            linha = aprovacoes.registrar('uso_pagina', finalidades)
+        except Exception:
+            raise HTTPException(503, 'Não foi possível guardar a sua aprovação agora. Tente de novo em instantes.') from None
+        mt.APROVACOES.labels('uso_pagina', 'dada').inc()
+        return dict(id=linha['id'], versao=linha['versao'], finalidades=linha['finalidades'])
+
+    @app.post('/api/aprovacao/{id_aprovacao}/finalidades')
+    def aprovar_uso(id_aprovacao: str, dados: PedidoFinalidade, request: Request):
+        if aprovacoes is None:
+            raise HTTPException(404, 'Not Found')
+        if dados.finalidade not in FINALIDADES_POR_USO:
+            raise HTTPException(400, 'Finalidade inválida.')
+        if not limite_aprovacoes.permitir(_ip(request, confiar_proxy)):
+            recusar(request, 429, 'limite_hora', 'Muitos pedidos nesta hora. Tente mais tarde.')
+        if len(id_aprovacao) > 64 or not id_aprovacao.startswith('ap_'):
+            raise HTTPException(404, 'Aprovação não encontrada.')
+        try:
+            finalidades = aprovacoes.acrescentar(id_aprovacao, dados.finalidade)
+        except Exception:
+            raise HTTPException(503, 'Não foi possível guardar a sua autorização agora. Tente de novo em instantes.') from None
+        if finalidades is None:
+            raise HTTPException(428, FALTA['entrada'], headers={'X-Aprovacao-Versao': aprovacoes.versao,
+                                                                'X-Aprovacao-Finalidade': 'entrada'})
+        mt.APROVACOES.labels('uso_pagina', 'uso_' + dados.finalidade).inc()
+        return dict(finalidades=finalidades)
+
+    @app.delete('/api/aprovacao/{id_aprovacao}')
+    def revogar_aprovacao(id_aprovacao: str):
+        if aprovacoes is None:
+            raise HTTPException(404, 'Not Found')
+        if len(id_aprovacao) > 64 or not id_aprovacao.startswith('ap_'):
+            raise HTTPException(404, 'Aprovação não encontrada.')
+        try:
+            revogada = aprovacoes.revogar(id_aprovacao)
+        except Exception:
+            raise HTTPException(503, 'Não foi possível revogar agora. Tente de novo em instantes.') from None
+        if not revogada:
+            raise HTTPException(404, 'Aprovação não encontrada ou já revogada.')
+        mt.APROVACOES.labels('uso_pagina', 'revogada').inc()
+        return dict(revogada=True)
+
+    @app.post('/api/contratacao')
+    def contratar(dados: PedidoContratacao, request: Request):
+        if aprovacoes is None or convites is None or chaves is None:
+            raise HTTPException(404, 'Not Found')
+        if not limite_aprovacoes.permitir(_ip(request, confiar_proxy)):
+            recusar(request, 429, 'limite_hora', 'Muitas tentativas nesta hora. Tente mais tarde.')
+        tabela = ct.carregar_planos(planos)
+        plano = next((p for p in tabela['planos'] if p['id'] == dados.plano), None)
+        if plano is None:
+            raise HTTPException(400, 'Plano inválido.')
+        if dados.plano_versao != tabela['versao'] or dados.documentos_versao != aprovacoes.versao:
+            raise HTTPException(409, 'As condições mudaram desde que você abriu a página. Recarregue e leia de novo.')
+        if not all(dados.aceites.get(a) is True for a in ACEITES_CONTRATACAO):
+            raise HTTPException(400, 'Marque todos os itens do aceite para contratar.')
+        convite = convites.conferir(dados.convite.strip())
+        if convite is None or convite['plano'] != plano['id']:
+            recusar(request, 403, 'convite_invalido', 'Convite inválido, vencido, já usado ou de outro plano.')
+        from .aprovacoes import novo_id
+        protocolo = novo_id('contratacao_api')
+        chave, registro = chaves.criar(convite['escritorio'], plano['perguntas_por_hora'], plano['tokens_por_hora'],
+                                       plano=plano['id'], plano_versao=tabela['versao'], aprovacao=protocolo,
+                                       convite=convite['id'])
+        try:
+            linha = aprovacoes.registrar('contratacao_api', ('api_escritorios', 'transferencia_internacional'),
+                                         referencia=registro['id'], id_aprovacao=protocolo)
+        except Exception:
+            chaves.revogar(registro['id'], 'falha_na_contratacao')
+            raise HTTPException(503, 'Não foi possível concluir a contratação agora. Tente de novo.') from None
+        convites.usar(convite['id'], registro['id'])
+        mt.APROVACOES.labels('contratacao_api', 'dada').inc()
+        return dict(chave=chave, id_chave=registro['id'], protocolo=linha['id'], plano=plano['id'],
+                    data=registro['criada'], cancelar='/cancelar')
+
+    @app.post('/v1/cancelar')
+    def cancelar(request: Request):
+        if chaves is None:
+            raise HTTPException(404, 'Not Found')
+        cliente = chaves.autenticar(request.headers.get('authorization'))
+        if cliente is None:
+            abuso.anotar('chave_invalida', _ip(request, confiar_proxy), request.url.path)
+            raise HTTPException(401, 'Chave da API ausente, inválida ou já cancelada.', headers={'WWW-Authenticate': 'Bearer'})
+        chaves.revogar(cliente['id'], 'pelo_cliente')
+        hoje = time.strftime('%Y-%m-%d')
+        protocolo = f"cn_{cliente['id']}_{hoje.replace('-', '')}"
+        if aprovacoes is not None:
+            try:
+                protocolo = aprovacoes.registrar('cancelamento_api', ('api_escritorios',), referencia=cliente['id'])['id']
+                if cliente.get('aprovacao'):
+                    aprovacoes.revogar(cliente['aprovacao'])
+            except Exception:
+                pass            # a chave já foi revogada: o cancelamento vale mesmo sem o registro no banco
+        mt.APROVACOES.labels('cancelamento_api', 'dada').inc()
+        if registrar_api:
+            try:
+                registrar_api(dict(data=hoje, evento='cancelamento', chave=cliente['id'], protocolo=protocolo))
+            except Exception:
+                pass
+        return dict(cancelado=True, id_chave=cliente['id'], protocolo=protocolo, data=hoje)
 
     @app.post('/api/perguntar')
     def perguntar(dados: Pergunta, request: Request):
@@ -260,6 +482,7 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
         if not 3 <= len(pergunta) <= max_caracteres:
             recusar(request, 400, 'tamanho_invalido', f'A pergunta deve ter de 3 a {max_caracteres} caracteres.',
                     caracteres=len(pergunta))
+        exigir_aprovacao(request)
         ip = _ip(request, confiar_proxy)
         with rastreio.span('auth.limites', tipo='ip'):
             if not orcamento.disponivel(ip):
@@ -272,11 +495,15 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
         for sinal in ('instrucao_suspeita', 'dados_pessoais'):
             if sinal in sinais:
                 abuso.anotar(sinal, _ip(request, confiar_proxy), request.url.path)
+        pergunta, sensiveis = tirar_sensiveis(pergunta)
 
         def eventos():
             cobrado = False
             mt.EM_ANDAMENTO.inc()
             try:
+                if sensiveis:
+                    aviso = dict(tipo='dados_sensiveis', categorias=sensiveis, mensagem=ds.aviso(sensiveis))
+                    yield f'data: {json.dumps(aviso, ensure_ascii=False)}\n\n'
                 for evento in servico.responder(pergunta):
                     if evento.get('tipo') == 'final':
                         evento = dict(evento)
@@ -330,6 +557,7 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
         if not vagas.acquire(blocking=False):
             recusar(request, 503, 'ocupado', 'Muitas perguntas ao mesmo tempo. Tente de novo em instantes.',
                     chave=id_chave)
+        pergunta, sensiveis = tirar_sensiveis(pergunta)
         final, tokens = None, TOKENS_SEM_FINAL
         mt.EM_ANDAMENTO.inc()
         try:
@@ -358,7 +586,7 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
                 pass
         return dict(versao=final.get('versao'), status=final.get('status'), texto=final.get('texto'),
                     publico=dados.publico, fontes=final.get('fontes_detalhe') or final.get('fontes') or [],
-                    modelo=final.get('modelo'), segundos=final.get('segundos'))
+                    modelo=final.get('modelo'), segundos=final.get('segundos'), dados_sensiveis_removidos=sensiveis)
 
     @app.post('/api/avaliacao')
     def avaliar(dados: PedidoAvaliacao, request: Request):
@@ -386,6 +614,7 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
             raise HTTPException(503, 'A consulta processual não está disponível agora.')
         if len(dados.numero) > 60 or dados.tipo not in TIPOS:
             recusar(request, 400, 'tamanho_invalido', 'Pedido inválido.', caracteres=len(dados.numero))
+        exigir_aprovacao(request, 'consulta_processual')
         if not limite.permitir(_ip(request, confiar_proxy)):
             recusar(request, 429, 'limite_hora', f'Limite de {limite_por_hora} pedidos por hora atingido. Tente mais tarde.')
         if not vagas.acquire(blocking=False):
@@ -403,6 +632,7 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
         from src.documentos.formato import ArquivoInvalido, conferir
         if documentos is None:
             raise HTTPException(503, 'A leitura de documentos não está disponível agora.')
+        exigir_aprovacao(request, 'ler_documentos')
         if not limite.permitir(_ip(request, confiar_proxy)):
             recusar(request, 429, 'limite_hora', f'Limite de {limite_por_hora} pedidos por hora atingido. Tente mais tarde.')
         dados = await request.body()

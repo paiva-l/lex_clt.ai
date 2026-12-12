@@ -45,6 +45,11 @@ LLM_ESPERA = Counter('lexia_llm_espera_429_segundos_total', 'Segundos esperando 
 RECUSAS = Counter('lexia_recusas_total', 'Recusas e sinais do registro de abuso, por evento.', ['evento'],
                   registry=REGISTRO)
 AVALIACOES = Counter('lexia_avaliacoes_total', 'Votos do balão "ajudou?".', ['voto'], registry=REGISTRO)
+DADOS_SENSIVEIS = Counter('lexia_dados_sensiveis_total', 'Perguntas com dado sensível retirado (LGPD, art. 5º, II), '
+                          'por categoria fixa de dados_sensiveis.CATEGORIAS; nunca o termo.', ['categoria'],
+                          registry=REGISTRO)
+APROVACOES = Counter('lexia_aprovacoes_total', 'Aprovações dos Termos e da Política: dadas, revogadas e pedidos '
+                     'recusados por falta delas (428).', ['tipo', 'acao'], registry=REGISTRO)
 EM_ANDAMENTO = Gauge('lexia_perguntas_em_andamento', 'Perguntas sendo respondidas agora.', registry=REGISTRO)
 INFO = Gauge('lexia_info', 'Versão em produção (valor 1).', ['versao', 'motor'], registry=REGISTRO)
 

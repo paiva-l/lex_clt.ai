@@ -126,6 +126,12 @@ A pergunta vai para o provedor do modelo (Groq), mas antes passa pela máscara d
 **Posso avaliar a resposta?**
 Sim. Depois de cada resposta aparece um balão "Esta resposta ajudou?", com Sim ou Não; no Não, dá para escolher o que não ficou bom (confusa, incompleta, errada, não respondeu). O balão some depois do voto, e fechar no × não manda nada. A avaliação vai para quem mantém o app, por e-mail, sem o texto da pergunta e sem o IP: só o voto, o motivo, as fontes e um código da pergunta. Depois de uma resposta de risco imediato, o balão não aparece.
 
+**E os dados sensíveis (saúde, religião, orientação sexual, raça, opinião política)?**
+Saem da pergunta antes da busca e do modelo, trocados por uma expressão geral: "sou portador de HIV" vira "sou portador de doença grave", que ainda leva à Súmula 443 do TST. A tela avisa a categoria retirada. Ficam gravidez, acidente, afastamento e deficiência, porque a resposta trabalhista depende deles ([lgpd.md](lgpd.md)).
+
+**Preciso aceitar alguma coisa?**
+Sim, uma vez: antes da primeira pergunta, a página pede o aceite dos Termos de Uso (`/termos`) e da Política de Privacidade, e uma autorização específica para o envio ao provedor de IA nos EUA. O banco guarda só essa aprovação (código sorteado, data, versão), sem nada que identifique a pessoa. Ela pode ser revogada na própria Política.
+
 **Com quem falo sobre privacidade?**
 Pelo e-mail de contato da página `/privacidade`, que lista também os registros, o que cada um guarda e por quanto tempo.
 

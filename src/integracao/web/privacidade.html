@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Privacidade · Lexo.AI</title>
+<meta name="versao" content="2026-12-12" />
+<title>Política de Privacidade · Lexo.AI</title>
 <style>
   :root { --fundo: #faf8f4; --tinta: #1f2a24; --suave: #5b665f; --borda: #e4e0d8; --destaque: #2f5d4a; }
   @media (prefers-color-scheme: dark) {
@@ -20,23 +21,51 @@
   table { border-collapse: collapse; width: 100%; font-size: 15px; }
   th, td { text-align: left; vertical-align: top; padding: 8px; border-bottom: 1px solid var(--borda); }
   a { color: var(--destaque); }
+  nav.indice { font-size: 15px; color: var(--suave); }
+  button { font: inherit; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--destaque);
+           background: transparent; color: var(--destaque); cursor: pointer; }
+  #estadoAprovacao { color: var(--suave); font-size: 15px; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Privacidade</h1>
-  <p class="sub">Como a Lexo.AI trata os seus dados, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018).</p>
+  <h1>Política de Privacidade</h1>
+  <p class="sub">Como a Lexo.AI trata os seus dados, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018, a
+     LGPD). Versão de 12/12/2026. Leia junto com os <a href="/termos">Termos de Uso</a>.</p>
 
-  <h2>Em resumo</h2>
+  <nav class="indice">Nesta página: <a href="#resumo">resumo</a> · <a href="#pergunta">pergunta</a> ·
+    <a href="#sensiveis">dados sensíveis</a> · <a href="#documento">documento</a> · <a href="#guardamos">o que guardamos</a> ·
+    <a href="#bases">bases legais</a> · <a href="#compartilhamento">com quem compartilhamos</a> ·
+    <a href="#direitos">seus direitos</a> · <a href="#revogar">revogar a aprovação</a> · <a href="#responsavel">contato</a></nav>
+
+  <h2 id="resumo">Em resumo</h2>
   <ul>
     <li>Não pedimos cadastro, nome nem e-mail.</li>
     <li>Não guardamos o texto das suas perguntas nem das respostas.</li>
     <li>Não guardamos o seu endereço IP.</li>
     <li>Não guardamos o documento que você envia (PDF ou foto), nem o texto dele.</li>
-    <li>Mesmo assim, <strong>não escreva dados pessoais</strong> na pergunta. Para entender a regra, não é preciso dizer quem você é.</li>
+    <li>Retiramos da pergunta os dados sensíveis que reconhecemos (saúde, religião, orientação sexual, raça,
+        opinião política e outros) antes de enviá-la ao provedor de IA.</li>
+    <li>No banco de dados, guardamos <strong>só a sua aprovação</strong> destes textos: um código sorteado, a data, a
+        versão aceita e as finalidades. Nada que diga quem você é.</li>
+    <li>Mesmo assim, <strong>não escreva dados pessoais</strong> na pergunta. Para entender a regra, não é preciso
+        dizer quem você é.</li>
   </ul>
 
-  <h2>O que acontece com a sua pergunta</h2>
+  <h2 id="autorizacoes">Quando pedimos a sua autorização</h2>
+  <p>Num balão no canto da tela, em três momentos, cada um com a sua finalidade:</p>
+  <ol>
+    <li><strong>Ao entrar na página:</strong> aceite destes textos e dos Termos de Uso, e autorização para enviar a
+        pergunta, sem os dados reconhecidos, ao provedor de IA nos Estados Unidos.</li>
+    <li><strong>No primeiro uso da consulta processual:</strong> autorização para enviar o número do processo ao
+        DataJud, do CNJ.</li>
+    <li><strong>No primeiro envio de documento:</strong> autorização para ler o arquivo, inclusive os dados de saúde
+        que ele tiver, só para mostrar o resultado a você.</li>
+  </ol>
+  <p>Cada autorização é pedida uma vez e vale até você revogá-la ou até estes textos mudarem. Sem ela, aquele uso
+     não acontece: nada é enviado.</p>
+
+  <h2 id="pergunta">O que acontece com a sua pergunta</h2>
   <p>Antes de qualquer outra etapa, trocamos por uma marca os dados pessoais que reconhecemos: CPF, CNPJ, RG, PIS,
      número da carteira de trabalho, CEP, endereço com número, e-mail, telefone e número de processo.
      Por exemplo, "meu CPF é 123.456.789-09" vira "meu CPF é [CPF]". Nomes de pessoas não são reconhecidos
@@ -45,7 +74,28 @@
      com um modelo de linguagem. Quando o modelo roda num provedor externo, ele recebe só essa versão com as
      marcas. A resposta também passa pela mesma troca antes de aparecer na tela.</p>
 
-  <h2>O que acontece com o documento que você envia</h2>
+  <h2 id="sensiveis">Dados sensíveis</h2>
+  <p>A LGPD chama de sensíveis os dados sobre saúde, vida sexual, religião, opinião política, filiação a partido ou
+     a organização religiosa, filosófica ou política, origem racial ou étnica, dados genéticos e biométricos (art. 5º,
+     II). Eles merecem mais cuidado, e por isso a Lexo.AI <strong>os retira da pergunta</strong> antes de buscar e de
+     enviar ao provedor de IA, trocando o dado específico por uma expressão geral que ainda permite responder:</p>
+  <table>
+    <tr><th>Você escreve</th><th>Segue para a resposta</th></tr>
+    <tr><td>"Sou portador de HIV e fui demitido"</td><td>"Sou portador de doença grave e fui demitido"</td></tr>
+    <tr><td>"Tenho CID F32 e a empresa me demitiu"</td><td>"Tenho [CID] e a empresa me demitiu"</td></tr>
+    <tr><td>"Sou evangélica e não me dão folga no sábado"</td><td>"Sou [religião] e não me dão folga no sábado"</td></tr>
+    <tr><td>"Fui demitido por ser gay"</td><td>"Fui demitido por ser [orientação sexual]"</td></tr>
+  </table>
+  <p>Quando isso acontece, a tela avisa que categoria foi retirada. O dado original fica só na memória do servidor
+     enquanto a pergunta é respondida: não vai para o provedor de IA, para os registros nem para o monitoramento.</p>
+  <p>Algumas informações de saúde continuam, porque a resposta trabalhista depende delas: gravidez, acidente e
+     doença do trabalho, afastamento, atestado, INSS e deficiência. Elas só são usadas para responder à sua
+     pergunta, com a sua autorização específica, dada no balão ao entrar na página (LGPD, art. 11, I). Palavras que
+     indicam risco à sua vida ou violência também continuam, para que a Lexo.AI mostre na hora os canais de ajuda.</p>
+  <p>O reconhecimento é automático e pode deixar passar um dado escrito de outro jeito. Por isso, o melhor é não
+     escrever dados sensíveis.</p>
+
+  <h2 id="documento">O que acontece com o documento que você envia</h2>
   <p>O arquivo (PDF ou foto, até 10 MB) é lido no próprio servidor da Lexo.AI, sem passar por nenhum provedor
      externo: o texto é tirado do PDF ou reconhecido na foto, e regras fixas procuram o tipo do documento, o resultado
      e os pedidos. Nenhum modelo de linguagem lê o documento. O arquivo fica só na memória do servidor, nunca em
@@ -53,22 +103,28 @@
      trechos mascarados, fica 5 minutos na memória para a página buscá-lo e depois é apagado.</p>
   <p>Os trechos do documento mostrados na tela passam pela mesma troca de dados pessoais da pergunta e também
      escondem os nomes que aparecem depois de "Reclamante:", "Reclamado:", "Relator:" e rótulos parecidos. Um nome
-     solto no meio do texto, sem rótulo, pode não ser reconhecido.</p>
+     solto no meio do texto, sem rótulo, pode não ser reconhecido. Um atestado ou laudo pode ter dados de saúde: eles
+     são lidos só na memória, para mostrar o resultado a você, e não são guardados.</p>
   <p>Se você pedir a explicação da lei sobre os pedidos, vai para o modelo de linguagem só uma pergunta geral
      (por exemplo, "O que a legislação trabalhista diz sobre horas extras?"), sem nada do seu caso.</p>
 
-  <h2>O que guardamos, e por quanto tempo</h2>
+  <h2 id="guardamos">O que guardamos, e por quanto tempo</h2>
   <table>
     <tr><th>Registro</th><th>O que tem</th><th>O que não tem</th></tr>
+    <tr><td>Aprovação dos Termos e desta Política (banco de dados)</td>
+        <td>Um código sorteado, a data, a versão dos textos aceitos e o código (hash) deles, as finalidades
+            autorizadas (na entrada, na consulta processual e na leitura de documento) e, se for o caso, a data da revogação. Na API dos escritórios, também o código da chave e,
+            no cancelamento, o protocolo</td>
+        <td>Nome, e-mail, IP, perguntas, respostas</td></tr>
     <tr><td>Registro técnico das perguntas</td>
         <td>Data, um código da pergunta (hash, do qual não dá para recuperar o texto), as fontes usadas, o modelo, o tempo, os tokens gastos, o resultado das conferências e, quando houver, o tipo de caso sensível (por exemplo, "risco imediato" ou "acidente"), sem o texto</td>
-        <td>Texto da pergunta e da resposta, IP</td></tr>
+        <td>Texto da pergunta e da resposta, IP, dados sensíveis retirados</td></tr>
     <tr><td>Monitoramento técnico (métricas, cópia dos registros e rastros de desempenho)</td>
-        <td>Contagens e tempos (perguntas por minuto, erros, tempo de cada etapa, tokens), uma cópia dos registros
-            acima para consulta e, por algumas horas, o caminho de cada pergunta entre as etapas, com um código que
-            liga esse caminho à linha do registro. Fica no próprio servidor, sem acesso pela internet, e as cópias são
-            apagadas em 90 dias</td>
-        <td>Texto da pergunta e da resposta, IP</td></tr>
+        <td>Contagens e tempos (perguntas por minuto, erros, tempo de cada etapa, tokens, quantas vezes cada categoria
+            de dado sensível foi retirada), uma cópia dos registros acima para consulta e, por algumas horas, o
+            caminho de cada pergunta entre as etapas, com um código que liga esse caminho à linha do registro. Fica no
+            próprio servidor, sem acesso pela internet, e as cópias são apagadas em 90 dias</td>
+        <td>Texto da pergunta e da resposta, IP, o dado sensível em si</td></tr>
     <tr><td>Registro da consulta processual</td>
         <td>Data, tribunal, o resultado da consulta e o número do processo só como código (hash)</td>
         <td>Número do processo em texto, IP</td></tr>
@@ -88,8 +144,57 @@
   </table>
   <p>A avaliação é opcional: o balão some se você fechar no ×. Os e-mails das avaliações ficam na caixa de entrada
      de quem mantém a Lexo.AI (um serviço de e-mail do Google) e não são apagados pelo prazo de 90 dias abaixo.</p>
-  <p>As linhas desses registros são apagadas automaticamente depois de <strong>90 dias</strong>. Eles servem para
-     medir a qualidade das respostas e proteger o serviço contra uso abusivo (LGPD, art. 7º, IX: legítimo interesse).</p>
+  <p>As linhas dos registros técnicos, de abuso, de documentos, da consulta e das avaliações são apagadas
+     automaticamente depois de <strong>90 dias</strong>. A aprovação fica guardada enquanto valer e, depois de
+     revogada ou substituída por uma versão nova, pelo tempo necessário para comprovar que ela existiu (LGPD, art. 8º,
+     § 2º, e art. 16, I).</p>
+
+  <h2 id="bases">Para que usamos e com que base legal</h2>
+  <table>
+    <tr><th>Finalidade</th><th>Base legal (LGPD)</th></tr>
+    <tr><td>Responder à sua pergunta</td>
+        <td>Consentimento (art. 7º, I), dado no balão ao entrar na página</td></tr>
+    <tr><td>Consultar o processo que você pediu</td>
+        <td>Consentimento (art. 7º, I), dado no balão do primeiro uso da consulta processual</td></tr>
+    <tr><td>Ler o documento que você enviou, inclusive dados de saúde que ele tiver</td>
+        <td>Consentimento específico (art. 7º, I, e art. 11, I), dado no balão do primeiro envio de documento</td></tr>
+    <tr><td>Usar as informações de saúde ligadas ao trabalho que continuam na pergunta (gravidez, acidente,
+            afastamento)</td>
+        <td>Consentimento específico e em destaque (art. 11, I)</td></tr>
+    <tr><td>Enviar a pergunta, sem os dados reconhecidos, a um provedor de IA fora do Brasil</td>
+        <td>Consentimento específico e em destaque para a transferência internacional (art. 33, VIII)</td></tr>
+    <tr><td>Registros técnicos, monitoramento, avaliação e proteção contra abuso</td>
+        <td>Legítimo interesse (art. 7º, IX), com o mínimo de dados e sem o texto</td></tr>
+    <tr><td>Guardar a sua aprovação</td>
+        <td>Comprovar o consentimento (art. 8º, § 2º) e cumprir a lei (art. 7º, II)</td></tr>
+    <tr><td>API dos escritórios: contratação, cotas e cancelamento</td>
+        <td>Execução de contrato (art. 7º, V)</td></tr>
+  </table>
+  <p>Sem o consentimento, a Lexo.AI não consegue responder, porque responder exige enviar a pergunta ao modelo de
+     linguagem (art. 9º, § 3º). Você pode ler estes textos e a página sem aceitar nada.</p>
+
+  <h2 id="compartilhamento">Com quem compartilhamos</h2>
+  <table>
+    <tr><th>Quem</th><th>Para quê</th><th>O que recebe</th></tr>
+    <tr><td>Groq, Inc. (Estados Unidos)</td>
+        <td>Rodar o modelo de linguagem que escreve a resposta</td>
+        <td>A pergunta já sem os dados pessoais e sensíveis reconhecidos, e os trechos de lei e de decisões usados</td></tr>
+    <tr><td>Conselho Nacional de Justiça (DataJud)</td>
+        <td>Consulta processual, quando você pede</td>
+        <td>Só o número do processo</td></tr>
+    <tr><td>Google (Google Fonts)</td>
+        <td>Carregar as fontes de letra da página</td>
+        <td>O seu IP e dados técnicos do navegador, como em qualquer site que usa essas fontes</td></tr>
+    <tr><td>Google (Gmail)</td>
+        <td>Levar as avaliações e os alertas técnicos à caixa de e-mail de quem mantém a Lexo.AI</td>
+        <td>O conteúdo da avaliação descrito acima, sem texto e sem IP</td></tr>
+    <tr><td>Provedor de nuvem que hospeda o servidor</td>
+        <td>Guardar os registros e o banco de dados</td>
+        <td>Os registros descritos acima</td></tr>
+  </table>
+  <p><strong>Transferência internacional:</strong> o provedor de IA fica nos Estados Unidos. O envio só acontece
+     com a sua autorização específica, e o provedor recebe a pergunta sem os dados que reconhecemos. Não vendemos
+     dados e não os usamos para publicidade.</p>
 
   <h2>Endereço IP</h2>
   <p>O IP fica só na memória do servidor, por até 1 hora, para limitar quantas perguntas cada pessoa faz por hora e quanto do modelo de linguagem ela usa.
@@ -97,24 +202,86 @@
      gravado: no mesmo dia dá para ver se vários eventos vêm da mesma origem, mas não dá para voltar ao IP nem
      acompanhar alguém de um dia para o outro.</p>
 
-  <h2>Consulta processual</h2>
+  <h2 id="consulta">Consulta processual</h2>
   <p>A consulta usa a API pública do DataJud, do Conselho Nacional de Justiça, só com o número completo do processo.
      Mostramos apenas processos públicos da Justiça do Trabalho; processos com sigilo não são exibidos.</p>
 
   <h2>Seu navegador</h2>
   <p>A página não usa cookies nem guarda o histórico da conversa no seu navegador: ao fechar a aba, a conversa
-     some. As fontes de letra da página vêm do Google Fonts, e por isso o seu navegador se conecta aos servidores do
+     some. Ela guarda no armazenamento local do navegador (localStorage) só o código da sua aprovação e a versão
+     aceita, para não perguntar de novo a cada visita. Esse código é sorteado e não diz quem você é. Ele vai junto
+     com cada pergunta para o servidor conferir que a aprovação vale. Para apagá-lo, use o botão abaixo, em
+     "Revogar a aprovação", ou limpe os dados do site no navegador.</p>
+  <p>As fontes de letra da página vêm do Google Fonts, e por isso o seu navegador se conecta aos servidores do
      Google ao abrir a página.</p>
 
-  <h2>Seus direitos</h2>
-  <p>Pela LGPD, você pode pedir informação sobre o tratamento dos seus dados, correção e exclusão. Como não guardamos
-     o texto das perguntas nem o IP, não temos como encontrar uma pergunta sua específica nos registros.</p>
+  <h2>Segurança</h2>
+  <p>Usamos conexão cifrada (HTTPS), limites de uso por pessoa, painel técnico sem acesso pela internet, chaves da
+     API guardadas só como código (hash) e registros sem o texto das perguntas (LGPD, art. 46). Se acontecer um
+     incidente de segurança que possa trazer risco ou dano relevante, avisaremos a Autoridade Nacional de Proteção
+     de Dados (ANPD) e as pessoas afetadas que pudermos identificar, no prazo da regulamentação da ANPD (art. 48).</p>
 
-  <h2>Responsável</h2>
-  <p>Os dados são tratados pela pessoa que mantém a Lexo.AI. Para pedidos e dúvidas sobre privacidade, escreva para
-     <a href="mailto:digital.forensics.tracing@gmail.com">digital.forensics.tracing@gmail.com</a>.</p>
+  <h2>Crianças e adolescentes</h2>
+  <p>A Lexo.AI é feita para quem trabalha e tem 18 anos ou mais. Adolescentes a partir de 14 anos (por exemplo,
+     aprendizes) podem usá-la com o conhecimento de um dos pais ou do responsável. Não coletamos de propósito dados
+     de crianças (art. 14).</p>
 
-  <p><a href="/">Voltar para a Lexo.AI</a></p>
+  <h2 id="direitos">Seus direitos</h2>
+  <p>Pela LGPD (art. 18), você pode pedir, a qualquer momento e de graça:</p>
+  <ul>
+    <li>confirmação de que tratamos dados seus e acesso a eles;</li>
+    <li>correção de dados incompletos, errados ou desatualizados;</li>
+    <li>anonimização, bloqueio ou eliminação de dados desnecessários, excessivos ou tratados fora da lei;</li>
+    <li>portabilidade dos dados a outro fornecedor;</li>
+    <li>eliminação dos dados tratados com o seu consentimento;</li>
+    <li>informação sobre com quem compartilhamos e sobre o que acontece se você não der o consentimento;</li>
+    <li>revogação do consentimento;</li>
+    <li>oposição a um tratamento feito sem consentimento que não cumpra a lei.</li>
+  </ul>
+  <p>Escreva para o contato abaixo. Respondemos em até 15 dias (art. 19, II). Como não guardamos o texto das
+     perguntas nem o IP, não temos como encontrar uma pergunta sua específica nos registros; a sua aprovação pode ser
+     encontrada pelo código guardado no seu navegador. Você também pode reclamar à ANPD (gov.br/anpd).</p>
+
+  <h2 id="revogar">Revogar a aprovação</h2>
+  <p>Você pode retirar a sua aprovação quando quiser. A revogação vale na hora para as próximas perguntas e não
+     afeta o que já foi feito antes dela (art. 8º, § 5º). Depois, para perguntar de novo, a página pede a aprovação
+     outra vez.</p>
+  <p><button type="button" id="revogar">Revogar a minha aprovação</button></p>
+  <p id="estadoAprovacao" aria-live="polite"></p>
+
+  <h2>Mudanças nesta política</h2>
+  <p>Se esta política mudar de um jeito que afete o tratamento dos seus dados, a versão muda e a página pede a sua
+     aprovação de novo antes da próxima pergunta. A versão anterior fica guardada para consulta.</p>
+
+  <h2 id="responsavel">Responsável e contato</h2>
+  <p>Os dados são tratados pela pessoa que mantém a Lexo.AI, que é a controladora dos dados. Para pedidos, dúvidas
+     sobre privacidade e o exercício dos seus direitos, escreva para
+     <a href="mailto:digital.forensics.tracing@gmail.com">digital.forensics.tracing@gmail.com</a>, que é o nosso canal
+     de comunicação com titulares e com a ANPD.</p>
+
+  <p><a href="/termos">Termos de Uso</a> · <a href="/">Voltar para a Lexo.AI</a></p>
 </main>
+<script>
+  // Revogação da aprovação: apaga o código do navegador e marca a revogação no servidor (DELETE /api/aprovacao/{id}).
+  const CHAVE = 'lexo_aprovacao';
+  const estado = document.getElementById('estadoAprovacao');
+  const botao = document.getElementById('revogar');
+  function guardada() { try { return JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch { return null; } }
+  if (!guardada()) estado.textContent = 'Não há aprovação guardada neste navegador.';
+  botao.addEventListener('click', async () => {
+    const ap = guardada();
+    if (!ap || !ap.id) { estado.textContent = 'Não há aprovação guardada neste navegador.'; return; }
+    botao.disabled = true;
+    try {
+      const r = await fetch('/api/aprovacao/' + encodeURIComponent(ap.id), {method: 'DELETE'});
+      if (!r.ok && r.status !== 404) throw new Error();
+      localStorage.removeItem(CHAVE);
+      estado.textContent = 'Aprovação revogada. A página vai pedir a sua aprovação antes da próxima pergunta.';
+    } catch {
+      botao.disabled = false;
+      estado.textContent = 'Não foi possível revogar agora. Tente de novo ou escreva para o contato abaixo.';
+    }
+  });
+</script>
 </body>
 </html>

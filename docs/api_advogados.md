@@ -53,6 +53,17 @@ Content-Type: application/json
 
 Todos os tipos têm `numero`, `rotulo` e `trecho`. O `trecho` tem até 1.500 caracteres do texto usado. Nas decisões, CPF, RG, telefone, e-mail, endereço e afins são mascarados, e o número do processo da própria decisão é mantido. Lei e súmula vão sem máscara. A `situacao` da lei vem em português (`vigente`, `revogado`).
 
+**`dados_sensiveis_removidos`:** lista das categorias de dado sensível retiradas da pergunta antes do modelo (`saude`, `religiao`, `orientacao_sexual`, `identidade_genero`, `raca_cor`, `opiniao_politica`, `genetico`), vazia se nada saiu. A pergunta foi respondida já sem o dado ([lgpd.md](lgpd.md)).
+
+## Contratação e cancelamento
+
+- **Contratar:** o escritório recebe um convite (`cv_...`, uso único, 14 dias) e contrata em `/contratar`, que mostra antes do aceite o preço, a periodicidade, a renovação, as cotas, o cancelamento, o arrependimento de 7 dias e o que acontece com os dados ([planos.json](../src/integracao/planos.json)). A chave aparece uma vez, com o protocolo da contratação.
+- **Cancelar:** `POST /v1/cancelar` com `Authorization: Bearer lx_...`, ou a página `/cancelar`. Efeito imediato, sem multa: `{"cancelado": true, "id_chave", "protocolo", "data"}`. Depois, a chave responde 401.
+
+```
+curl -X POST https://<servidor>/v1/cancelar -H "Authorization: Bearer lx_..."
+```
+
 ## Erros
 
 | Código | Quando |
@@ -72,7 +83,9 @@ O corpo do erro é `{"detail": "mensagem"}`.
 ```
 python scripts/chaves_api.py criar "Escritório Exemplo" --perguntas-por-hora 60 --tokens-por-hora 120000
 python scripts/chaves_api.py listar
-python scripts/chaves_api.py revogar <id>
+python scripts/chaves_api.py revogar <id>                 # suspensão pela Lexo.AI (Termos, cláusula 6)
+python scripts/chaves_api.py convidar "Escritório Exemplo" --plano piloto
+python scripts/chaves_api.py convites
 ```
 
 - **Armazenamento:** a chave (`lx_` + 43 caracteres aleatórios) aparece só na criação; entregue-a por um canal seguro. O arquivo `.env.chaves_api.json` (`LEXIA_CHAVES_API`), fora do Git, guarda só o SHA-256 dela, o nome do escritório e as cotas.
@@ -89,7 +102,8 @@ python scripts/chaves_api.py revogar <id>
 - **Registro de uso:** `logs/api_uso.jsonl` (`LEXIA_REGISTRO_API`) tem, por pedido, a data, o id da chave, o público, o status, a versão, os tokens, o tempo e o hash da pergunta. Não grava o texto da pergunta nem o da resposta, como o registro técnico. Serve para medir o uso de cada escritório no piloto e para uma cobrança futura. A poda de 90 dias vale para ele também.
 - **Dados pessoais:** o escritório deve tirá-los da pergunta. A máscara de entrada continua valendo, mas não pega nomes.
 - **Treino e terceiros:** as perguntas não são usadas para treino. Elas passam pelo provedor do modelo (hoje o Groq), como na página.
-- **Contrato:** num piloto pago ou com dados de clientes, a Lexo.AI passa a ser operadora no sentido da LGPD. Isso pede um contrato com o escritório antes de abrir.
+- **Contrato:** os Termos de Uso (cláusula 8) dizem que o escritório é o controlador dos dados dos clientes dele e a Lexo.AI, a operadora. Num piloto pago, isso ainda pede um contrato de tratamento de dados revisto pelo advogado ([lgpd.md](lgpd.md), "Pendências").
+- **Aprovação:** a da contratação fica na tabela `lexia_aprovacoes` (tipo `contratacao_api`, com o id da chave); a do cancelamento também (`cancelamento_api`). Sem IP e sem pergunta.
 
 ## Capacidade
 

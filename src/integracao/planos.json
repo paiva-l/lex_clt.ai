@@ -1,0 +1,22 @@
+{
+  "versao": "2026-12-12",
+  "nota": "Divulgação mostrada em /contratar antes do aceite (CDC, art. 6º, III, e art. 31; Decreto 7.962/2013). Mudou um campo: mude a versao, e quem contratar depois aceita o texto novo. Preço e renovação só entram aqui depois da revisão do advogado (docs/lgpd.md).",
+  "planos": [
+    {
+      "id": "piloto",
+      "nome": "Piloto fechado da API dos escritórios",
+      "ativo": true,
+      "preco": "Gratuito durante o piloto: nenhum valor é cobrado.",
+      "preco_centavos": 0,
+      "periodicidade": "Sem mensalidade. O acesso vale enquanto durar o piloto, por convite.",
+      "renovacao": "Não há renovação automática nem cobrança futura. Se um plano pago for criado, ele só valerá com uma nova contratação, com novo aviso de preço e novo aceite.",
+      "cotas": "Até 60 perguntas e 120.000 tokens por hora em cada chave. Acima disso, a API responde 429 até a janela de uma hora liberar.",
+      "perguntas_por_hora": 60,
+      "tokens_por_hora": 120000,
+      "cancelamento": "A qualquer momento, sem multa e sem justificativa: na página /cancelar, colando a chave, ou pela API (POST /v1/cancelar). O efeito é imediato e você recebe um número de protocolo. Também pode pedir pelo e-mail de contato.",
+      "arrependimento": "Você pode desistir em até 7 dias da contratação, por qualquer motivo (art. 49 do Código de Defesa do Consumidor), pelo mesmo caminho do cancelamento. Se algum valor tiver sido pago, ele é devolvido por inteiro.",
+      "dados_apos_cancelamento": "A chave deixa de funcionar na hora. Ficam guardados só o registro da contratação e o do cancelamento (datas, versão dos textos aceitos e protocolo) e o registro técnico de uso (sem o texto das perguntas), apagado em até 90 dias.",
+      "suspensao": "A Lexo.AI pode suspender ou revogar a chave em caso de uso proibido pelos Termos de Uso (cláusula 6), com aviso pelo e-mail informado, salvo quando a suspensão imediata for necessária para proteger o serviço ou terceiros."
+    }
+  ]
+}

@@ -25,7 +25,7 @@ from collections import Counter
 from datetime import datetime
 
 RECUSAS = {'limite_hora', 'limite_tokens', 'ocupado', 'pedido_grande', 'sem_tamanho', 'tamanho_invalido', 'formato_invalido',
-           'chave_invalida'}
+           'chave_invalida', 'convite_invalido'}
 SINAIS = {'instrucao_suspeita', 'dados_pessoais'}
 
 

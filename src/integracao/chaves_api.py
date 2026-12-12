@@ -41,26 +41,29 @@ def _gravar(caminho: Path, chaves: list[dict]):
 
 
 def criar(caminho, escritorio: str, perguntas_por_hora=PERGUNTAS_POR_HORA, tokens_por_hora=TOKENS_POR_HORA,
-          hoje=None) -> tuple[str, dict]:
-    """(chave em claro, registro). A chave em claro não é gravada em lugar nenhum."""
+          hoje=None, **extra) -> tuple[str, dict]:
+    """(chave em claro, registro). A chave em claro não é gravada em lugar nenhum. `extra`: plano, aprovacao
+    (código da contratação em lexia_aprovacoes) e convite, quando a chave nasce em /contratar."""
     caminho = Path(caminho)
     chaves = _ler(caminho)
     chave = PREFIXO + secrets.token_urlsafe(32)
     registro = dict(id=secrets.token_hex(4), escritorio=escritorio.strip(), sha256=resumo(chave),
                     criada=(hoje or date.today()).isoformat(), perguntas_por_hora=int(perguntas_por_hora),
-                    tokens_por_hora=int(tokens_por_hora), ativa=True)
+                    tokens_por_hora=int(tokens_por_hora), ativa=True, **extra)
     chaves.append(registro)
     _gravar(caminho, chaves)
     return chave, registro
 
 
-def revogar(caminho, id_chave: str) -> bool:
+def revogar(caminho, id_chave: str, motivo: str = 'pela_lexo_ai', hoje=None) -> bool:
+    """motivo: pela_lexo_ai (suspensão, Termos cláusula 6) ou pelo_cliente (cancelamento em /cancelar)."""
     caminho = Path(caminho)
     chaves = _ler(caminho)
     achou = False
     for c in chaves:
         if c['id'] == id_chave and c.get('ativa', True):
             c['ativa'], achou = False, True
+            c['revogada'], c['motivo_revogacao'] = (hoje or date.today()).isoformat(), motivo
     if achou:
         _gravar(caminho, chaves)
     return achou
@@ -100,6 +103,16 @@ class ChavesAPI:
         if registro is None:
             return None
         return {k: v for k, v in registro.items() if k != 'sha256'}
+
+    def criar(self, escritorio, perguntas_por_hora=PERGUNTAS_POR_HORA, tokens_por_hora=TOKENS_POR_HORA, **extra):
+        with self.trava:
+            return criar(self.caminho, escritorio, perguntas_por_hora, tokens_por_hora, **extra)
+
+    def revogar(self, id_chave, motivo='pelo_cliente') -> bool:
+        with self.trava:
+            achou = revogar(self.caminho, id_chave, motivo)
+            self._mtime = None          # relê na próxima autenticação, mesmo se o relógio do arquivo não andou
+            return achou
 
     def ativas(self) -> int:
         with self.trava:

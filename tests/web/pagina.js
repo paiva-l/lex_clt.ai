@@ -26,9 +26,10 @@ export function respostaJson(dados, status = 200) {
 
 /**
  * rotas: { '/saude': () => resposta, '/api/perguntar': (opcoes) => resposta, ... }
+ * localStorage: itens já guardados no navegador antes de a página abrir (por exemplo, a aprovação de privacidade).
  * Devolve { window, document, chamadas }, com `chamadas` = lista das URLs pedidas.
  */
-export function abrirPagina(arquivo, rotas = {}) {
+export function abrirPagina(arquivo, rotas = {}, { localStorage = {} } = {}) {
   const html = readFileSync(WEB + arquivo, 'utf8');
   const chamadas = [];
   const padrao = {
@@ -38,6 +39,7 @@ export function abrirPagina(arquivo, rotas = {}) {
     runScripts: 'dangerously',
     url: 'http://localhost/',
     beforeParse(window) {
+      for (const [chave, valor] of Object.entries(localStorage)) window.localStorage.setItem(chave, valor);
       window.fetch = async (url, opcoes) => {
         chamadas.push(url);
         const rota = rotas[url] || padrao[url];

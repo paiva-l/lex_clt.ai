@@ -31,6 +31,10 @@ Configuração por variáveis de ambiente (nenhuma chave fica no código nem no 
   LEXIA_CHAVES_API          arquivo das chaves dos escritórios (padrão .env.chaves_api.json, criado por
                             scripts/chaves_api.py); com ele, liga POST /v1/perguntar (docs/api_advogados.md)
   LEXIA_REGISTRO_API        uso da API dos escritórios (padrão logs/api_uso.jsonl): id da chave, status, tokens
+  LEXIA_APROVACOES          onde guardar a aprovação dos Termos e da Política (docs/lgpd.md): postgres (padrão, tabela
+                            lexia_aprovacoes no mesmo banco), memoria (some ao reiniciar; só para testar) ou 0 (não pede)
+  LEXIA_CONVITES_API        convites de uso único para /contratar (padrão .env.convites_api.json; scripts/chaves_api.py
+                            convidar)
   LEXIA_METRICAS_TOKEN      liga GET /metrics para o Prometheus, com este token (docs/observabilidade.md)
   LEXIA_OTLP_URL            manda os traces por OTLP/HTTP (ex.: http://127.0.0.1:4318, o Jaeger do
                             compose.observabilidade.yaml); sem ela, os spans não saem do processo
@@ -302,9 +306,24 @@ def main():
         from src.integracao.chaves_api import ChavesAPI
         chaves = ChavesAPI(caminho_chaves)
     modo_api = (f'ligada ({chaves.ativas()} chaves ativas)' if chaves else 'desligada (sem arquivo de chaves)')
+    from src.integracao import aprovacoes as ap
+    from src.integracao.contratacao import Convites
+    modo_aprovacoes = os.environ.get('LEXIA_APROVACOES') or 'postgres'
+    if modo_aprovacoes not in ('postgres', 'memoria', '0'):
+        raise SystemExit(f'LEXIA_APROVACOES deve ser postgres, memoria ou 0 (veio {modo_aprovacoes!r})')
+    aprovacoes = None
+    if modo_aprovacoes == 'postgres':
+        try:
+            aprovacoes = ap.AprovacoesPostgres(url_banco)
+        except Exception as erro:
+            raise SystemExit(f'não deu para abrir a tabela de aprovações no Postgres ({type(erro).__name__}). '
+                             'Confira o banco ou use LEXIA_APROVACOES=memoria só para testar.') from None
+    elif modo_aprovacoes == 'memoria':
+        aprovacoes = ap.AprovacoesMemoria()
+    convites = Convites(Path(os.environ.get('LEXIA_CONVITES_API') or ROOT / '.env.convites_api.json'))
     if chaves and motor != 'agentes':
         modo_api = 'desligada (precisa do motor de agentes)'
-    app = criar_app(servico, chaves=chaves,
+    app = criar_app(servico, chaves=chaves, aprovacoes=aprovacoes, convites=convites if chaves else None,
                     registrar_api=registrador(os.environ.get('LEXIA_REGISTRO_API', ROOT / 'logs/api_uso.jsonl')),
                     limite_por_hora=int(os.environ.get('LEXIA_LIMITE_POR_HORA', 20)),
                     registrar_avaliacao=mt.com_metricas(mt.observar_avaliacao, registrador(
@@ -322,11 +341,15 @@ def main():
           f'{"ligada" if consulta else "desligada (sem DATAJUD_API_KEY)"} · leitura de documentos '
           f'{modo_documentos} · avaliações {modo_avaliacao} · API dos escritórios {modo_api} · métricas '
           f'{"em /metrics" if os.environ.get("LEXIA_METRICAS_TOKEN") else "desligadas"} · traces '
-          f'{"para " + os.environ["LEXIA_OTLP_URL"] if traces else "desligados"}', flush=True)
+          f'{"para " + os.environ["LEXIA_OTLP_URL"] if traces else "desligados"} · aprovação LGPD '
+          f'{"no Postgres" if modo_aprovacoes == "postgres" else "na memória" if aprovacoes else "desligada"} '
+          f'({aprovacoes.versao if aprovacoes else "-"})', flush=True)
     try:
         uvicorn.run(app, host=args.host, port=args.port)
     finally:
         rec.fechar()
+        if aprovacoes:
+            aprovacoes.fechar()
 
 
 if __name__ == '__main__':
