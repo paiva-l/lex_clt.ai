@@ -51,7 +51,7 @@ Este é o documento de passagem para retomar o trabalho em outra sessão ou máq
 |---|---|
 | Vertex AI (a configuração padrão: Gemini como executor e juiz; Claude ou Gemini como improver) | é pago |
 | Plano gratuito de API (Groq, Gemini grátis) | as 111 perguntas protegidas não vão para planos gratuitos; o Gemini grátis pode usar o conteúdo para melhorar os produtos do Google; os limites por minuto travam as muitas execuções por tarefa |
-| Kaggle | parado na fila (o kernel `lexia-treino-lora-fp16-v3-6b` está em QUEUED desde 2026-12-12) |
+| Kaggle | parado na fila: o kernel `lexia-treino-lora-fp16-v3-6b` ficou em QUEUED de 2026-12-09 a 2026-12-12; a versão 3, reenviada em 2026-12-12 sem a imagem Docker fixada, também ficou em QUEUED |
 | CPU deste computador | o Qwen 8B leva minutos por resposta, então uma rodada pequena levaria dias |
 | Só perguntas públicas, sem as 111 | ele proporia mudanças, mas sem o juiz Gemma 3 27B nas 111 perguntas não há como conferir se melhoram |
 
