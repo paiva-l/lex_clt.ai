@@ -191,7 +191,7 @@ O Glossário jurídico (`src/integracao/web/glossario.json`) tem 148 termos em l
 O mesmo arquivo serve a três usos:
 - **página `/glossario`**, com busca sem acento e filtro por grupo;
 - **termos sublinhados nas respostas**: o primeiro de cada termo, até 8 por resposta; ao tocar, aparece a explicação curta;
-- **perguntas de definição**: "O que significa petição inicial?", "O que quer dizer conclusos para despacho?". A Triagem responde com o verbete, sem busca e sem modelo de linguagem (ação `glossario`, `src/agentes/glossario.py`). Só vale quando a pergunta é apenas a definição de um termo do glossário; "O que é justa causa e quando posso ser demitido?" segue a rota normal.
+- **perguntas de definição**: "O que significa petição inicial?", "O que quer dizer conclusos para despacho?". A Triagem responde com o verbete, sem busca e sem modelo de linguagem (ação `glossario`, `src/agentes/glossario.py`). Só vale quando a pergunta é apenas a definição de um termo do glossário, mesmo dizendo onde o termo apareceu ("O que significa petição inicial no meu processo?"); "O que é justa causa e quando posso ser demitido?" segue a rota normal.
 
 ## Como o app responde perguntas sobre ele mesmo
 

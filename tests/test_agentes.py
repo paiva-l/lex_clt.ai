@@ -242,9 +242,14 @@ class TestGlossario(unittest.TestCase):
         'Qual o significado de preposto na justiça do trabalho?': 'Preposto',
         'O que significa conclusos para despacho?': 'Conclusos para despacho', 'O que é liminar?': 'Tutela de urgência',
         'Me explica o que é aviso prévio indenizado': 'Aviso prévio indenizado',
+        'O QUE SIGNIFICA PETIÇÃO INICIAL NO MEU PROCESSO?': 'Petição inicial',
+        'O que quer dizer conclusos para despacho no meu processo?': 'Conclusos para despacho',
+        'O que significa trânsito em julgado que apareceu na minha consulta processual?': 'Trânsito em julgado',
     }
     SEGUEM = ['O que é justa causa e quando posso ser demitido?', 'Quanto tempo o juiz tem para dar o despacho?',
-              'O que é a Lexo.AI?', 'Tenho direito a aviso prévio se pedir demissão?', 'O que é um bom salário?']
+              'O que é a Lexo.AI?', 'Tenho direito a aviso prévio se pedir demissão?', 'O que é um bom salário?',
+              'O que significa petição inicial no meu processo e quando o juiz vai decidir?',
+              'O que é justa causa no meu caso, fui demitido?']
 
     def test_reconhece_so_a_definicao(self):
         from src.agentes import glossario
@@ -263,6 +268,12 @@ class TestGlossario(unittest.TestCase):
         self.assertTrue(final['texto'].startswith('**Petição inicial**: '))
         self.assertIn('Glossário jurídico', final['texto'])
         self.assertEqual((cliente.chamadas, rec.consultas, final['tokens']), ([], [], 0))
+        self.assertEqual(registros[0]['acao'], 'glossario')
+
+    def test_definicao_com_no_meu_processo_e_respondida_pelo_verbete(self):
+        servico, registros = _servico(ClienteFalso([]), rec=RecuperadorFalso())
+        _, final = _rodar(servico, 'O QUE SIGNIFICA PETIÇÃO INICIAL NO MEU PROCESSO?')
+        self.assertTrue(final['texto'].startswith('**Petição inicial**: '))
         self.assertEqual(registros[0]['acao'], 'glossario')
 
     def test_risco_imediato_vem_antes(self):

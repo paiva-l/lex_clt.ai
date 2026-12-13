@@ -56,7 +56,9 @@ class AgenteTriagem(Agente):
 
 _PODE_SER_SOBRE_O_APP = ('responder', 'orientar_sem_aconselhar', 'fora_escopo')
 # "O que significa X?" com X do glossário: resposta do verbete, sem busca nem LLM (src/agentes/glossario.py)
-_PODE_SER_DEFINICAO = ('responder', 'orientar_sem_aconselhar', 'fora_escopo', 'institucional')
+# consulta_individual: "O que significa petição inicial no meu processo?" pede só a definição (o padrão do verbete
+# exige a pergunta inteira no formato de definição); o resto da consulta individual segue com a resposta fixa.
+_PODE_SER_DEFINICAO = ('responder', 'orientar_sem_aconselhar', 'fora_escopo', 'institucional', 'consulta_individual')
 
 
 def classificar(pergunta: str) -> g.ResultadoEntrada:

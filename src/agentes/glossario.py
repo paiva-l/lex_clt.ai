@@ -22,9 +22,13 @@ _PERGUNTA = (r'(?:o que (?:e|sao|seria|significa|significam|quer dizer|querem di
              r'(?:me )?(?:explica|explique|defina|define)(?: o que (?:e|significa))?|definicao (?:de|da|do)|'
              r'significado (?:de|da|do))')
 _ARTIGO = r'(?:(?:um|uma|o|a|os|as|esse|essa|este|esta|isso de|essa tal de|esse tal de)\s+)?'
-_COMPLEMENTO = (r'(?:\s+(?:no|na|nos|nas|em|do|da|para o|para a)\s+(?:direito do trabalho|direito trabalhista|'
-                r'justica do trabalho|processo trabalhista|processo|clt|trabalho|rescisao|contrato de trabalho|'
-                r'lei|lei trabalhista|juridiques|pratica))?')
+# Onde o termo apareceu, com ou sem possessivo: "no meu processo", "que apareceu na minha sentença". A pergunta
+# continua sendo só a definição; quem quer saber do próprio caso escreve mais que isso e segue a rota normal.
+_ONDE = (r'(?:direito do trabalho|direito trabalhista|justica do trabalho|processo trabalhista|processo|clt|trabalho|'
+         r'rescisao|contrato de trabalho|contrato|lei|lei trabalhista|juridiques|pratica|acao|caso|sentenca|decisao|'
+         r'acordao|despacho|andamento|consulta processual|movimentacao|carteira|holerite|contracheque|termo de rescisao)')
+_COMPLEMENTO = (r'(?:\s+(?:que\s+(?:apareceu|aparece|apareceram|esta|estava|veio|saiu)\s+)?'
+                r'(?:no|na|nos|nas|em|do|da|para o|para a)\s+(?:(?:meu|minha|meus|minhas|seu|sua|o|a)\s+)?' + _ONDE + r')?')
 
 
 def _sem_acento(texto: str) -> str:
