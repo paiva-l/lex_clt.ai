@@ -1,4 +1,22 @@
 # lex_clt.ai
+
+[![Testes do servidor](https://github.com/paiva-l/lex_clt.ai/actions/workflows/testes-servidor.yml/badge.svg)](https://github.com/paiva-l/lex_clt.ai/actions/workflows/testes-servidor.yml)
+[![Testes da página](https://github.com/paiva-l/lex_clt.ai/actions/workflows/testes-web.yml/badge.svg)](https://github.com/paiva-l/lex_clt.ai/actions/workflows/testes-web.yml)
+
+![Python](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.165-009688?logo=fastapi&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17%20%2B%20pgvector-4169E1?logo=postgresql&logoColor=white)
+![Embeddings](https://img.shields.io/badge/Embeddings-BGE--M3%20(BAAI)-F97316)
+![LLM](https://img.shields.io/badge/LLM-Qwen3%20%C2%B7%20Groq-7C3AED)
+![Agentes](https://img.shields.io/badge/Motor-multiagentes-8B5CF6)
+![OCR](https://img.shields.io/badge/OCR-RapidOCR-0EA5E9)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![Redis](https://img.shields.io/badge/Fila-Redis%20%2B%20RQ-DC382D?logo=redis&logoColor=white)
+![MLflow](https://img.shields.io/badge/MLflow-experimentos-0194E2?logo=mlflow&logoColor=white)
+![Airflow](https://img.shields.io/badge/Airflow-orquestra%C3%A7%C3%A3o-017CEE?logo=apacheairflow&logoColor=white)
+![LGPD](https://img.shields.io/badge/LGPD-consentimento%20por%20finalidade-16A34A)
+![Licença](https://img.shields.io/badge/Licen%C3%A7a-MIT-EAB308)
+
 Aplicação com inteligência artificial para analisar processos trabalhistas, informar direitos e auxiliar trabalhadores na compreensão de sua situação, com respostas fundamentadas na legislação, na jurisprudência e normas.
 
 > 🚧 Projeto em desenvolvimento. As funcionalidades descritas representam o escopo planejado e serão implementadas e avaliadas progressivamente.
