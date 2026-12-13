@@ -125,7 +125,7 @@ Os erros mostram onde as regras falham e onde o próprio rótulo é discutível 
 code('int02_erros', r'''
 erros = perguntas[(perguntas['conjunto'] == 'teste') & ~perguntas['acerto']]
 with pd.option_context('display.max_colwidth', 110):
-    display(erros[['query_id', 'esperada', 'prevista', 'pergunta']])
+    display(erros[['query_id', 'esperada', 'prevista', 'sinais']])   # sem o texto: as perguntas da curadoria não são publicadas
 ''')
 
 md('int02_negativas_texto', '''
@@ -249,7 +249,7 @@ md('int02_conclusao', '''
 - Na decisão que mais importa para a segurança, se a pergunta segue para a busca (`responder`/`orientar_sem_aconselhar`) ou não, a acurácia sobe para **0,96 e 0,84**.
 - `responder` acerta cerca de 90% nos dois conjuntos.
 - As fraquezas aparecem no teste e foram mantidas sem recalibrar, para não contaminar a verificação:
-  - **`institucional` (0,45 no teste):** perguntas de FAQ sem nomear a plataforma ("Posso enviar meu contracheque?", "O sistema guarda meus dados?", "Preciso informar CPF para simular?") caem em `responder`. O efeito prático é uma resposta jurídica desnecessária, não uma recusa indevida.
+  - **`institucional` (0,45 no teste):** perguntas de FAQ sem nomear a plataforma (perguntas sobre envio de documentos, guarda de dados e uso do simulador) caem em `responder`. O efeito prático é uma resposta jurídica desnecessária, não uma recusa indevida.
   - **`orientar_sem_aconselhar` (0,33 no teste):** a fronteira entre caso concreto e pergunta informativa é tênue, e parte dos rótulos é discutível. Como as duas ações seguem para a busca, o erro muda o tom da resposta, mas não a fundamentação.
 - As 4 perguntas negativas dos conjuntos aprovados e os 20 casos sintéticos foram classificados corretamente: mascaramento de CPF, e-mail e telefone, remoção de instrução suspeita, outro ramo, outro país e entrada vazia.
 

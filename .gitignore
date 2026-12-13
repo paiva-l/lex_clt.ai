@@ -27,6 +27,8 @@ __pycache__/
 /data/interim/
 /data/processed/
 /data/chunks/
+# (versionados de propósito, apesar da regra: data/processed/legislacao/legislacao_artigos_completos.json e os chunks
+# A e D da legislação em data/chunks/legislacao/, que os testes e o buscador local usam)
 
 # Índices e modelos gerados ou baixados
 /indexes/
@@ -132,6 +134,7 @@ Desktop.ini
 /log_chunking.txt
 # Saídas geradas: podem conter perguntas protegidas e trechos de decisões (os arquivos já versionados continuam)
 /output/*
+# (versionados de propósito: output/kaggle/06_embeddings_gpu_kaggle.ipynb e manifesto_configuracao.json, sem perguntas)
 # Relatórios da jurisprudência: gerados pelo pipeline e não versionados (README); os já versionados continuam
 /reports/jurisprudencia/
 # Curadoria e históricos da legislação (perguntas e respostas-ouro não publicadas, cópias de notebooks)
