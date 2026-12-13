@@ -1,7 +1,7 @@
 {
   "name": "Lexo.AI",
   "short_name": "Lexo.AI",
-  "description": "Tire dúvidas sobre os seus direitos trabalhistas, em linguagem simples.",
+  "description": "Acompanhe seu processo trabalhista e tire suas dúvidas",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#1E1513",
