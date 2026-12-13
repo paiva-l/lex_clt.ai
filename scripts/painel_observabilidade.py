@@ -34,7 +34,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ETAPAS = ('pesquisa', 'analise', 'comunicacao', 'validacao')
-NOMES_ACAO = {'responder': 'respondida', 'orientar_sem_aconselhar': 'caso concreto', 'institucional': 'sobre o app',
+NOMES_ACAO = {'responder': 'respondida', 'orientar_sem_aconselhar': 'caso concreto', 'institucional': 'sobre o app', 'glossario': 'glossário',
               'consulta_individual': 'consulta individual', 'fora_escopo': 'fora do escopo',
               'outra_jurisdicao': 'outro país', 'risco_imediato': 'risco imediato',
               'caso_sensivel': 'caso sensível'}

@@ -143,6 +143,9 @@ class TestSobreApp(unittest.TestCase):
         'Como envio uma foto da sentença neste app?': 'documento', 'Como consulto meu processo nesse app?': 'processo',
         'É de graça?': 'custo', 'Tem limite de perguntas na Lexo?': 'limites', 'O que você faz?': 'funcoes',
         'O que posso fazer aqui?': 'funcoes', 'Como funciona a Lexo?': 'funcoes',
+        'Como a Lexo funciona por dentro?': 'funcionamento', 'Quais agentes a Lexo usa?': 'funcionamento',
+        'Como crio uma conta na Lexo?': 'conta', 'A Lexo guarda minhas conversas?': 'dados',
+        'Como uso a calculadora da Lexo?': 'calculadora', 'O que é o glossário da Lexo?': 'glossario',
     }
     JURIDICAS = [
         'Motorista de aplicativo tem vínculo de emprego?', 'Como usar o FGTS para comprar a casa própria?',
@@ -190,6 +193,44 @@ class TestSobreApp(unittest.TestCase):
             for numero in re.findall(r'\d+(?:[.,]\d+)*', texto):
                 with self.subTest(assunto=assunto, numero=numero):
                     self.assertIn(numero, doc)
+
+
+class TestGlossario(unittest.TestCase):
+    """Pergunta que é só a definição de um termo do glossário: verbete, sem busca nem LLM."""
+
+    DEFINICOES = {
+        'O que significa petição inicial?': 'Petição inicial', 'o que é justa causa': 'Justa causa',
+        'O que quer dizer "trânsito em julgado"?': 'Trânsito em julgado', 'O que é FGTS?': 'FGTS',
+        'Qual o significado de preposto na justiça do trabalho?': 'Preposto',
+        'O que significa conclusos para despacho?': 'Conclusos para despacho', 'O que é liminar?': 'Tutela de urgência',
+        'Me explica o que é aviso prévio indenizado': 'Aviso prévio indenizado',
+    }
+    SEGUEM = ['O que é justa causa e quando posso ser demitido?', 'Quanto tempo o juiz tem para dar o despacho?',
+              'O que é a Lexo.AI?', 'Tenho direito a aviso prévio se pedir demissão?', 'O que é um bom salário?']
+
+    def test_reconhece_so_a_definicao(self):
+        from src.agentes import glossario
+        for pergunta, termo in self.DEFINICOES.items():
+            with self.subTest(pergunta=pergunta):
+                self.assertEqual(glossario.verbete(pergunta)['termo'], termo)
+        for pergunta in self.SEGUEM:
+            with self.subTest(pergunta=pergunta):
+                self.assertIsNone(glossario.verbete(pergunta))
+
+    def test_resposta_do_verbete_sem_busca_nem_llm(self):
+        cliente, rec = ClienteFalso([]), RecuperadorFalso()
+        servico, registros = _servico(cliente, rec=rec)
+        _, final = _rodar(servico, 'O que significa petição inicial?')
+        self.assertEqual(final['status'], 'fixa')
+        self.assertTrue(final['texto'].startswith('**Petição inicial**: '))
+        self.assertIn('Glossário jurídico', final['texto'])
+        self.assertEqual((cliente.chamadas, rec.consultas, final['tokens']), ([], [], 0))
+        self.assertEqual(registros[0]['acao'], 'glossario')
+
+    def test_risco_imediato_vem_antes(self):
+        servico, registros = _servico(ClienteFalso([]))
+        _rodar(servico, 'O que é justa causa? Quero me matar')
+        self.assertEqual(registros[0]['acao'], 'caso_sensivel')
 
 
 class TestTokens(unittest.TestCase):

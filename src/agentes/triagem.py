@@ -4,6 +4,9 @@ Casos sensíveis (`casos_sensiveis`): risco imediato (ideação suicida, violên
 emergência, antes de qualquer outra regra; casos graves (trabalho escravo, infantil, assédio sexual, acidente) seguem
 a rota normal e levam o encaminhamento com os canais oficiais no fim da resposta.
 
+Perguntas de definição (`glossario`): "O que significa petição inicial?", com um termo do glossário e nada mais,
+recebem o verbete do glossário, sem busca nem LLM (ação `glossario`).
+
 Perguntas sobre o próprio app (`sobre_app`): a guarda da v3.6 não reconhece "O que é a Lexo.AI?", "Quem é você?" nem
 "Vocês guardam meus dados?", e reconhece de mais ("motorista de aplicativo", "como usar o FGTS"). Aqui:
   - pergunta sobre o app que a guarda mandaria responder → institucional, com a resposta do assunto;
@@ -15,7 +18,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 from src.agentes import casos_sensiveis as cs
-from src.agentes import sobre_app
+from src.agentes import glossario, sobre_app
 from src.agentes.base import Agente, Saida
 from src.agentes.contratos import DecisaoTriagem, EstadoTarefa
 from src.integracao import guardrails as g
@@ -31,10 +34,14 @@ class AgenteTriagem(Agente):
         r = classificar(estado.pergunta)
         risco = cs.risco_imediato(estado.pergunta)
         casos = [] if risco else cs.casos_graves(estado.pergunta)
+        verbete = None if risco or casos or r.acao not in _PODE_SER_DEFINICAO else glossario.verbete(r.pergunta_sanitizada)
         if risco:
             r = replace(r, acao='risco_imediato', motivo=f'Risco imediato ({risco}).')
             fixa = cs.resposta_de_risco(risco)
             casos = [risco]
+        elif verbete:
+            r = replace(r, acao='glossario', motivo=f"Definição do glossário ({verbete['termo']}).")
+            fixa = glossario.responder(verbete)
         elif r.acao == 'institucional':
             fixa = sobre_app.responder(r.pergunta_sanitizada)
         else:
@@ -48,6 +55,8 @@ class AgenteTriagem(Agente):
 
 
 _PODE_SER_SOBRE_O_APP = ('responder', 'orientar_sem_aconselhar', 'fora_escopo')
+# "O que significa X?" com X do glossário: resposta do verbete, sem busca nem LLM (src/agentes/glossario.py)
+_PODE_SER_DEFINICAO = ('responder', 'orientar_sem_aconselhar', 'fora_escopo', 'institucional')
 
 
 def classificar(pergunta: str) -> g.ResultadoEntrada:

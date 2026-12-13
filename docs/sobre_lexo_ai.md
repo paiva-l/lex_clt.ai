@@ -1,6 +1,6 @@
 # Sobre a Lexo.AI: perguntas e respostas sobre o app
 
-Este documento responde às perguntas mais comuns sobre o app: o que ele é, o que faz, como chega a uma resposta, o que acontece com os dados e quais são os limites. Cada resposta aponta o documento técnico com os detalhes. Estado em 2026-12-11.
+Este documento responde às perguntas mais comuns sobre o app: o que ele é, o que faz, como chega a uma resposta, o que acontece com os dados e quais são os limites. Cada resposta aponta o documento técnico com os detalhes. Estado em 2026-12-13.
 
 O próprio app usa este documento: quando alguém pergunta sobre a Lexo.AI na página ("O que é a Lexo.AI?", "Vocês guardam meus dados?"), a resposta vem de `src/agentes/sobre_app.py`, que resume estas seções (ver [Como o app responde perguntas sobre ele mesmo](#como-o-app-responde-perguntas-sobre-ele-mesmo)). **Ao mudar o app, mude os dois.**
 
@@ -36,6 +36,9 @@ A resposta é escrita para o público leigo. Há um modo para advogado, que mant
 | Perguntar | Campo de texto, até 1.500 caracteres | [servico_producao.md](servico_producao.md), [motor_agentes.md](motor_agentes.md) |
 | Consulta processual | Botão "Consulta processual", com o número completo do processo | [consulta_processual.md](consulta_processual.md) |
 | Enviar documento | Botão "Anexar PDF ou foto", até 10 MB | [leitura_documentos.md](leitura_documentos.md) |
+| Calculadora trabalhista | Botão "Calculadora trabalhista" (`/calculadora`): saldo de salário, aviso prévio, férias com 1/3, 13º e FGTS, calculados no próprio aparelho | `src/integracao/web/calculadora.html` |
+| Glossário jurídico | Botão "Glossário jurídico" (`/glossario`), com busca e filtros; os termos aparecem sublinhados nas respostas, e "o que significa…" é respondido pelo glossário | [Glossário e perguntas de definição](#glossário-e-perguntas-de-definição) |
+| Conta (opcional) | Botão "Entrar": e-mail confirmado por código, verificação em duas etapas e, se a pessoa ligar, conversas guardadas por 30 dias | [lgpd.md](lgpd.md#conversas-guardadas-opcional-desde-a-política-2026-12-12f) |
 | Ajuda e privacidade | Link "Ajuda e privacidade" (`/privacidade`) | [servico_producao.md](servico_producao.md#privacidade-lgpd) |
 
 **O que o app não faz?**
@@ -43,9 +46,9 @@ A resposta é escrita para o público leigo. Há um modo para advogado, que mant
 - **Não diz o que a pessoa deve fazer** ("você deve", "recorra") e não promete resultado. A Validação reprova essas frases.
 - **Não responde sobre outros ramos do Direito** (família, penal, consumidor…) nem sobre leis de outros países.
 - **Não consulta processo por nome, CPF ou pedaço do número.** Só com o número completo e válido, e só da Justiça do Trabalho. Processo com sigilo não é mostrado.
-- **Não calcula valores** de rescisão, horas extras ou FGTS do caso da pessoa.
+- **Não calcula valores na conversa.** A "Calculadora trabalhista" faz uma estimativa da rescisão no próprio aparelho, mas o valor exato depende do contrato e da convenção da categoria.
 - **Não tem revisão humana em tempo real.** Casos sensíveis recebem canais de ajuda fixos (ver [Casos sensíveis](#casos-sensíveis)).
-- **Não tem contas de usuário.** O botão "Entrar" da página ainda não tem função.
+- **Não exige conta.** A conta é opcional; sem ela, nada fica ligado à pessoa além da aprovação dos textos.
 
 ## Como uma pergunta é respondida
 
@@ -80,9 +83,13 @@ A frase reprovada volta para ser refeita uma vez. Se nada passar, a pessoa receb
 | Papel | Modelo | Onde roda |
 |---|---|---|
 | Escrever a resposta | Qwen3 (`qwen/qwen3.8-27b`), sem modo de raciocínio | Groq, plano gratuito (1.000 pedidos e 200.000 tokens por dia, 8.000 tokens por minuto) |
+| Reserva, quando o principal está ocupado | `openai/gpt-oss-120b` (modelo aberto) | Groq, mesmo plano |
 | Busca por significado | BGE-M3 (embeddings) | No servidor do app |
 | Ordenar o que a busca achou | `bge-reranker-v2-m3` | No servidor do app |
 | Ler fotos e PDFs escaneados | PP-OCRv6 pelo RapidOCR | No servidor do app (worker) |
+| Conferir se a frase está apoiada na fonte (NLI) | mDeBERTa (`MoritzLaurer/mDeBERTa-v3-base-mnli-xnli`) | Opcional; no motor de agentes fica desligado, e a conferência é feita pelas regras da Validação |
+
+Cada resposta registra a versão do motor (`agentes-v1`), a versão e o SHA-256 das instruções (prompt) de cada agente e a versão das bases. Esse "cartão" aparece no MLflow ([mlflow.md](mlflow.md)); um cartão com outro modelo de linguagem é de uma rodada anterior.
 
 O banco é PostgreSQL com pgvector. Os modelos usados nas medições (Qwen3 8B no Kaggle e o juiz Gemma 3 27B) estão em [estado_integracao.md](estado_integracao.md).
 
@@ -112,7 +119,7 @@ A pessoa informa o número completo do processo no padrão CNJ (20 dígitos), e 
 ## Dados e privacidade
 
 **O app guarda minhas perguntas?**
-Não guarda o texto da pergunta nem o da resposta. O registro técnico tem data, versão, um hash da pergunta (que não permite recuperar o texto), as fontes usadas, os modelos, o tempo e os motivos de bloqueio. As linhas dos registros são apagadas depois de 90 dias.
+Sem conta, não guarda o texto da pergunta nem o da resposta. Com conta, só se a pessoa ligar "Guardar minhas conversas" (vem desligado): aí a pergunta e a resposta ficam na conta por 30 dias depois da última mensagem, com os dados pessoais mascarados e cifradas, e desligar apaga tudo. O registro técnico tem data, versão, um hash da pergunta (que não permite recuperar o texto), as fontes usadas, os modelos, o tempo e os motivos de bloqueio. As linhas dos registros são apagadas depois de 90 dias.
 
 **E o meu IP?**
 Fica só na memória, por até 1 hora, para o limite de 20 pedidos por hora. O registro de abuso não tem o IP: tem um código tirado do IP com um segredo que muda todo dia.
@@ -177,6 +184,15 @@ Uma versão nova só entra no ar se não bloquear mais respostas que a atual e s
 **Quem mantém o app?**
 A pessoa que mantém a Lexo.AI, como na página de privacidade, a partir do trabalho em equipe no repositório Lexai.
 
+## Glossário e perguntas de definição
+
+O Glossário jurídico (`src/integracao/web/glossario.json`) tem 148 termos em linguagem simples, cada um com a lei de onde vem, em sete grupos: contrato e jornada, direitos e adicionais, fim do contrato, processo trabalhista, tribunais e decisões, movimentações do processo (o que aparece na Consulta processual, como "conclusos para despacho" e "baixa definitiva") e o que aparece na sentença e no acórdão ("procedente em parte", "extinção sem resolução de mérito"). Os textos estão em revisão por advogado.
+
+O mesmo arquivo serve a três usos:
+- **página `/glossario`**, com busca sem acento e filtro por grupo;
+- **termos sublinhados nas respostas**: o primeiro de cada termo, até 8 por resposta; ao tocar, aparece a explicação curta;
+- **perguntas de definição**: "O que significa petição inicial?", "O que quer dizer conclusos para despacho?". A Triagem responde com o verbete, sem busca e sem modelo de linguagem (ação `glossario`, `src/agentes/glossario.py`). Só vale quando a pergunta é apenas a definição de um termo do glossário; "O que é justa causa e quando posso ser demitido?" segue a rota normal.
+
 ## Como o app responde perguntas sobre ele mesmo
 
 Desde 2026-12-11, no motor de agentes, a Triagem reconhece a pergunta sobre o app e responde com um texto fixo do assunto, sem busca e sem modelo de linguagem (`src/agentes/sobre_app.py`, chamado por `src/agentes/triagem.py`).
@@ -192,6 +208,9 @@ Desde 2026-12-11, no motor de agentes, a Triagem reconhece a pergunta sobre o ap
 | `dados` | "Vocês guardam meus dados?", "Esse site guarda o documento que eu envio?" |
 | `documento`, `processo` | "Como envio uma foto da sentença neste app?", "Como consulto meu processo nesse app?" |
 | `custo`, `limites` | "É de graça?", "Tem limite de perguntas na Lexo?" |
+| `funcionamento` | "Como a Lexo funciona por dentro?", "Quais agentes a Lexo usa?" |
+| `conta` | "Como crio uma conta na Lexo?" |
+| `calculadora`, `glossario` | "Como uso a calculadora da Lexo?", "O que é o glossário da Lexo?" |
 
 - **Reconhecimento forte:** o nome do app ("Lexo", "LexIA"), "este app/site/chat", "quem é você", "você é um robô". A pergunta é sempre sobre o app.
 - **Reconhecimento fraco:** "vocês guardam…", "qual modelo de IA", "é de graça", "o app". Só vale se a pergunta não tiver termo trabalhista, para que "Vocês sabem se tenho direito a FGTS?" continue indo para a busca.

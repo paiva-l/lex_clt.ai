@@ -20,6 +20,8 @@ LGPD (2026-12-12; docs/lgpd.md), ligada com `aprovacoes` (src/integracao/aprovac
                        caminho do cadastro, que segue em /contratar
   GET  /calculadora    calculadora trabalhista (rescisão, aviso, férias, 13º, FGTS), aberta pelo botão ao lado do
                        anexo; a conta é feita no navegador e nada é enviado ao servidor
+  GET  /glossario      glossário trabalhista com busca; GET /glossario.json: os termos, que a página principal
+                       também usa para explicar os termos sublinhados nas respostas
   /api/conta/*         contas da página (cadastro com código por e-mail, entrada, sessão por cookie, redefinição de
                        senha, exclusão) e GET /redefinir: só com `contas` (src/integracao/contas_rotas.py)
   GET  /contratar      divulgação do plano (planos.json) antes do aceite; POST /api/contratacao com convite de uso
@@ -115,6 +117,8 @@ PAGINA_CANCELAR = Path(__file__).with_name('web') / 'cancelar.html'
 PAGINA_DIREITOS = Path(__file__).with_name('web') / 'direitos.html'
 PAGINA_ADVOGADOS = Path(__file__).with_name('web') / 'advogados.html'
 PAGINA_CALCULADORA = Path(__file__).with_name('web') / 'calculadora.html'
+PAGINA_GLOSSARIO = Path(__file__).with_name('web') / 'glossario.html'
+GLOSSARIO = Path(__file__).with_name('web') / 'glossario.json'
 VERSOES = Path(__file__).with_name('web') / 'versoes'
 DATA_VERSAO = re.compile(r'^\d{4}-\d{2}-\d{2}[a-z]?$')        # letra no fim: outra versão no mesmo dia
 VERSAO_ACEITA = re.compile(r'^termos-(\d{4}-\d{2}-\d{2}[a-z]?)\.politica-(\d{4}-\d{2}-\d{2}[a-z]?)$')
@@ -543,6 +547,15 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
     @app.get('/calculadora')
     def pagina_calculadora(request: Request):
         return com_endereco(PAGINA_CALCULADORA, request)
+
+    @app.get('/glossario')
+    def pagina_glossario(request: Request):
+        return com_endereco(PAGINA_GLOSSARIO, request)
+
+    @app.get('/glossario.json')
+    def glossario():
+        return FileResponse(GLOSSARIO, media_type='application/json; charset=utf-8',
+                            headers={'Cache-Control': 'public, max-age=3600'})
 
     @app.get('/direitos')
     def pagina_direitos():

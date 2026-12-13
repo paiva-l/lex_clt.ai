@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Glossário trabalhista · Lexo.AI</title>
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<link rel="icon" href="/marca/icone-192.png" type="image/png" sizes="192x192" />
+<link rel="apple-touch-icon" href="/marca/apple-touch-icon.png" />
+<link rel="manifest" href="/marca/site.webmanifest" />
+<meta name="theme-color" content="#1E1513" />
+<meta name="description" content="O que querem dizer aviso prévio, justa causa, rescisão indireta, recurso ordinário, trânsito em julgado e outros termos do direito do trabalho, em linguagem simples." />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Lexo.AI" />
+<meta property="og:locale" content="pt_BR" />
+<meta property="og:title" content="Glossário trabalhista da Lexo.AI" />
+<meta property="og:description" content="Os termos do direito do trabalho explicados em linguagem simples." />
+<meta property="og:url" content="/glossario" />
+<meta property="og:image" content="/marca/og.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Lexo.AI" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="stylesheet" href="/fontes/fontes.css" />
+<style>
+  /* Mesmo design das outras páginas (index.html, calculadora.html): moldura marrom, quadro bege, Fraunces + Inter */
+  :root {
+    --bg: #f9f4eb; --surface: #fffdf9; --border: #e6dccd; --frame: #1E1513;
+    --caramel: #885122; --chocolate: #56392E; --warm: #683E1C; --deep: #372219; --straw: #8E7E67;
+    --text: #2A1B14; --muted: #6E5F4D; --on-dark: #F4EADD; --on-dark-muted: #B3A48E;
+    --radius-lg: 28px; --radius-md: 16px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { min-height: 100%; }
+  body { font-family: "Inter", system-ui, sans-serif; background: var(--frame); color: var(--text);
+         -webkit-font-smoothing: antialiased; padding: 16px; }
+  a { color: inherit; }
+  button, input { font: inherit; color: inherit; }
+
+  .quadro { background: var(--frame); border-radius: var(--radius-lg); min-height: calc(100vh - 32px);
+            display: flex; flex-direction: column; overflow: clip; }   /* clip: o pulo para um termo rola a página, não a moldura */
+  .faixa { background: var(--frame); color: var(--on-dark); padding-bottom: 40px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; padding: 18px 28px; }
+  .marca { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; text-decoration: none; color: var(--on-dark); }
+  .voltar { display: flex; align-items: center; gap: 6px; border: 1px solid #5A4038; border-radius: 999px;
+            padding: 10px 18px; min-height: 42px; font-size: 13.5px; text-decoration: none; color: var(--on-dark);
+            transition: background .2s; }
+  .voltar:hover { background: #2F2118; }
+  .hero { text-align: center; margin: 2vh auto 8px; max-width: 660px; padding: 0 20px; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; letter-spacing: .14em;
+             text-transform: uppercase; color: #D9B48A; }
+  .hero h1 { font-family: "Fraunces", Georgia, serif; font-weight: 400; font-size: clamp(34px, 4.6vw, 52px);
+             line-height: 1.08; letter-spacing: -0.02em; margin: 18px 0 14px; color: var(--on-dark); }
+  .hero p { color: var(--on-dark-muted); font-size: 15px; line-height: 1.6; }
+
+  .conteudo, .footer { background: var(--bg); margin: 0 56px; }
+  .conteudo { border-radius: var(--radius-lg) var(--radius-lg) 0 0; flex: 1; padding: 28px 24px 44px;
+              display: flex; justify-content: center; }
+  .interno { width: 100%; max-width: 780px; }
+
+  .busca { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 4px 0 14px; }
+  .busca input { width: 100%; min-height: 50px; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--straw);
+                 background: var(--surface); font-size: 15px; outline: none; transition: border-color .15s, box-shadow .15s; }
+  .busca input:focus { border-color: var(--caramel); box-shadow: 0 0 0 3px rgba(136, 81, 34, .28); }
+  .filtros { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .filtros button { border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 8px 14px;
+                    min-height: 38px; font-size: 13px; cursor: pointer; transition: background .15s, border-color .15s; }
+  .filtros button[aria-pressed="true"] { background: var(--deep); color: var(--on-dark); border-color: var(--deep); }
+  .contagem { font-size: 13px; color: var(--muted); margin: 6px 0 14px; }
+
+  h2 { font-family: "Fraunces", Georgia, serif; font-weight: 500; font-size: 21px; margin: 26px 0 10px; }
+  dl { display: grid; gap: 10px; }
+  .verbete { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px 20px;
+             scroll-margin-top: 190px; }
+  .verbete:target { border-color: var(--caramel); box-shadow: 0 0 0 3px rgba(136, 81, 34, .18); }
+  .verbete dt { font-weight: 600; font-size: 16px; }
+  .verbete dt small { font-weight: 400; color: var(--muted); font-size: 12.5px; margin-left: 6px; }
+  .verbete dd { font-size: 14.5px; line-height: 1.6; margin-top: 6px; }
+  .verbete .base { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+  .vazio { font-size: 14px; color: var(--muted); padding: 18px 0; }
+  .nota { font-size: 13px; color: var(--muted); line-height: 1.55; margin-top: 26px; }
+
+  .footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 18px;
+            border-radius: 0 0 var(--radius-lg) var(--radius-lg); padding: 14px 28px; font-size: 12px; color: var(--muted);
+            border-top: 1px solid var(--border); }
+  .footer nav { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (max-width: 700px) {
+    body { padding: 0; }
+    .quadro { border-radius: 0; min-height: 100vh; }
+    .topbar { padding: 14px 18px; }
+    .conteudo, .footer { margin: 0; }
+    .footer { flex-direction: column; text-align: center; }
+  }
+</style>
+</head>
+<body>
+<div class="quadro">
+  <section class="faixa">
+    <header class="topbar">
+      <a class="marca" href="/">Lexo.AI</a>
+      <a class="voltar" href="/"><span>‹</span> Voltar ao início</a>
+    </header>
+    <div class="hero">
+      <span class="eyebrow">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h7M8 11h5"/></svg>
+        Direito do trabalho sem juridiquês
+      </span>
+      <h1>Glossário trabalhista</h1>
+      <p>O que querem dizer os termos que aparecem no contrato, na rescisão e no processo, em linguagem simples.</p>
+    </div>
+  </section>
+
+  <main class="conteudo">
+    <div class="interno">
+      <div class="busca">
+        <label class="sr" for="buscaTermo">Buscar um termo</label>
+        <input type="search" id="buscaTermo" placeholder="Busque um termo, por exemplo: aviso prévio" autocomplete="off" />
+        <div class="filtros" id="filtros" role="group" aria-label="Filtrar por assunto"></div>
+      </div>
+      <p class="contagem" id="contagem" aria-live="polite"></p>
+      <div id="lista"><p class="vazio">Carregando os termos…</p></div>
+      <p class="nota" id="aviso"></p>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <span>A Lexo.AI informa e orienta, mas não substitui a análise de um advogado.</span>
+    <nav>
+      <a href="/termos" target="_blank" rel="noopener">Termos de Uso</a>
+      <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>
+      <a href="mailto:digital.forensics.tracing@gmail.com?subject=Contato%20Lexo.AI">Contato</a>
+    </nav>
+  </footer>
+</div>
+<script>
+  // Os termos vêm de /glossario.json, o mesmo arquivo que a página principal usa para explicar os termos nas respostas.
+  const semAcento = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const ancora = t => semAcento(t).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const busca = document.getElementById('buscaTermo'), lista = document.getElementById('lista');
+  const contagem = document.getElementById('contagem'), filtros = document.getElementById('filtros');
+  let dados = null, categoria = '';
+
+  function criar(tag, texto, classe) {
+    const e = document.createElement(tag);
+    if (texto) e.textContent = texto;
+    if (classe) e.className = classe;
+    return e;
+  }
+
+  function desenhar() {
+    const q = semAcento(busca.value.trim());
+    const achados = dados.termos.filter(t => (!categoria || t.categoria === categoria) &&
+      (!q || semAcento([t.termo, ...t.variantes, t.definicao].join(' ')).includes(q)));
+    lista.innerHTML = '';
+    contagem.textContent = achados.length === 1 ? '1 termo' : `${achados.length} termos`;
+    if (!achados.length) { lista.appendChild(criar('p', 'Nenhum termo encontrado. Tente outra palavra ou pergunte à Lexo.AI.', 'vazio')); return; }
+    const porLetra = new Map();
+    for (const t of [...achados].sort((a, b) => a.termo.localeCompare(b.termo, 'pt-BR'))) {
+      const letra = semAcento(t.termo)[0].toUpperCase();
+      if (!porLetra.has(letra)) porLetra.set(letra, []);
+      porLetra.get(letra).push(t);
+    }
+    for (const [letra, termos] of porLetra) {
+      lista.appendChild(criar('h2', letra));
+      const dl = criar('dl');
+      for (const t of termos) {
+        const div = criar('div', null, 'verbete');
+        div.id = ancora(t.termo);
+        const dt = criar('dt', t.termo);
+        if (t.variantes.length) dt.appendChild(criar('small', `(também: ${t.variantes.join(', ')})`));
+        const dd = criar('dd', t.definicao);
+        div.append(dt, dd);
+        if (t.base) dd.appendChild(criar('p', `Base: ${t.base}.`, 'base'));
+        dl.appendChild(div);
+      }
+      lista.appendChild(dl);
+    }
+  }
+
+  function filtro(valor, rotulo) {
+    const b = criar('button', rotulo);
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(valor === categoria));
+    b.addEventListener('click', () => {
+      categoria = valor;
+      filtros.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      desenhar();
+    });
+    filtros.appendChild(b);
+  }
+
+  fetch('/glossario.json').then(r => r.json()).then(d => {
+    dados = d;
+    document.getElementById('aviso').textContent = d.aviso;
+    filtro('', 'Todos');
+    for (const [valor, rotulo] of Object.entries(d.categorias)) filtro(valor, rotulo);
+    const pedido = new URLSearchParams(location.search).get('q');
+    if (pedido) busca.value = pedido;
+    desenhar();
+    const alvo = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (alvo) window.scrollTo(0, alvo.getBoundingClientRect().top + window.scrollY - 190);
+  }).catch(() => { lista.innerHTML = ''; lista.appendChild(criar('p', 'Não foi possível carregar o glossário. Tente de novo.', 'vazio')); });
+  busca.addEventListener('input', () => dados && desenhar());
+</script>
+</body>
+</html>

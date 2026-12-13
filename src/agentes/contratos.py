@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 NomeAgente = Literal['orquestrador', 'triagem', 'pesquisa', 'analise', 'comunicacao', 'validacao']
 Acao = Literal['responder', 'orientar_sem_aconselhar', 'fora_escopo', 'consulta_individual', 'institucional',
-               'outra_jurisdicao', 'risco_imediato']
+               'outra_jurisdicao', 'risco_imediato', 'glossario']
 Persona = Literal['leigo', 'advogado']
 Base = Literal['legislacao', 'jurisprudencia', 'precedentes']
 TipoFonte = Literal['lei', 'sumula', 'oj', 'tema', 'ementa']

@@ -1,0 +1,1409 @@
+{
+ "versao": "2026-12-12",
+ "aviso": "Explicações curtas, em linguagem simples, para entender as respostas. Não substituem a lei nem a análise de um advogado. Texto em revisão por advogado.",
+ "categorias": {
+  "contrato": "Contrato e jornada",
+  "direitos": "Direitos e adicionais",
+  "rescisao": "Fim do contrato",
+  "processo": "Processo trabalhista",
+  "tribunais": "Tribunais e decisões",
+  "movimentacoes": "Movimentações do processo",
+  "decisao": "Na sentença e no acórdão"
+ },
+ "termos": [
+  {
+   "termo": "Vínculo empregatício",
+   "variantes": [
+    "vínculo de emprego",
+    "relação de emprego"
+   ],
+   "categoria": "contrato",
+   "definicao": "A relação de emprego. Existe quando uma pessoa trabalha com pessoalidade (ela mesma, sem mandar outra no lugar), de forma não eventual, recebendo salário e sob as ordens de quem contrata (subordinação). Com vínculo, valem os direitos da CLT, tenha ou não carteira assinada.",
+   "base": "CLT, arts. 2º e 3º"
+  },
+  {
+   "termo": "CTPS",
+   "variantes": [
+    "carteira de trabalho",
+    "carteira assinada"
+   ],
+   "categoria": "contrato",
+   "definicao": "Carteira de Trabalho e Previdência Social, hoje digital. É onde o empregador registra o contrato: data de admissão, função, salário e saída.",
+   "base": "CLT, arts. 13 e 29"
+  },
+  {
+   "termo": "Pejotização",
+   "variantes": [
+    "pejotizado",
+    "contratação como PJ"
+   ],
+   "categoria": "contrato",
+   "definicao": "Quando a empresa exige que a pessoa abra um CNPJ (vire \"PJ\") para trabalhar, mas na prática ela cumpre horário, recebe ordens e trabalha como empregada. Nesses casos, a Justiça do Trabalho pode reconhecer o vínculo de emprego.",
+   "base": "CLT, arts. 3º e 9º"
+  },
+  {
+   "termo": "Contrato de experiência",
+   "variantes": [
+    "período de experiência"
+   ],
+   "categoria": "contrato",
+   "definicao": "Contrato com prazo determinado para as duas partes se conhecerem. Dura no máximo 90 dias e pode ser prorrogado uma vez, dentro desse limite.",
+   "base": "CLT, arts. 443, § 2º, c, 445, parágrafo único, e 451"
+  },
+  {
+   "termo": "Trabalho intermitente",
+   "variantes": [
+    "contrato intermitente"
+   ],
+   "categoria": "contrato",
+   "definicao": "Contrato em que a pessoa é chamada para trabalhar só em alguns períodos e recebe pelas horas ou dias trabalhados, com férias, 13º e FGTS proporcionais.",
+   "base": "CLT, arts. 443, § 3º, e 452-A"
+  },
+  {
+   "termo": "Teletrabalho",
+   "variantes": [
+    "home office",
+    "trabalho remoto"
+   ],
+   "categoria": "contrato",
+   "definicao": "Trabalho feito principalmente fora da empresa, com uso de tecnologia. Precisa constar do contrato, e o acordo diz quem paga equipamentos e despesas.",
+   "base": "CLT, arts. 75-A a 75-F"
+  },
+  {
+   "termo": "Terceirização",
+   "variantes": [
+    "terceirizado",
+    "empresa terceirizada"
+   ],
+   "categoria": "contrato",
+   "definicao": "Quando a empresa contrata outra empresa para prestar um serviço, e quem trabalha é empregado da prestadora. Se a prestadora não paga, a empresa que contratou o serviço pode ser obrigada a pagar (responsabilidade subsidiária).",
+   "base": "Lei 6.019/1974; TST, Súmula 331"
+  },
+  {
+   "termo": "Jornada de trabalho",
+   "variantes": [
+    "jornada"
+   ],
+   "categoria": "contrato",
+   "definicao": "O tempo em que a pessoa trabalha ou fica à disposição do empregador. A Constituição e a CLT fixam limites por dia e por semana; a Emenda Constitucional 141/2026 está reduzindo o limite semanal aos poucos, então confira o limite que vale na data do seu caso.",
+   "base": "Constituição, art. 7º, XIII; CLT, art. 58"
+  },
+  {
+   "termo": "Horas extras",
+   "variantes": [
+    "hora extra",
+    "horas extraordinárias",
+    "sobrejornada"
+   ],
+   "categoria": "contrato",
+   "definicao": "As horas trabalhadas além da jornada normal. São pagas com adicional de pelo menos 50% sobre o valor da hora normal.",
+   "base": "Constituição, art. 7º, XVI; CLT, art. 59"
+  },
+  {
+   "termo": "Banco de horas",
+   "variantes": [],
+   "categoria": "contrato",
+   "definicao": "Sistema em que as horas extras viram folga em vez de pagamento. Precisa de acordo (individual por escrito, se a compensação for em até 6 meses, ou coletivo, em até 1 ano). O que não for compensado no prazo é pago como hora extra.",
+   "base": "CLT, art. 59, §§ 2º, 3º e 5º"
+  },
+  {
+   "termo": "Intervalo intrajornada",
+   "variantes": [
+    "intervalo para refeição",
+    "intervalo de almoço"
+   ],
+   "categoria": "contrato",
+   "definicao": "A pausa para descanso e alimentação dentro da jornada. Em jornada acima de 6 horas, é de no mínimo 1 hora. Se não é concedido, o tempo suprimido é pago com adicional de 50%.",
+   "base": "CLT, art. 71"
+  },
+  {
+   "termo": "Intervalo interjornada",
+   "variantes": [],
+   "categoria": "contrato",
+   "definicao": "O descanso entre o fim de um dia de trabalho e o começo do outro: no mínimo 11 horas seguidas.",
+   "base": "CLT, art. 66"
+  },
+  {
+   "termo": "Descanso semanal remunerado",
+   "variantes": [
+    "DSR",
+    "repouso semanal remunerado",
+    "folga semanal"
+   ],
+   "categoria": "contrato",
+   "definicao": "O dia de folga por semana, pago, de preferência aos domingos. A Emenda Constitucional 141/2026 trata da ampliação do repouso semanal; confira a regra que vale na data do seu caso.",
+   "base": "Constituição, art. 7º, XV; Lei 605/1949; CLT, art. 67"
+  },
+  {
+   "termo": "Adicional noturno",
+   "variantes": [
+    "trabalho noturno",
+    "hora noturna"
+   ],
+   "categoria": "direitos",
+   "definicao": "Acréscimo de pelo menos 20% sobre a hora de quem trabalha à noite (na cidade, das 22h às 5h). A hora noturna também é mais curta: 52 minutos e 30 segundos.",
+   "base": "CLT, art. 73"
+  },
+  {
+   "termo": "Adicional de insalubridade",
+   "variantes": [
+    "insalubridade",
+    "insalubre"
+   ],
+   "categoria": "direitos",
+   "definicao": "Valor extra para quem trabalha exposto a agentes que fazem mal à saúde (ruído, calor, produtos químicos, agentes biológicos) acima dos limites. É de 10%, 20% ou 40%, conforme o grau, e depende de perícia.",
+   "base": "CLT, arts. 189 a 192; NR-15"
+  },
+  {
+   "termo": "Adicional de periculosidade",
+   "variantes": [
+    "periculosidade"
+   ],
+   "categoria": "direitos",
+   "definicao": "Valor extra de 30% sobre o salário-base para quem trabalha com risco acentuado, como inflamáveis, explosivos, energia elétrica, segurança patrimonial ou motocicleta.",
+   "base": "CLT, art. 193"
+  },
+  {
+   "termo": "Equiparação salarial",
+   "variantes": [],
+   "categoria": "direitos",
+   "definicao": "O direito de receber o mesmo salário de um colega que faz a mesma função, com o mesmo trabalho, para o mesmo empregador e no mesmo estabelecimento, dentro dos limites de tempo da lei.",
+   "base": "CLT, art. 461"
+  },
+  {
+   "termo": "Férias",
+   "variantes": [],
+   "categoria": "direitos",
+   "definicao": "Descanso anual pago, de até 30 dias, depois de cada 12 meses de trabalho (o período aquisitivo). O empregador escolhe a data dentro dos 12 meses seguintes; se passar do prazo, paga em dobro.",
+   "base": "CLT, arts. 129, 130 e 137"
+  },
+  {
+   "termo": "Terço constitucional de férias",
+   "variantes": [
+    "1/3 de férias",
+    "terço de férias",
+    "um terço de férias",
+    "terço constitucional"
+   ],
+   "categoria": "direitos",
+   "definicao": "Acréscimo de um terço sobre o valor das férias, pago junto com elas, inclusive nas férias proporcionais e nas vencidas pagas na rescisão.",
+   "base": "Constituição, art. 7º, XVII"
+  },
+  {
+   "termo": "Décimo terceiro salário",
+   "variantes": [
+    "13º salário",
+    "décimo terceiro",
+    "13º",
+    "gratificação natalina"
+   ],
+   "categoria": "direitos",
+   "definicao": "Um salário extra por ano, pago até dezembro, proporcional aos meses trabalhados (1/12 por mês com 15 dias ou mais de trabalho).",
+   "base": "Lei 4.090/1962; Lei 4.749/1965"
+  },
+  {
+   "termo": "FGTS",
+   "variantes": [
+    "Fundo de Garantia",
+    "Fundo de Garantia do Tempo de Serviço"
+   ],
+   "categoria": "direitos",
+   "definicao": "Depósito mensal de 8% do salário que o empregador faz numa conta da Caixa em nome do empregado. Pode ser sacado em situações previstas em lei, como a dispensa sem justa causa.",
+   "base": "Lei 8.036/1990, arts. 15 e 20"
+  },
+  {
+   "termo": "Vale-transporte",
+   "variantes": [],
+   "categoria": "direitos",
+   "definicao": "Benefício para o deslocamento de casa ao trabalho e de volta, em transporte público. O empregador pode descontar até 6% do salário-base; o que passar disso é pago por ele.",
+   "base": "Lei 7.418/1985"
+  },
+  {
+   "termo": "Seguro-desemprego",
+   "variantes": [],
+   "categoria": "direitos",
+   "definicao": "Benefício pago pelo governo, por alguns meses, a quem foi dispensado sem justa causa (ou em rescisão indireta) e cumpre os requisitos de tempo de trabalho.",
+   "base": "Lei 7.998/1990"
+  },
+  {
+   "termo": "Estabilidade provisória",
+   "variantes": [
+    "estabilidade",
+    "garantia de emprego"
+   ],
+   "categoria": "direitos",
+   "definicao": "Período em que a pessoa não pode ser dispensada sem justa causa. Exemplos: gestante (da confirmação da gravidez até 5 meses após o parto), membro eleito da CIPA e quem volta de afastamento por acidente de trabalho (12 meses).",
+   "base": "ADCT, art. 10, II; Lei 8.213/1991, art. 118"
+  },
+  {
+   "termo": "Acidente de trabalho",
+   "variantes": [
+    "acidente do trabalho",
+    "doença ocupacional"
+   ],
+   "categoria": "direitos",
+   "definicao": "Acidente que acontece pelo trabalho, ou doença causada ou agravada por ele. A empresa deve emitir a CAT (Comunicação de Acidente de Trabalho), e o afastamento acima de 15 dias é pago pelo INSS.",
+   "base": "Lei 8.213/1991, arts. 19 a 22"
+  },
+  {
+   "termo": "Assédio moral",
+   "variantes": [],
+   "categoria": "direitos",
+   "definicao": "Humilhações, ameaças ou perseguições repetidas no trabalho, que ferem a dignidade da pessoa. Pode dar direito a indenização por dano moral e à rescisão indireta.",
+   "base": "CLT, arts. 223-B e 483"
+  },
+  {
+   "termo": "Dano moral",
+   "variantes": [
+    "danos morais",
+    "dano extrapatrimonial",
+    "indenização por dano moral"
+   ],
+   "categoria": "direitos",
+   "definicao": "Ofensa à honra, à imagem, à intimidade ou à saúde da pessoa, que gera direito a uma indenização em dinheiro.",
+   "base": "CLT, arts. 223-A a 223-G"
+  },
+  {
+   "termo": "Convenção coletiva",
+   "variantes": [
+    "convenção coletiva de trabalho",
+    "acordo coletivo",
+    "norma coletiva"
+   ],
+   "categoria": "direitos",
+   "definicao": "Acordo escrito entre sindicatos (convenção) ou entre sindicato e empresa (acordo coletivo) que fixa regras para a categoria, como piso salarial e reajuste. Vale como norma para os contratos daquela categoria.",
+   "base": "CLT, arts. 611, 611-A e 611-B"
+  },
+  {
+   "termo": "Piso salarial",
+   "variantes": [
+    "piso da categoria"
+   ],
+   "categoria": "direitos",
+   "definicao": "O menor salário que pode ser pago a uma categoria, definido na convenção ou no acordo coletivo, ou em lei estadual.",
+   "base": "Constituição, art. 7º, V"
+  },
+  {
+   "termo": "Rescisão",
+   "variantes": [
+    "rescisão do contrato",
+    "rescisão contratual"
+   ],
+   "categoria": "rescisao",
+   "definicao": "O fim do contrato de trabalho, por qualquer motivo: dispensa, pedido de demissão, acordo, justa causa ou rescisão indireta. O motivo define quais verbas são pagas.",
+   "base": "CLT, arts. 477 a 486"
+  },
+  {
+   "termo": "Verbas rescisórias",
+   "variantes": [
+    "verbas da rescisão"
+   ],
+   "categoria": "rescisao",
+   "definicao": "Os valores pagos no fim do contrato, como saldo de salário, aviso prévio, férias com 1/3, 13º proporcional e multa do FGTS. Devem ser pagas em até 10 dias depois do fim do contrato.",
+   "base": "CLT, art. 477, § 6º"
+  },
+  {
+   "termo": "Saldo de salário",
+   "variantes": [],
+   "categoria": "rescisao",
+   "definicao": "O salário dos dias trabalhados no último mês, até a data da saída.",
+   "base": "CLT, art. 477"
+  },
+  {
+   "termo": "Aviso prévio",
+   "variantes": [],
+   "categoria": "rescisao",
+   "definicao": "Comunicação antecipada do fim do contrato. É de 30 dias, mais 3 dias por ano completo de trabalho, até o máximo de 90 dias. Pode ser trabalhado ou indenizado (pago sem trabalhar).",
+   "base": "CLT, art. 487; Lei 12.506/2011"
+  },
+  {
+   "termo": "Aviso prévio indenizado",
+   "variantes": [],
+   "categoria": "rescisao",
+   "definicao": "Quando o empregador dispensa a pessoa de trabalhar no período do aviso e paga o valor correspondente. Esse tempo conta para férias, 13º e FGTS.",
+   "base": "CLT, art. 487, § 1º"
+  },
+  {
+   "termo": "Dispensa sem justa causa",
+   "variantes": [
+    "demissão sem justa causa",
+    "dispensa imotivada"
+   ],
+   "categoria": "rescisao",
+   "definicao": "Quando o empregador encerra o contrato sem que o empregado tenha cometido falta grave. Dá direito a todas as verbas rescisórias, à multa de 40% do FGTS, ao saque do FGTS e, cumpridos os requisitos, ao seguro-desemprego.",
+   "base": "CLT, art. 477; Lei 8.036/1990, art. 18"
+  },
+  {
+   "termo": "Justa causa",
+   "variantes": [
+    "demissão por justa causa",
+    "dispensa por justa causa"
+   ],
+   "categoria": "rescisao",
+   "definicao": "Dispensa por falta grave do empregado, das previstas na lei (por exemplo, abandono de emprego, improbidade, embriaguez em serviço, insubordinação). A pessoa recebe só o saldo de salário e as férias vencidas com 1/3. O empregador precisa provar a falta.",
+   "base": "CLT, art. 482"
+  },
+  {
+   "termo": "Rescisão indireta",
+   "variantes": [
+    "justa causa do empregador"
+   ],
+   "categoria": "rescisao",
+   "definicao": "Quando é o empregador que comete falta grave (por exemplo, não paga salário, não deposita o FGTS, exige serviço além das forças ou trata com rigor excessivo) e o empregado encerra o contrato. Tem os mesmos direitos da dispensa sem justa causa.",
+   "base": "CLT, art. 483"
+  },
+  {
+   "termo": "Pedido de demissão",
+   "variantes": [],
+   "categoria": "rescisao",
+   "definicao": "Quando o empregado decide sair. Recebe saldo de salário, férias com 1/3 e 13º proporcional, mas não saca o FGTS, não tem multa de 40% nem seguro-desemprego. Deve cumprir o aviso prévio, ou ele pode ser descontado.",
+   "base": "CLT, art. 487, § 2º"
+  },
+  {
+   "termo": "Rescisão por acordo",
+   "variantes": [
+    "demissão consensual",
+    "demissão por acordo",
+    "acordo de demissão"
+   ],
+   "categoria": "rescisao",
+   "definicao": "Fim do contrato combinado entre as duas partes. A pessoa recebe metade do aviso prévio indenizado e da multa do FGTS (20%), as demais verbas inteiras, saca 80% do FGTS e não tem seguro-desemprego.",
+   "base": "CLT, art. 484-A"
+  },
+  {
+   "termo": "Multa de 40% do FGTS",
+   "variantes": [
+    "multa do FGTS",
+    "multa de 40%",
+    "multa rescisória"
+   ],
+   "categoria": "rescisao",
+   "definicao": "Valor que o empregador deposita na dispensa sem justa causa: 40% de tudo o que foi depositado no FGTS durante o contrato, com correção (20% na rescisão por acordo).",
+   "base": "Lei 8.036/1990, art. 18, § 1º"
+  },
+  {
+   "termo": "Multa do artigo 477",
+   "variantes": [
+    "multa do art. 477"
+   ],
+   "categoria": "rescisao",
+   "definicao": "Multa de um salário, paga ao empregado quando o empregador atrasa o pagamento das verbas rescisórias além do prazo de 10 dias.",
+   "base": "CLT, art. 477, § 8º"
+  },
+  {
+   "termo": "TRCT",
+   "variantes": [
+    "termo de rescisão"
+   ],
+   "categoria": "rescisao",
+   "definicao": "Termo de Rescisão do Contrato de Trabalho: o documento que lista as verbas pagas no fim do contrato e os descontos.",
+   "base": "CLT, art. 477"
+  },
+  {
+   "termo": "Prescrição",
+   "variantes": [
+    "prescrito",
+    "prazo prescricional"
+   ],
+   "categoria": "processo",
+   "definicao": "O prazo para cobrar direitos na Justiça. Depois que o contrato termina, há 2 anos para entrar com a ação, e nela só se cobram os direitos dos últimos 5 anos, contados da data da ação.",
+   "base": "Constituição, art. 7º, XXIX; CLT, art. 11"
+  },
+  {
+   "termo": "Reclamação trabalhista",
+   "variantes": [
+    "ação trabalhista",
+    "processo trabalhista"
+   ],
+   "categoria": "processo",
+   "definicao": "O processo na Justiça do Trabalho em que o trabalhador cobra direitos do empregador.",
+   "base": "CLT, art. 840"
+  },
+  {
+   "termo": "Reclamante",
+   "variantes": [],
+   "categoria": "processo",
+   "definicao": "Quem entra com a reclamação trabalhista, normalmente o trabalhador.",
+   "base": "CLT, art. 839"
+  },
+  {
+   "termo": "Reclamada",
+   "variantes": [
+    "reclamado"
+   ],
+   "categoria": "processo",
+   "definicao": "Contra quem a reclamação trabalhista é proposta, normalmente a empresa.",
+   "base": "CLT, art. 841"
+  },
+  {
+   "termo": "Petição inicial",
+   "variantes": [],
+   "categoria": "processo",
+   "definicao": "O documento que começa o processo: conta os fatos, diz quais direitos são cobrados e quanto se pede.",
+   "base": "CLT, art. 840, § 1º"
+  },
+  {
+   "termo": "Contestação",
+   "variantes": [
+    "defesa da empresa"
+   ],
+   "categoria": "processo",
+   "definicao": "A defesa da reclamada, em que ela responde ao que foi pedido.",
+   "base": "CLT, art. 847"
+  },
+  {
+   "termo": "Audiência",
+   "variantes": [
+    "audiência una",
+    "audiência de instrução"
+   ],
+   "categoria": "processo",
+   "definicao": "O encontro na Vara do Trabalho, com o juiz, as partes e os advogados. Nela se tenta o acordo e, se não houver, são ouvidas as partes e as testemunhas.",
+   "base": "CLT, arts. 843 a 852"
+  },
+  {
+   "termo": "Conciliação",
+   "variantes": [
+    "acordo judicial"
+   ],
+   "categoria": "processo",
+   "definicao": "Acordo feito no processo, com a ajuda do juiz. Depois de homologado, vale como decisão final e não cabe recurso.",
+   "base": "CLT, arts. 764 e 831"
+  },
+  {
+   "termo": "Preposto",
+   "variantes": [],
+   "categoria": "processo",
+   "definicao": "A pessoa que representa a empresa na audiência e fala em nome dela. Não precisa ser empregada.",
+   "base": "CLT, art. 843, §§ 1º e 3º"
+  },
+  {
+   "termo": "Revelia",
+   "variantes": [
+    "revel"
+   ],
+   "categoria": "processo",
+   "definicao": "Quando a reclamada não comparece à audiência. Os fatos contados pelo trabalhador tendem a ser considerados verdadeiros (confissão).",
+   "base": "CLT, art. 844"
+  },
+  {
+   "termo": "Ônus da prova",
+   "variantes": [],
+   "categoria": "processo",
+   "definicao": "Quem precisa provar o quê no processo. Em geral, quem alega um fato deve prová-lo, mas o juiz pode inverter essa obrigação em alguns casos.",
+   "base": "CLT, art. 818"
+  },
+  {
+   "termo": "Perícia",
+   "variantes": [
+    "perito",
+    "laudo pericial"
+   ],
+   "categoria": "processo",
+   "definicao": "Exame feito por um especialista nomeado pelo juiz, por exemplo para dizer se o local era insalubre ou se uma doença tem relação com o trabalho.",
+   "base": "CLT, art. 195, § 2º"
+  },
+  {
+   "termo": "Justiça gratuita",
+   "variantes": [
+    "gratuidade de justiça",
+    "benefício da justiça gratuita"
+   ],
+   "categoria": "processo",
+   "definicao": "Dispensa de pagar as custas do processo, para quem ganha até 40% do teto do INSS ou comprova não ter condições de pagar.",
+   "base": "CLT, art. 790, §§ 3º e 4º"
+  },
+  {
+   "termo": "Honorários de sucumbência",
+   "variantes": [
+    "honorários sucumbenciais",
+    "sucumbência"
+   ],
+   "categoria": "processo",
+   "definicao": "Valor que quem perde um pedido no processo paga ao advogado da outra parte, de 5% a 15% do valor em jogo. Para quem tem justiça gratuita, a cobrança fica suspensa, conforme a decisão do STF.",
+   "base": "CLT, art. 791-A; STF, ADI 5766"
+  },
+  {
+   "termo": "Custas processuais",
+   "variantes": [
+    "custas"
+   ],
+   "categoria": "processo",
+   "definicao": "Taxa paga à Justiça pelo processo, de 2% do valor, normalmente por quem perde.",
+   "base": "CLT, art. 789"
+  },
+  {
+   "termo": "Sentença",
+   "variantes": [],
+   "categoria": "processo",
+   "definicao": "A decisão do juiz da Vara do Trabalho que julga os pedidos do processo.",
+   "base": "CLT, art. 832"
+  },
+  {
+   "termo": "Recurso ordinário",
+   "variantes": [],
+   "categoria": "processo",
+   "definicao": "O recurso contra a sentença, julgado pelo Tribunal Regional do Trabalho (TRT). O prazo é de 8 dias úteis.",
+   "base": "CLT, art. 895"
+  },
+  {
+   "termo": "Recurso de revista",
+   "variantes": [],
+   "categoria": "processo",
+   "definicao": "Recurso contra a decisão do TRT, julgado pelo TST. Só cabe em casos específicos, como decisão contra a lei ou contra súmula do TST.",
+   "base": "CLT, art. 896"
+  },
+  {
+   "termo": "Embargos de declaração",
+   "variantes": [],
+   "categoria": "processo",
+   "definicao": "Pedido ao próprio juiz ou tribunal para esclarecer uma decisão que ficou obscura, contraditória ou deixou de falar sobre algum ponto. Prazo de 5 dias.",
+   "base": "CLT, art. 897-A"
+  },
+  {
+   "termo": "Depósito recursal",
+   "variantes": [],
+   "categoria": "processo",
+   "definicao": "Valor que a empresa condenada precisa depositar para poder recorrer, como garantia do pagamento.",
+   "base": "CLT, art. 899"
+  },
+  {
+   "termo": "Trânsito em julgado",
+   "variantes": [
+    "transitou em julgado",
+    "transitada em julgado"
+   ],
+   "categoria": "processo",
+   "definicao": "Quando não cabe mais recurso contra a decisão. A partir daí, ela é definitiva.",
+   "base": "CPC, art. 502"
+  },
+  {
+   "termo": "Liquidação de sentença",
+   "variantes": [
+    "liquidação",
+    "cálculos de liquidação"
+   ],
+   "categoria": "processo",
+   "definicao": "A fase em que se calcula quanto, em dinheiro, a decisão manda pagar.",
+   "base": "CLT, art. 879"
+  },
+  {
+   "termo": "Execução",
+   "variantes": [
+    "fase de execução",
+    "cumprimento da sentença"
+   ],
+   "categoria": "processo",
+   "definicao": "A fase em que a Justiça obriga quem perdeu a pagar, inclusive com bloqueio de contas e penhora de bens.",
+   "base": "CLT, arts. 876 a 892"
+  },
+  {
+   "termo": "Penhora",
+   "variantes": [],
+   "categoria": "processo",
+   "definicao": "Quando a Justiça separa bens ou valores do devedor para garantir o pagamento da dívida.",
+   "base": "CLT, art. 883"
+  },
+  {
+   "termo": "Alvará",
+   "variantes": [
+    "alvará judicial"
+   ],
+   "categoria": "processo",
+   "definicao": "Ordem do juiz que autoriza levantar um valor depositado no processo ou sacar o FGTS.",
+   "base": ""
+  },
+  {
+   "termo": "PJe",
+   "variantes": [
+    "Processo Judicial Eletrônico"
+   ],
+   "categoria": "processo",
+   "definicao": "O sistema pela internet onde correm os processos da Justiça do Trabalho. Lá ficam as peças, as decisões e as movimentações.",
+   "base": "Resolução CSJT 185/2017"
+  },
+  {
+   "termo": "Vara do Trabalho",
+   "variantes": [],
+   "categoria": "tribunais",
+   "definicao": "A primeira instância da Justiça do Trabalho, onde o processo começa e o juiz dá a sentença.",
+   "base": "CLT, art. 650"
+  },
+  {
+   "termo": "TRT",
+   "variantes": [
+    "Tribunal Regional do Trabalho"
+   ],
+   "categoria": "tribunais",
+   "definicao": "Tribunal Regional do Trabalho: a segunda instância, que julga os recursos contra as sentenças das Varas da sua região. São 24 no Brasil.",
+   "base": "Constituição, art. 115"
+  },
+  {
+   "termo": "TST",
+   "variantes": [
+    "Tribunal Superior do Trabalho"
+   ],
+   "categoria": "tribunais",
+   "definicao": "Tribunal Superior do Trabalho, em Brasília. Uniformiza a interpretação da lei trabalhista no país, por exemplo com súmulas e precedentes.",
+   "base": "Constituição, art. 111-A"
+  },
+  {
+   "termo": "Acórdão",
+   "variantes": [],
+   "categoria": "tribunais",
+   "definicao": "A decisão tomada por um grupo de juízes num tribunal (TRT ou TST).",
+   "base": "CPC, art. 204"
+  },
+  {
+   "termo": "Súmula",
+   "variantes": [],
+   "categoria": "tribunais",
+   "definicao": "Um resumo do entendimento firme de um tribunal sobre um tema, que orienta as decisões em casos parecidos.",
+   "base": ""
+  },
+  {
+   "termo": "Orientação Jurisprudencial",
+   "variantes": [
+    "OJ"
+   ],
+   "categoria": "tribunais",
+   "definicao": "Entendimento do TST sobre um tema, parecido com a súmula, que orienta as decisões.",
+   "base": ""
+  },
+  {
+   "termo": "Precedente",
+   "variantes": [
+    "precedente qualificado",
+    "tema repetitivo"
+   ],
+   "categoria": "tribunais",
+   "definicao": "Decisão de um tribunal que serve de modelo para casos iguais. Alguns, como os julgados em recursos repetitivos do TST, devem ser seguidos pelos outros juízes.",
+   "base": "CLT, art. 896-C; CPC, art. 927"
+  },
+  {
+   "termo": "Jurisprudência",
+   "variantes": [],
+   "categoria": "tribunais",
+   "definicao": "O conjunto das decisões dos tribunais sobre um tema. Mostra como a lei vem sendo aplicada na prática.",
+   "base": ""
+  },
+  {
+   "termo": "Autos",
+   "variantes": [
+    "autos do processo"
+   ],
+   "categoria": "processo",
+   "definicao": "O conjunto de tudo o que está no processo: petições, documentos, atas, decisões. Hoje, no PJe, os autos são eletrônicos.",
+   "base": ""
+  },
+  {
+   "termo": "Conclusos para despacho",
+   "variantes": [
+    "conclusão para despacho",
+    "concluso para despacho",
+    "conclusos ao juiz",
+    "conclusos para decisão",
+    "conclusos para julgamento"
+   ],
+   "categoria": "movimentacoes",
+   "definicao": "O processo foi enviado ao juiz para ele dar uma ordem (despacho), decidir algo no meio do processo ou julgar. Não quer dizer que já há decisão: significa que agora está com o juiz.",
+   "base": "CPC, art. 228"
+  },
+  {
+   "termo": "Despacho",
+   "variantes": [
+    "despacho do juiz",
+    "despachou"
+   ],
+   "categoria": "movimentacoes",
+   "definicao": "Ordem do juiz para o processo andar, como marcar audiência, mandar intimar alguém ou pedir um documento. Não decide quem tem razão. O CPC dá ao juiz 5 dias para os despachos, mas esse prazo não traz punição automática se passar.",
+   "base": "CPC, arts. 203, § 3º, e 226, I"
+  },
+  {
+   "termo": "Decisão interlocutória",
+   "variantes": [
+    "decisão no curso do processo"
+   ],
+   "categoria": "decisao",
+   "definicao": "Decisão do juiz no meio do processo, sobre um ponto específico (por exemplo, um pedido de urgência ou de perícia), sem encerrar o processo. Na Justiça do Trabalho, em regra, não cabe recurso imediato contra ela.",
+   "base": "CPC, art. 203, § 2º; CLT, art. 893, § 1º"
+  },
+  {
+   "termo": "Juntada",
+   "variantes": [
+    "juntada de petição",
+    "juntada de documento",
+    "juntada de documentos",
+    "juntada de ata",
+    "juntada de mandado",
+    "juntada de AR"
+   ],
+   "categoria": "movimentacoes",
+   "definicao": "Um documento foi anexado ao processo: uma petição de uma das partes, uma ata de audiência, um laudo, um comprovante de entrega.",
+   "base": ""
+  },
+  {
+   "termo": "Intimação",
+   "variantes": [
+    "intimado",
+    "intimada",
+    "intimar",
+    "expedição de intimação"
+   ],
+   "categoria": "movimentacoes",
+   "definicao": "Aviso oficial a uma das partes ou ao advogado sobre um ato do processo, como uma decisão ou uma audiência marcada. Muitas vezes, os prazos começam a contar a partir dela.",
+   "base": "CLT, art. 774; CPC, art. 269"
+  },
+  {
+   "termo": "Notificação",
+   "variantes": [
+    "notificação inicial",
+    "notificado",
+    "notificada"
+   ],
+   "categoria": "movimentacoes",
+   "definicao": "Na Justiça do Trabalho, é o aviso enviado à empresa para ela saber da reclamação e da audiência. Também se usa para outros avisos do processo.",
+   "base": "CLT, art. 841"
+  },
+  {
+   "termo": "Citação",
+   "variantes": [
+    "citado",
+    "citada"
+   ],
+   "categoria": "movimentacoes",
+   "definicao": "O aviso oficial a quem é processado de que existe um processo contra ele. Na fase de execução, chama o devedor para pagar.",
+   "base": "CLT, art. 880; CPC, art. 238"
+  },
+  {
+   "termo": "Publicação",
+   "variantes": [
+    "publicado no DEJT",
+    "DEJT",
+    "Diário Eletrônico da Justiça do Trabalho",
+    "disponibilizado no DEJT"
+   ],
+   "categoria": "movimentacoes",
+   "definicao": "A decisão ou o aviso saiu no Diário Eletrônico da Justiça do Trabalho (DEJT), o jornal oficial dos tribunais trabalhistas. A data da publicação costuma ser o ponto de partida dos prazos.",
+   "base": ""
+  },
+  {
+   "termo": "Expedição de mandado",
+   "variantes": [
+    "mandado expedido",
+    "mandado"
+   ],
+   "categoria": "movimentacoes",
+   "definicao": "O juiz mandou um oficial de justiça cumprir uma ordem fora do fórum, como entregar um aviso, avaliar ou penhorar bens.",
+   "base": ""
+  },
+  {
+   "termo": "Oficial de justiça",
+   "variantes": [
+    "oficial de justiça avaliador"
+   ],
+   "categoria": "processo",
+   "definicao": "O servidor da Justiça que vai até as pessoas ou empresas para cumprir as ordens do juiz: entregar avisos, penhorar e avaliar bens.",
+   "base": ""
+  },
+  {
+   "termo": "Certidão",
+   "variantes": [
+    "certidão expedida"
+   ],
+   "categoria": "movimentacoes",
+   "definicao": "Documento em que um servidor da Justiça atesta um fato do processo, por exemplo que um prazo terminou sem manifestação ou que uma ordem foi cumprida.",
+   "base": ""
+  },
+  {
+   "termo": "Decurso de prazo",
+   "variantes": [
+    "decorrido o prazo",
+    "decurso do prazo",
+    "prazo decorrido"
+   ],
+   "categoria": "movimentacoes",
+   "definicao": "O prazo para alguém fazer algo no processo terminou. Se nada foi feito, a pessoa perde a chance de fazer aquilo naquele momento.",
+   "base": ""
+  },
+  {
+   "termo": "Prazo processual",
+   "variantes": [
+    "prazos processuais",
+    "dias úteis"
+   ],
+   "categoria": "processo",
+   "definicao": "O tempo que as partes têm para fazer algo no processo, como recorrer ou se manifestar. Na Justiça do Trabalho, os prazos são contados em dias úteis.",
+   "base": "CLT, art. 775"
+  },
+  {
+   "termo": "Prazo impróprio",
+   "variantes": [
+    "prazos impróprios"
+   ],
+   "categoria": "processo",
+   "definicao": "Prazo que a lei dá ao juiz e aos servidores (por exemplo, 5 dias para despachos e 30 para a sentença). Passar dele não traz punição automática nem anula o processo, mas a demora sem justificativa pode ser comunicada à corregedoria do tribunal ou ao CNJ.",
+   "base": "CPC, arts. 226 e 235"
+  },
+  {
+   "termo": "Remessa ao TRT",
+   "variantes": [
+    "remetidos os autos ao TRT",
+    "remessa dos autos",
+    "remetidos os autos",
+    "autos remetidos"
+   ],
+   "categoria": "movimentacoes",
+   "definicao": "O processo foi enviado ao Tribunal Regional do Trabalho, normalmente para julgar um recurso contra a sentença.",
+   "base": ""
+  },
+  {
+   "termo": "Distribuição",
+   "variantes": [
+    "distribuído",
+    "distribuída",
+    "distribuição por sorteio",
+    "redistribuição",
+    "redistribuído"
+   ],
+   "categoria": "movimentacoes",
+   "definicao": "Quando o processo entra na Justiça e é sorteado para uma Vara ou, no tribunal, para um relator. A redistribuição é a mudança para outra Vara ou outro relator.",
+   "base": "CPC, art. 284"
+  },
+  {
+   "termo": "Relator",
+   "variantes": [
+    "desembargador relator",
+    "ministro relator"
+   ],
+   "categoria": "tribunais",
+   "definicao": "O desembargador (no TRT) ou o ministro (no TST) responsável por estudar o recurso e apresentar o voto aos colegas.",
+   "base": ""
+  },
+  {
+   "termo": "Desembargador",
+   "variantes": [
+    "desembargadora"
+   ],
+   "categoria": "tribunais",
+   "definicao": "O juiz que atua no Tribunal Regional do Trabalho (segunda instância).",
+   "base": ""
+  },
+  {
+   "termo": "Pauta de julgamento",
+   "variantes": [
+    "incluído em pauta",
+    "inclusão em pauta"
+   ],
+   "categoria": "movimentacoes",
+   "definicao": "O recurso foi marcado para ser julgado numa sessão do tribunal, numa data definida.",
+   "base": ""
+  },
+  {
+   "termo": "Sessão de julgamento",
+   "variantes": [
+    "sessão virtual",
+    "julgamento virtual"
+   ],
+   "categoria": "movimentacoes",
+   "definicao": "A reunião dos desembargadores ou ministros em que o recurso é julgado. Pode ser presencial ou virtual.",
+   "base": ""
+  },
+  {
+   "termo": "Baixa definitiva",
+   "variantes": [
+    "baixa dos autos",
+    "baixado",
+    "processo baixado"
+   ],
+   "categoria": "movimentacoes",
+   "definicao": "O processo terminou naquela instância e voltou à origem, ou foi encerrado. Na Vara, costuma indicar que não há mais nada a fazer, como depois do pagamento.",
+   "base": ""
+  },
+  {
+   "termo": "Arquivamento",
+   "variantes": [
+    "arquivado",
+    "arquivado definitivamente",
+    "arquivamento definitivo",
+    "arquivamento provisório"
+   ],
+   "categoria": "movimentacoes",
+   "definicao": "O processo foi guardado. O arquivamento definitivo indica o fim; o provisório, que está parado por algum motivo (por exemplo, sem bens do devedor encontrados) e pode voltar a andar.",
+   "base": ""
+  },
+  {
+   "termo": "Sobrestamento",
+   "variantes": [
+    "sobrestado",
+    "suspensão do processo"
+   ],
+   "categoria": "movimentacoes",
+   "definicao": "O processo ficou parado por um tempo, à espera de algo, como o julgamento de um tema pelo TST ou pelo STF que vale para casos iguais.",
+   "base": "CPC, art. 313"
+  },
+  {
+   "termo": "Audiência de conciliação",
+   "variantes": [
+    "audiência inicial",
+    "tentativa de conciliação"
+   ],
+   "categoria": "movimentacoes",
+   "definicao": "Audiência em que o juiz tenta um acordo entre as partes antes de seguir com o processo.",
+   "base": "CLT, art. 846"
+  },
+  {
+   "termo": "Ata de audiência",
+   "variantes": [],
+   "categoria": "movimentacoes",
+   "definicao": "O registro escrito do que aconteceu na audiência: quem esteve presente, o que foi dito, acordos e decisões.",
+   "base": "CLT, art. 851"
+  },
+  {
+   "termo": "Razões finais",
+   "variantes": [
+    "alegações finais"
+   ],
+   "categoria": "processo",
+   "definicao": "A última fala de cada parte antes da sentença, resumindo os seus argumentos. Na Justiça do Trabalho, costuma ser de até 10 minutos, na audiência.",
+   "base": "CLT, art. 850"
+  },
+  {
+   "termo": "Manifestação",
+   "variantes": [
+    "manifestação da parte",
+    "manifeste-se"
+   ],
+   "categoria": "movimentacoes",
+   "definicao": "Quando uma parte responde no processo sobre um documento, um cálculo ou uma decisão, normalmente dentro de um prazo.",
+   "base": ""
+  },
+  {
+   "termo": "Réplica",
+   "variantes": [
+    "impugnação à contestação"
+   ],
+   "categoria": "processo",
+   "definicao": "A resposta do trabalhador à defesa da empresa e aos documentos que ela juntou.",
+   "base": ""
+  },
+  {
+   "termo": "Litisconsórcio",
+   "variantes": [
+    "litisconsorte",
+    "litisconsortes"
+   ],
+   "categoria": "processo",
+   "definicao": "Quando há mais de uma pessoa de um mesmo lado do processo, por exemplo vários trabalhadores ou várias empresas.",
+   "base": "CPC, art. 113"
+  },
+  {
+   "termo": "Tutela de urgência",
+   "variantes": [
+    "liminar",
+    "tutela antecipada",
+    "antecipação de tutela",
+    "medida liminar"
+   ],
+   "categoria": "decisao",
+   "definicao": "Decisão rápida e provisória do juiz, dada no começo ou no meio do processo, quando há urgência e indícios fortes de que o pedido é justo, como mandar reintegrar uma gestante dispensada.",
+   "base": "CPC, arts. 300 a 302"
+  },
+  {
+   "termo": "Reintegração",
+   "variantes": [
+    "reintegrado",
+    "reintegrada",
+    "reintegrar"
+   ],
+   "categoria": "decisao",
+   "definicao": "Ordem para a empresa trazer de volta ao trabalho a pessoa dispensada de forma irregular, por exemplo durante a estabilidade, com os salários do período em que ficou fora.",
+   "base": ""
+  },
+  {
+   "termo": "Procedente",
+   "variantes": [
+    "julgado procedente",
+    "pedido procedente",
+    "procedência",
+    "totalmente procedente"
+   ],
+   "categoria": "decisao",
+   "definicao": "O juiz deu razão ao pedido: a empresa é condenada no que foi pedido.",
+   "base": ""
+  },
+  {
+   "termo": "Parcialmente procedente",
+   "variantes": [
+    "procedente em parte",
+    "procedência parcial",
+    "parcial procedência"
+   ],
+   "categoria": "decisao",
+   "definicao": "O juiz deu razão a uma parte dos pedidos e negou outra. É o resultado mais comum na Justiça do Trabalho. A sentença diz quais pedidos foram aceitos.",
+   "base": ""
+  },
+  {
+   "termo": "Improcedente",
+   "variantes": [
+    "julgado improcedente",
+    "pedido improcedente",
+    "improcedência"
+   ],
+   "categoria": "decisao",
+   "definicao": "O juiz negou o pedido: entendeu que o trabalhador não tinha aquele direito ou que ele não foi provado.",
+   "base": ""
+  },
+  {
+   "termo": "Extinção sem resolução de mérito",
+   "variantes": [
+    "extinto sem resolução de mérito",
+    "extinção do processo sem resolução do mérito",
+    "sem resolução do mérito"
+   ],
+   "categoria": "decisao",
+   "definicao": "O processo acabou sem que o juiz decidisse quem tem razão, por um problema de forma, como faltar algo na petição. Em geral, dá para entrar com a ação de novo.",
+   "base": "CPC, art. 485"
+  },
+  {
+   "termo": "Mérito",
+   "variantes": [
+    "julgamento do mérito",
+    "resolução de mérito"
+   ],
+   "categoria": "decisao",
+   "definicao": "O assunto principal do processo: se o trabalhador tem ou não o direito que pediu.",
+   "base": "CPC, art. 487"
+  },
+  {
+   "termo": "Arquivamento da reclamação",
+   "variantes": [
+    "arquivamento por ausência",
+    "ausência do reclamante"
+   ],
+   "categoria": "decisao",
+   "definicao": "Se o trabalhador falta à primeira audiência sem justificativa, a reclamação é arquivada, e ele pode ter de pagar as custas para entrar de novo.",
+   "base": "CLT, art. 844, §§ 2º e 3º"
+  },
+  {
+   "termo": "Reflexos",
+   "variantes": [
+    "reflexo",
+    "com reflexos",
+    "repercussão"
+   ],
+   "categoria": "decisao",
+   "definicao": "Quando uma verba reconhecida aumenta outras. Por exemplo, horas extras habituais aumentam o valor de férias com 1/3, 13º, aviso prévio e FGTS.",
+   "base": "TST, Súmulas 45 e 172"
+  },
+  {
+   "termo": "Responsabilidade subsidiária",
+   "variantes": [
+    "subsidiariamente",
+    "condenação subsidiária",
+    "responsável subsidiária"
+   ],
+   "categoria": "decisao",
+   "definicao": "A empresa que contratou o serviço (por exemplo, na terceirização) só paga se a empresa principal, a empregadora, não pagar.",
+   "base": "TST, Súmula 331, IV"
+  },
+  {
+   "termo": "Responsabilidade solidária",
+   "variantes": [
+    "solidariamente",
+    "condenação solidária",
+    "responsável solidária",
+    "grupo econômico"
+   ],
+   "categoria": "decisao",
+   "definicao": "Duas ou mais empresas respondem juntas pela dívida inteira, e o trabalhador pode cobrar de qualquer uma, como no grupo econômico.",
+   "base": "CLT, art. 2º, §§ 2º e 3º"
+  },
+  {
+   "termo": "Juros e correção monetária",
+   "variantes": [
+    "correção monetária",
+    "juros de mora",
+    "atualização monetária"
+   ],
+   "categoria": "decisao",
+   "definicao": "A atualização dos valores da condenação, para compensar a demora no pagamento. As regras do índice foram definidas pelo STF e por lei, e mudaram com o tempo.",
+   "base": "STF, ADCs 58 e 59"
+  },
+  {
+   "termo": "Coisa julgada",
+   "variantes": [
+    "fez coisa julgada"
+   ],
+   "categoria": "decisao",
+   "definicao": "A decisão que não pode mais ser mudada nem discutida em outro processo, porque acabaram os recursos.",
+   "base": "CPC, art. 502"
+  },
+  {
+   "termo": "Ação rescisória",
+   "variantes": [],
+   "categoria": "processo",
+   "definicao": "Processo especial para tentar desfazer uma decisão definitiva, só em casos graves previstos em lei, em até 2 anos depois do trânsito em julgado.",
+   "base": "CLT, art. 836; CPC, arts. 966 e 975"
+  },
+  {
+   "termo": "Agravo de instrumento",
+   "variantes": [],
+   "categoria": "processo",
+   "definicao": "Recurso contra a decisão que não deixou um recurso subir ao tribunal. Serve para \"destrancar\" o recurso.",
+   "base": "CLT, art. 897, b"
+  },
+  {
+   "termo": "Agravo de petição",
+   "variantes": [],
+   "categoria": "processo",
+   "definicao": "O recurso usado na fase de execução, contra decisões do juiz sobre cálculos, penhora e pagamento.",
+   "base": "CLT, art. 897, a"
+  },
+  {
+   "termo": "Embargos à execução",
+   "variantes": [
+    "embargos do devedor"
+   ],
+   "categoria": "processo",
+   "definicao": "A defesa do devedor na fase de execução, depois de garantir a dívida, contestando cálculos ou a cobrança.",
+   "base": "CLT, art. 884"
+  },
+  {
+   "termo": "Impugnação aos cálculos",
+   "variantes": [
+    "impugnação à sentença de liquidação",
+    "impugnar os cálculos"
+   ],
+   "categoria": "processo",
+   "definicao": "Quando uma das partes discorda dos valores calculados na liquidação e aponta os erros.",
+   "base": "CLT, art. 879, § 2º"
+  },
+  {
+   "termo": "Homologação",
+   "variantes": [
+    "homologado",
+    "homologada",
+    "homologar"
+   ],
+   "categoria": "decisao",
+   "definicao": "Quando o juiz aprova algo, como um acordo ou um cálculo, e isso passa a valer como decisão.",
+   "base": "CLT, art. 831, parágrafo único"
+  },
+  {
+   "termo": "Bloqueio de contas",
+   "variantes": [
+    "SISBAJUD",
+    "BacenJud",
+    "bloqueio de valores",
+    "penhora online"
+   ],
+   "categoria": "movimentacoes",
+   "definicao": "Ordem do juiz, enviada pelo sistema SISBAJUD, que bloqueia dinheiro nas contas do devedor para pagar a dívida.",
+   "base": "CPC, art. 854"
+  },
+  {
+   "termo": "Desconsideração da personalidade jurídica",
+   "variantes": [
+    "desconsideração",
+    "incidente de desconsideração"
+   ],
+   "categoria": "processo",
+   "definicao": "Quando a empresa não paga, o juiz pode cobrar a dívida dos sócios, depois de ouvi-los.",
+   "base": "CLT, art. 855-A; CPC, arts. 133 a 137"
+  },
+  {
+   "termo": "Precatório",
+   "variantes": [
+    "RPV",
+    "requisição de pequeno valor"
+   ],
+   "categoria": "processo",
+   "definicao": "A forma de o poder público (União, estados, municípios) pagar uma condenação. Valores menores são pagos por RPV, mais rápido; os maiores, por precatório, numa fila.",
+   "base": "Constituição, art. 100"
+  },
+  {
+   "termo": "Segredo de justiça",
+   "variantes": [
+    "sigilo",
+    "processo sigiloso",
+    "em segredo de justiça"
+   ],
+   "categoria": "processo",
+   "definicao": "Processo que só as partes e os advogados podem ver, por proteção à intimidade, por exemplo em casos de assédio sexual ou de saúde.",
+   "base": "CPC, art. 189"
+  },
+  {
+   "termo": "Jus postulandi",
+   "variantes": [
+    "sem advogado"
+   ],
+   "categoria": "processo",
+   "definicao": "Na Justiça do Trabalho, a pessoa pode entrar com o processo e acompanhá-lo sem advogado nas Varas e nos TRTs. Para recursos ao TST, ações rescisórias e alguns outros casos, precisa de advogado.",
+   "base": "CLT, art. 791; TST, Súmula 425"
+  },
+  {
+   "termo": "Rito sumaríssimo",
+   "variantes": [
+    "procedimento sumaríssimo",
+    "sumaríssimo"
+   ],
+   "categoria": "processo",
+   "definicao": "Caminho mais rápido para processos de até 40 salários mínimos, com audiência única e regras próprias.",
+   "base": "CLT, arts. 852-A a 852-I"
+  },
+  {
+   "termo": "Comissão de Conciliação Prévia",
+   "variantes": [
+    "CCP"
+   ],
+   "categoria": "processo",
+   "definicao": "Comissão de empresa ou sindicato que tenta um acordo antes do processo. Passar por ela não é obrigatório para entrar na Justiça.",
+   "base": "CLT, art. 625-A; STF, ADIs 2139 e 2160"
+  },
+  {
+   "termo": "Dissídio coletivo",
+   "variantes": [],
+   "categoria": "processo",
+   "definicao": "Processo entre sindicatos (ou sindicato e empresa) para resolver conflitos da categoria, como reajuste, quando não há acordo.",
+   "base": "CLT, art. 856; Constituição, art. 114, § 2º"
+  },
+  {
+   "termo": "Sindicato",
+   "variantes": [
+    "sindicato da categoria"
+   ],
+   "categoria": "direitos",
+   "definicao": "A entidade que representa os trabalhadores de uma categoria. Negocia as convenções coletivas e pode orientar o trabalhador.",
+   "base": "Constituição, art. 8º"
+  },
+  {
+   "termo": "Ministério Público do Trabalho",
+   "variantes": [
+    "MPT"
+   ],
+   "categoria": "processo",
+   "definicao": "Órgão que defende os direitos coletivos dos trabalhadores, investigando denúncias como trabalho escravo, trabalho infantil e assédio.",
+   "base": "Constituição, art. 127; LC 75/1993"
+  },
+  {
+   "termo": "Defensoria Pública",
+   "variantes": [
+    "defensor público"
+   ],
+   "categoria": "processo",
+   "definicao": "Órgão que dá orientação e defesa jurídica gratuita a quem não pode pagar advogado.",
+   "base": "Constituição, art. 134"
+  },
+  {
+   "termo": "Advogado dativo",
+   "variantes": [
+    "assistência judiciária",
+    "assistência judiciária gratuita"
+   ],
+   "categoria": "processo",
+   "definicao": "Advogado indicado para defender de graça quem não tem condições de pagar. Na Justiça do Trabalho, o sindicato também pode prestar essa assistência.",
+   "base": "Lei 5.584/1970, art. 14"
+  },
+  {
+   "termo": "Salário-maternidade",
+   "variantes": [
+    "licença-maternidade",
+    "licença maternidade"
+   ],
+   "categoria": "direitos",
+   "definicao": "Benefício pago à pessoa que tem filho ou adota, durante a licença de 120 dias (pode chegar a 180 dias em empresas do programa Empresa Cidadã).",
+   "base": "Constituição, art. 7º, XVIII; Lei 8.213/1991, art. 71; Lei 11.770/2008"
+  },
+  {
+   "termo": "Auxílio-doença",
+   "variantes": [
+    "auxílio por incapacidade temporária",
+    "afastamento pelo INSS",
+    "benefício por incapacidade"
+   ],
+   "categoria": "direitos",
+   "definicao": "Benefício do INSS para quem fica incapaz de trabalhar por mais de 15 dias. Os primeiros 15 dias são pagos pela empresa.",
+   "base": "Lei 8.213/1991, arts. 59 e 60"
+  },
+  {
+   "termo": "CAT",
+   "variantes": [
+    "Comunicação de Acidente de Trabalho"
+   ],
+   "categoria": "direitos",
+   "definicao": "O documento que comunica ao INSS um acidente de trabalho ou uma doença ocupacional. A empresa deve emitir; se não emitir, o próprio trabalhador, o sindicato ou o médico podem.",
+   "base": "Lei 8.213/1991, art. 22"
+  },
+  {
+   "termo": "CIPA",
+   "variantes": [
+    "cipeiro",
+    "Comissão Interna de Prevenção de Acidentes"
+   ],
+   "categoria": "direitos",
+   "definicao": "Comissão de empregados e da empresa que cuida da prevenção de acidentes. O empregado eleito para ela tem estabilidade provisória.",
+   "base": "CLT, arts. 163 a 165; ADCT, art. 10, II, a"
+  },
+  {
+   "termo": "Gestante",
+   "variantes": [
+    "estabilidade da gestante",
+    "grávida"
+   ],
+   "categoria": "direitos",
+   "definicao": "A empregada grávida não pode ser dispensada sem justa causa desde a confirmação da gravidez até 5 meses após o parto, mesmo que a empresa não soubesse.",
+   "base": "ADCT, art. 10, II, b; TST, Súmula 244"
+  },
+  {
+   "termo": "Abandono de emprego",
+   "variantes": [],
+   "categoria": "rescisao",
+   "definicao": "Falta grave em que o empregado deixa de ir ao trabalho sem justificativa e com intenção de não voltar. A jurisprudência costuma considerar a ausência por mais de 30 dias.",
+   "base": "CLT, art. 482, i; TST, Súmula 32"
+  },
+  {
+   "termo": "Férias vencidas",
+   "variantes": [
+    "férias em dobro",
+    "férias não gozadas"
+   ],
+   "categoria": "direitos",
+   "definicao": "Férias já adquiridas e ainda não tiradas. Se passar o prazo para tirá-las, a empresa paga em dobro. Na rescisão, são pagas com 1/3.",
+   "base": "CLT, arts. 137 e 146"
+  },
+  {
+   "termo": "Férias proporcionais",
+   "variantes": [],
+   "categoria": "rescisao",
+   "definicao": "O valor das férias pelos meses trabalhados desde o último período completo, pago na rescisão com 1/3 (salvo na justa causa).",
+   "base": "CLT, art. 146, parágrafo único; TST, Súmula 171"
+  },
+  {
+   "termo": "Salário-família",
+   "variantes": [],
+   "categoria": "direitos",
+   "definicao": "Valor pago pelo INSS, por meio da empresa, a quem ganha até um limite de salário e tem filhos de até 14 anos ou com deficiência.",
+   "base": "Lei 8.213/1991, arts. 65 a 70"
+  },
+  {
+   "termo": "Desvio de função",
+   "variantes": [
+    "acúmulo de função"
+   ],
+   "categoria": "direitos",
+   "definicao": "Quando a pessoa faz tarefas de outro cargo, mais bem pago (desvio), ou acumula tarefas de mais de um cargo (acúmulo). Pode gerar diferença de salário, conforme o caso.",
+   "base": ""
+  },
+  {
+   "termo": "Salário por fora",
+   "variantes": [
+    "pagamento por fora",
+    "salário extrafolha"
+   ],
+   "categoria": "direitos",
+   "definicao": "Parte do salário paga sem constar do contracheque. É irregular e, provada, entra no cálculo de férias, 13º, FGTS e INSS.",
+   "base": "CLT, art. 457"
+  }
+ ]
+}

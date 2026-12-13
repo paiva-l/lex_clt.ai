@@ -49,7 +49,14 @@ def juridica(pergunta: str) -> bool:
 _ASSUNTOS = (
     ('dados', g._rx(r'\bdados\b', r'\bprivacidade\b', r'\blgpd\b', r'\bguard', r'\barmazen', r'\bsalv', r'\bgrav',
                     r'\bcompartilh', r'\bvend', r'\bsigil', r'\bseguro (usar|mandar|enviar)\b', r'\bconversas?\b.*\b(fica|ficam)')),
+    ('conta', g._rx(r'\bconta\b', r'\bcadastr', r'\blogin\b', r'\bentrar\b', r'\bsenha\b', r'\bhistorico\b',
+                    r'\bduas etapas\b', r'\b2fa\b')),
     ('advogado', g._rx(r'\badvogad', r'\bdefensoria\b', r'\bsubstitu')),
+    ('glossario', g._rx(r'\bglossario\b', r'\bjuridiques\b', r'\btermos (juridicos|tecnicos)\b', r'\bsignificado dos termos\b')),
+    ('calculadora', g._rx(r'\bcalculadora\b', r'\bcalcul')),
+    ('funcionamento', g._rx(r'\bpor dentro\b', r'\b(rag|embeddings?|reranker|buscador|nli|pipeline|arquitetura)\b',
+                            r'\bcomo (voce|voces|ela|o app|a lexo\w*) (chega|monta|gera|escreve|produz|faz) (a|as|uma) respostas?\b',
+                            r'\b(quais|que) (sao os )?agentes\b', r'\bcomo (e|foi) (feit|construid|treinad)')),
     ('modelo', g._rx(r'\bmodelo\b', r'\bllm\b', r'\bchatgpt\b', r'\bgpt\b', r'\bgemini\b', r'\bclaude\b', r'\bllama\b', r'\bqwen\b',
                      r'\b(e|es) (um |uma )?(robo|ia|inteligencia artificial|humano|pessoa|bot|maquina)\b', r'\btecnologia\b')),
     ('fontes', g._rx(r'\bfontes?\b', r'\bde onde\b', r'\bconfi', r'\binvent', r'\berr(a|am|ar|o)\b', r'\batualizad',
@@ -57,8 +64,7 @@ _ASSUNTOS = (
     ('documento', g._rx(r'\bdocumento', r'\bpdf\b', r'\bfoto', r'\bimagem\b', r'\banex', r'\bsentenca\b', r'\bacordao\b', r'\barquivo')),
     ('processo', g._rx(r'\bprocesso\b', r'\bdatajud\b', r'\bandamento\b', r'\bmovimenta')),
     ('custo', g._rx(r'\bgraca\b', r'\bgratis\b', r'\bgratuit', r'\bcusta\b', r'\bpagar\b', r'\bpago\b', r'\bpreco\b')),
-    ('limites', g._rx(r'\blimite', r'\bquantas (perguntas|vezes)\b', r'\bdemora', r'\bquanto tempo\b', r'\bconta\b', r'\bcadastr',
-                      r'\blogin\b', r'\bentrar\b')),
+    ('limites', g._rx(r'\blimite', r'\bquantas (perguntas|vezes)\b', r'\bdemora', r'\bquanto tempo\b')),
     ('quem', g._rx(r'\bquem (criou|fez|desenvolveu|mantem|esta por tras|e o dono|e responsavel)', r'\bcriador', r'\bdono\b',
                    r'\bempresa (por tras|responsavel)\b', r'\bequipe\b', r'\bcontato\b', r'\bfalar com\b')),
     ('funcoes', g._rx(r'\bo que (voce|voces|ele|o app|a lexo\w*) (faz|fazem|sabe|sabem)\b', r'\bfuncionalidade', r'\bfunciona',
@@ -73,23 +79,52 @@ RESPOSTAS = {
         'recebe uma explicação baseada na lei e nas decisões dos tribunais, com a fonte de cada informação. Também dá '
         'para consultar o andamento de um processo trabalhista pelo número completo, no botão "Consulta processual", e '
         'enviar uma sentença ou um acórdão em PDF ou foto, no botão "Anexar PDF ou foto", para ver o resultado e os '
-        'pedidos. As respostas são informativas e não substituem um advogado.'),
+        'pedidos. Ao lado, ficam a "Calculadora trabalhista", para estimar a rescisão, e o "Glossário jurídico", com '
+        'os termos explicados em linguagem simples. As respostas são informativas e não substituem um advogado.'),
     'funcoes': (
         'Aqui você pode: (1) perguntar sobre direitos trabalhistas, como férias, rescisão, horas extras ou FGTS, e '
         'receber uma explicação com a fonte de cada informação; (2) consultar o andamento de um processo da Justiça do '
         'Trabalho no botão "Consulta processual", com o número completo; (3) enviar uma sentença ou um acórdão em PDF '
-        'ou foto, no botão "Anexar PDF ou foto", para ver o tipo do documento, o resultado e os pedidos. O app não '
-        'calcula valores do seu caso e não diz o que você deve fazer: para isso, procure um advogado, a Defensoria '
-        'Pública ou o sindicato.'),
+        'ou foto, no botão "Anexar PDF ou foto", para ver o tipo do documento, o resultado e os pedidos; (4) estimar a '
+        'rescisão (aviso prévio, férias, 13º e FGTS) na "Calculadora trabalhista"; (5) ver o que quer dizer cada termo '
+        'no "Glossário jurídico" ou perguntando "o que significa..."; (6) criar uma conta, se quiser, e guardar as '
+        'conversas. O app não diz o que você deve fazer: para isso, procure um advogado, a Defensoria Pública ou o '
+        'sindicato.'),
     'quem': (
         'A Lexo.AI é mantida por uma pessoa responsável pelo projeto, que nasceu de um trabalho em equipe sobre '
         'inteligência artificial e Direito do Trabalho. O contato, inclusive para pedidos sobre seus dados, está na '
         'página "Ajuda e privacidade".'),
     'modelo': (
         'Eu sou um programa, não uma pessoa nem um advogado. Para escrever a explicação, a Lexo.AI usa um modelo de '
-        'linguagem de código aberto (Qwen3), por meio de um provedor externo (Groq). Antes de escrever, o app busca o '
-        'texto da lei e das decisões numa base própria, e o modelo só pode usar esse texto. Depois, regras fixas '
-        'conferem cada frase: ela precisa ter fonte e não pode trazer número que não está na fonte.'),
+        'linguagem de código aberto, o Qwen3 (qwen/qwen3.8-27b), por meio de um provedor externo (Groq), com outro '
+        'modelo aberto de reserva (gpt-oss-120b) quando o principal está ocupado. A busca usa modelos que rodam no '
+        'próprio servidor: o BGE-M3, que acha os trechos de lei e de decisões pelo significado, e o '
+        'bge-reranker-v2-m3, que os ordena do mais ao menos relevante. O modelo de linguagem só pode usar esses '
+        'trechos, e regras fixas conferem cada frase: ela precisa ter fonte e não pode trazer número que não está nela.'),
+    'funcionamento': (
+        'Por dentro, a pergunta passa por cinco etapas, cada uma feita por um agente: (1) Triagem, que confere se é '
+        'de Direito do Trabalho, mascara dados pessoais e responde na hora o que não precisa de busca (como as '
+        'definições do glossário); (2) Pesquisa, que traduz palavras do dia a dia para os termos da lei e busca nas '
+        'três bases (leis, decisões e precedentes do TST); (3) Análise, em que o modelo de linguagem escreve frases '
+        'ligadas ao trecho que as sustenta; (4) Comunicação, que reescreve em linguagem simples; (5) Validação, que '
+        'reprova frase sem fonte ou com número que não está na fonte. Se nada passar, você recebe uma resposta segura '
+        'com onde procurar ajuda. Cada resposta registra a versão do motor, das instruções e das bases usadas.'),
+    'conta': (
+        'A conta é opcional: dá para usar a Lexo.AI sem ela. Com conta (botão "Entrar"), você confirma o e-mail com um '
+        'código, pode ligar a verificação em duas etapas e, se quiser, ligar "Guardar minhas conversas": aí as '
+        'perguntas e respostas ficam na sua conta por 30 dias depois da última mensagem, com os dados pessoais '
+        'mascarados e cifradas, e aparecem na lateral. A opção vem desligada, e desligar apaga tudo. Em "Sua conta" '
+        'você também baixa os seus dados ou exclui a conta.'),
+    'calculadora': (
+        'A "Calculadora trabalhista", no botão ao lado do anexo, estima o que você recebe na saída do emprego: saldo '
+        'de salário, aviso prévio, férias com 1/3, 13º e FGTS, conforme o tipo de saída. A conta é feita no seu '
+        'próprio aparelho, e os números que você digita não são enviados. É uma estimativa: o valor exato depende '
+        'do seu contrato e da convenção da categoria.'),
+    'glossario': (
+        'O "Glossário jurídico", no botão ao lado da calculadora, explica em linguagem simples os termos do contrato, '
+        'da rescisão e do processo, como aviso prévio, justa causa, conclusos para despacho e trânsito em julgado, '
+        'com a lei de onde vêm. Você também pode perguntar aqui "o que significa..." e o termo, e nas respostas os '
+        'termos do glossário ficam sublinhados: toque para ver a explicação.'),
     'fontes': (
         'As respostas vêm de três bases: a legislação (CLT, Constituição, Código Civil, CPC, a lei do trabalho '
         'doméstico e outras leis trabalhistas, já com a Emenda Constitucional 141/2026), decisões do TST, de TRTs e do '
@@ -102,7 +137,8 @@ RESPOSTAS = {
         'fazer e não promete resultado. Para orientação sobre a sua situação, procure um advogado, a Defensoria '
         'Pública ou o sindicato da sua categoria.'),
     'dados': (
-        'O texto das suas perguntas e das respostas não é guardado: o registro técnico tem só a data, um código que '
+        'O texto das suas perguntas e das respostas não é guardado, a menos que você tenha conta e ligue "Guardar '
+        'minhas conversas" (vem desligado; aí ficam por 30 dias, mascaradas e cifradas). O registro técnico tem só a data, um código que '
         'não permite recuperar a pergunta, as fontes usadas e o tempo, e é apagado depois de 90 dias. Seu IP fica só na '
         'memória, por até 1 hora, para o limite de perguntas. Antes de ir para o provedor do modelo de linguagem, a '
         'pergunta passa por uma troca de dados pessoais (CPF, e-mail, telefone, endereço, número de processo e outros); '
@@ -120,7 +156,7 @@ RESPOSTAS = {
         'as movimentações e os dados do processo. Só funciona para processos da Justiça do Trabalho e com o número '
         'completo e correto: não há busca por nome ou CPF, e processos em sigilo não são mostrados.'),
     'custo': (
-        'A Lexo.AI é gratuita e não pede cadastro. Há limites de uso para o serviço funcionar para todos: até 20 '
+        'A Lexo.AI é gratuita e não exige cadastro (a conta é opcional). Há limites de uso para o serviço funcionar para todos: até 20 '
         'perguntas ou documentos por hora para cada pessoa.'),
     'limites': (
         'Não é preciso criar conta. Cada pessoa pode fazer até 20 perguntas ou envios de documento por hora, com '

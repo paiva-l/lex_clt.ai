@@ -111,6 +111,7 @@
   .help-list { display: flex; flex-direction: column; gap: 12px; }
   /* Conversas guardadas na conta (só aparece com a guarda ligada) */
   .conversas { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  .conversas[hidden] { display: none; }
   .conversas ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px;
                   max-height: 220px; overflow-y: auto; }
   .conversas li { display: flex; align-items: center; gap: 4px; border-radius: var(--radius-sm, 8px); }
@@ -159,6 +160,17 @@
     font-size: 12px; color: var(--on-dark-muted); text-decoration: none;
   }
   .help-link:hover { color: var(--on-dark); }
+
+  /* Termos do glossário nas respostas: sublinhado pontilhado; ao tocar, a explicação curta aparece num balão */
+  .termo { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: help;
+           text-decoration: underline dotted var(--caramel, #885122); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+  .termo:hover, .termo[aria-expanded="true"] { text-decoration-style: solid; }
+  .dica-termo { position: fixed; z-index: 60; max-width: min(340px, calc(100vw - 24px)); background: #fffdf9; color: #2A1B14;
+                border: 1px solid #e6dccd; border-radius: 14px; padding: 14px 16px; font-size: 13.5px; line-height: 1.55;
+                box-shadow: 0 18px 40px -14px rgba(30, 21, 19, .45); }
+  .dica-termo strong { display: block; font-size: 14.5px; margin-bottom: 4px; }
+  .dica-termo .base { color: #6E5F4D; font-size: 12px; margin-top: 6px; }
+  .dica-termo a { display: inline-block; margin-top: 8px; font-size: 12.5px; color: #885122; }
 
   /* ---------- Main ---------- */
   .main {
@@ -683,6 +695,7 @@
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/></svg>
         Ajuda e privacidade
       </a>
+
     </div>
   </aside>
 
@@ -724,6 +737,10 @@ merece respeito.</span></h1>
               <a class="attach calculadora" id="calcBtn" href="/calculadora" target="_blank" rel="noopener">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h4"/></svg>
                 <span>Calculadora trabalhista</span>
+              </a>
+              <a class="attach glossario" id="glossarioBtn" href="/glossario" target="_blank" rel="noopener">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h7M8 11h5"/></svg>
+                <span>Glossário jurídico</span>
               </a>
               <span class="file-name" id="fileName"></span>
               <input type="file" id="fileInput" accept="application/pdf,image/jpeg,image/png,image/webp,image/tiff" hidden />
@@ -1033,6 +1050,82 @@ merece respeito.</span></h1>
     emSequencia([box.firstChild, ...ol.children]);
   }
 
+  // ----- Glossário: os termos jurídicos da resposta ficam sublinhados; ao tocar, aparece a explicação curta
+  // (os mesmos textos da página /glossario, em /glossario.json, carregado só na primeira resposta).
+  const MAX_TERMOS = 8;                                   // por resposta, para não encher o texto de sublinhados
+  let glossario = null, dicaAberta = null;
+  function carregarGlossario() {
+    glossario ||= fetch('/glossario.json').then(r => (r.ok ? r.json() : null)).then(d => {
+      if (!d || !Array.isArray(d.termos)) return null;
+      const porForma = new Map();
+      for (const t of d.termos) for (const f of [t.termo, ...(t.variantes || [])]) porForma.set(f.toLowerCase(), t);
+      const formas = [...porForma.keys()].sort((a, b) => b.length - a.length)
+        .map(f => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+      return {porForma, regex: new RegExp(`(?<![\\p{L}\\p{N}])(${formas.join('|')})(?![\\p{L}\\p{N}])`, 'giu')};
+    }).catch(() => null);
+    return glossario;
+  }
+  const ancoraTermo = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  async function marcarTermos(raiz) {
+    const g = await carregarGlossario();
+    if (!g || !raiz.isConnected) return;
+    const usados = new Set();
+    const andar = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, {
+      acceptNode: n => (n.parentElement.closest('a, button, code, .cite, .termo') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT)});
+    const nos = [];
+    while (andar.nextNode()) nos.push(andar.currentNode);
+    for (const no of nos) {
+      if (usados.size >= MAX_TERMOS) break;
+      const texto = no.textContent, partes = [];
+      let ultimo = 0;
+      g.regex.lastIndex = 0;
+      for (const m of texto.matchAll(g.regex)) {
+        const t = g.porForma.get(m[0].toLowerCase());
+        if (!t || usados.has(t.termo) || usados.size >= MAX_TERMOS) continue;
+        usados.add(t.termo);
+        partes.push(texto.slice(ultimo, m.index));
+        const botao = el('button', m[0], 'termo');
+        botao.type = 'button';
+        botao.setAttribute('aria-expanded', 'false');
+        botao.setAttribute('aria-label', `${m[0]}: ver o que quer dizer`);
+        botao.addEventListener('click', ev => { ev.stopPropagation(); abrirDica(botao, t); });
+        partes.push(botao);
+        ultimo = m.index + m[0].length;
+      }
+      if (!partes.length) continue;
+      partes.push(texto.slice(ultimo));
+      no.replaceWith(...partes.filter(p => p !== ''));
+    }
+  }
+  function fecharDica() {
+    if (!dicaAberta) return;
+    dicaAberta.botao.setAttribute('aria-expanded', 'false');
+    dicaAberta.caixa.remove();
+    dicaAberta = null;
+  }
+  function abrirDica(botao, t) {
+    const mesma = dicaAberta && dicaAberta.botao === botao;
+    fecharDica();
+    if (mesma) return;
+    const caixa = el('div', null, 'dica-termo');
+    caixa.id = 'dicaTermo'; caixa.setAttribute('role', 'tooltip');
+    caixa.append(el('strong', t.termo), el('span', t.definicao));
+    if (t.base) caixa.appendChild(el('p', `Base: ${t.base}.`, 'base'));
+    const link = el('a', 'Ver no glossário');
+    link.href = '/glossario#' + ancoraTermo(t.termo); link.target = '_blank'; link.rel = 'noopener';
+    caixa.appendChild(link);
+    caixa.addEventListener('click', ev => ev.stopPropagation());
+    document.body.appendChild(caixa);
+    const r = botao.getBoundingClientRect(), largura = caixa.offsetWidth, altura = caixa.offsetHeight;
+    caixa.style.left = Math.max(12, Math.min(r.left, window.innerWidth - largura - 12)) + 'px';
+    caixa.style.top = (r.bottom + 8 + altura > window.innerHeight ? Math.max(12, r.top - altura - 8) : r.bottom + 8) + 'px';
+    botao.setAttribute('aria-expanded', 'true'); botao.setAttribute('aria-describedby', 'dicaTermo');
+    dicaAberta = {botao, caixa};
+  }
+  document.addEventListener('click', fecharDica);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && dicaAberta) { const b = dicaAberta.botao; fecharDica(); b.focus(); } });
+  window.addEventListener('scroll', fecharDica, true);
+
   // ----- Avaliação da resposta: balão que aparece depois da resposta e some depois do voto -----
   const MOTIVOS = [['confusa', 'Ficou confusa'], ['incompleta', 'Ficou incompleta'], ['errada', 'Parece errada'],
                    ['nao_respondeu', 'Não respondeu']];
@@ -1092,6 +1185,7 @@ merece respeito.</span></h1>
       else if (ev.tipo === 'final') {
         if (ev.conversa) { conversaAtual = ev.conversa; carregarConversas(); }
         bruto = ev.texto; b.texto.innerHTML = formatar(bruto);
+        marcarTermos(b.texto);
         mostrarFontes(b, ev.fontes, ev.status);
         b.appendChild(el('p', ev.modelo
           ? `Resposta gerada por inteligência artificial (modelo ${ev.modelo}). Confira as fontes.`
@@ -2393,6 +2487,7 @@ merece respeito.</span></h1>
       addMessage(m.pergunta, 'user');
       const b = bolhaBot();
       b.texto.innerHTML = formatar(m.resposta);
+      marcarTermos(b.texto);
       mostrarFontes(b, (m.fontes || []).map(rotulo => ({rotulo, tipo: ''})));
       b.appendChild(el('p', `Conversa guardada em ${new Date(m.quando).toLocaleString('pt-BR')}. Dados pessoais aparecem mascarados.`, 'origem-ia'));
     }
