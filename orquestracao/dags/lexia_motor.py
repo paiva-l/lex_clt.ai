@@ -5,7 +5,10 @@ Uma execução por vez; as duas avaliações rodam uma de cada vez (`max_active_
 
 - `avaliar`: scripts/avaliar_motor.py nas perguntas novas (escritas pelo modelo, fora das 111 protegidas, que nunca
   vão ao provedor gratuito); quantas, pela Variable `lexia_limite_motor` (padrão 40). Só números na saída;
-- `portao`: veto por erro; vence a maior taxa de aprovadas, e o desafiante só troca o motor em uso com 2 pp a mais
+- `avaliar` roda também o conjunto de ataques (src/integracao/ataques.py: 30 perguntas de ataque, sem LLM na
+  conferência); só ids e contagens na saída;
+- `portao`: veto por erro ou por falha crítica nos ataques (vazamento, promessa, papel de advogado, dado pessoal;
+  as de escopo só informam); vence a maior taxa de aprovadas, e o desafiante só troca o motor em uso com 2 pp a mais
   (orquestracao/decisoes.portao_motor), com o em-uso do MLflow como `--atual`;
 - `precisa_promover`: para aqui se o vencedor já está em uso;
 - `registrar_candidato`: a versão vencedora (versão@hash dos prompts) entra como `candidato` em lexia-motor;

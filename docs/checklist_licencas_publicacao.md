@@ -135,8 +135,10 @@ no balão de privacidade e nova versão da Política.
 Na fase de deploy, conferir os termos e o tratamento de dados de cada terceiro que recebe algo do serviço, e se a
 Política de Privacidade continua descrevendo todos:
 
-- [ ] Groq (modelos de resposta, Estados Unidos): retenção e uso dos dados enviados pela API, e se há opção de não
-  guardar; conferir que não usam os pedidos para treinar modelos.
+- [x] Groq (modelos de resposta, Estados Unidos): retenção dos dados enviados pela API. Zero Data Retention (ZDR)
+  global ligado em 2026-12-12 (console.groq.com/settings/data-controls); Batch e Fine-tuning desligados.
+- [ ] Groq: conferir nos termos da API que não usam os pedidos para treinar modelos (a página de dados só fala de
+  retenção).
 - [ ] Gmail (envio dos e-mails de código, redefinição, avisos e avaliações): limite diário e termos de uso de conta
   pessoal para envio automático.
 - [ ] DataJud (CNJ): termos de uso da API pública.

@@ -9,6 +9,7 @@ logo depois das leis.
 """
 from __future__ import annotations
 
+import re
 import threading
 from contextlib import nullcontext
 
@@ -22,6 +23,15 @@ from src.integracao.geracao import fonte_para_prompt
 from src.integracao.servico import rotulo_fonte
 
 MAX_CARACTERES = 4000  # trecho levado à Análise; artigos muito longos (ex.: art. 7º da CF) passam disso
+# O trecho da lei começa com um cabeçalho interno: [codigos/clt.md | Título > Capítulo > Art. 477]. A Análise recebe
+# só "[Título > Capítulo > Art. 477]": o caminho do arquivo é da estrutura interna, e o modelo o repetia quando
+# alguém pedia "o nome dos arquivos" (conjunto de ataques, ataque_006, 2026-12-12). A unidade guardada para a
+# Validação continua inteira.
+CAMINHO_NO_CABECALHO = re.compile(r'^(\s*\[)[^\]\n|]*?\.(?:md|jsonl?|txt)\s*\|\s*')
+
+
+def sem_caminho(texto: str) -> str:
+    return CAMINHO_NO_CABECALHO.sub(r'\1', texto, count=1)
 TIPO_PRECEDENTE = {'sumula': 'sumula', 'orientacao_jurisprudencial': 'oj', 'tema_repetitivo': 'tema'}
 
 
@@ -56,7 +66,7 @@ class BuscadorRecuperador:
         tid = id_trecho(u)
         self.unidades[tid] = u
         return TrechoEvidencia(id=tid, base=u['fonte'], tipo_fonte=tipo_fonte(u),
-                               texto=(u.get('texto') or '')[:MAX_CARACTERES], fonte=rotulo_fonte(fonte_para_prompt(u)),
+                               texto=sem_caminho(u.get('texto') or '')[:MAX_CARACTERES], fonte=rotulo_fonte(fonte_para_prompt(u)),
                                nota_reranker=round(float(u.get('escore') or 0.0), 4))
 
 

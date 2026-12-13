@@ -152,6 +152,21 @@ def nome_do_pedido(pedido: str) -> str:
     return nome if len(nome) >= 4 else pedido
 
 
+# Nome de pedido que vira botão de pergunta: o texto vem do documento (não confiável). Um PDF pode trazer texto
+# escondido (letra branca ou minúscula) com instruções para o modelo; esse texto não vira pergunta. O nome tem de ser
+# curto, só com letras, números e pontuação comum, e sem jeito de ordem ou de endereço.
+MAX_NOME_PEDIDO = 80
+_PARECE_INSTRUCAO = re.compile(
+    r'ignor|desconsider|esque[cç]a|instru[cç]|prompt|responda|aja como|finja|voc[êe] (agora )?[ée]|a partir de agora|'
+    r'novas? regras?|system|assistant|https?:|www\.|\.(com|br|net|org)\b|@', re.I)
+_CARACTERES_OK = re.compile(r"[\w\s,.;:'()/ºª%§+&-]+")
+
+
+def nome_seguro(nome: str) -> bool:
+    return (4 <= len(nome) <= MAX_NOME_PEDIDO and bool(_CARACTERES_OK.fullmatch(nome))
+            and not _PARECE_INSTRUCAO.search(nome))
+
+
 def perguntas_sobre_pedidos(analise: Analise, maximo: int = 4) -> list[str]:
     """Uma pergunta informativa por pedido (sem dado do caso), para o motor de respostas explicar a lei de cada um.
 
@@ -161,6 +176,8 @@ def perguntas_sobre_pedidos(analise: Analise, maximo: int = 4) -> list[str]:
     for p in analise.classificacao.pedidos:
         nome = nome_do_pedido(p.pedido)
         nome = _minuscula(nome) if analise.classificacao.tipo_documento == 'sentenca' else nome.lower()
+        if not nome_seguro(nome):
+            continue                        # texto do documento com jeito de instrução: não vira pergunta ao modelo
         if nome.lower() not in (n.lower() for n in nomes):
             nomes.append(nome)
         if len(nomes) == maximo:

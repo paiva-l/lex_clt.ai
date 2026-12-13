@@ -20,11 +20,20 @@ resultados de ferramenta no formato próprio de `ferramentas.py`; cada cliente a
 Prompt caching (2026-12-02, `prompt_cache.py`): o Ollama recebe `keep_alive` para manter o modelo e o cache do prefixo
 carregados entre perguntas; o cliente da API aceita `cache` (implicito, chave ou marcado) e devolve em `info` os
 `tokens_cache` (tokens do prompt lidos do cache) quando o provedor os informa. O texto das mensagens não muda.
+
+Disjuntor (2026-12-12, `Disjuntor`): com o provedor fora do ar ou travado, cada pergunta esperava o tempo limite
+inteiro e as vagas de perguntas simultâneas ficavam presas. Depois de `FALHAS_DISJUNTOR` falhas do provedor seguidas
+(rede, tempo esgotado, erro 5xx), o cliente para de chamá-lo por `PAUSA_DISJUNTOR` segundos e falha na hora
+(`ProvedorEmPausa`): o serviço vai direto ao modelo de fallback ou à resposta segura. Passada a pausa, um pedido de
+teste: se der certo, volta ao normal; se falhar, nova pausa. Erros do próprio pedido (400, 401, 429) não contam.
 """
 from __future__ import annotations
 
+import contextlib
+import http.client
 import json
 import re
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -131,6 +140,57 @@ def _post(url, corpo, cabecalhos, timeout, dormir=time.sleep, max_espera=MAX_ESP
             esperou += espera + 0.5
 
 
+FALHAS_DISJUNTOR, PAUSA_DISJUNTOR = 3, 60.0
+
+
+class ProvedorEmPausa(Exception):
+    """O disjuntor está aberto: o provedor falhou seguidas vezes e não é chamado até a pausa acabar."""
+
+
+def falha_do_provedor(ex) -> bool:
+    """Falha do provedor (conta no disjuntor), e não do pedido: rede, tempo esgotado, conexão caída, erro 5xx."""
+    if isinstance(ex, urllib.error.HTTPError):
+        return ex.code >= 500
+    return isinstance(ex, (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException))
+
+
+class Disjuntor:
+    """Circuit breaker de um cliente. Só na memória; um por cliente (principal e fallback têm o seu)."""
+
+    def __init__(self, falhas=FALHAS_DISJUNTOR, pausa=PAUSA_DISJUNTOR, relogio=time.monotonic):
+        self.limite, self.pausa, self.relogio = falhas, pausa, relogio
+        self.falhas, self.aberto_ate, self.testando = 0, None, False
+        self.trava = threading.Lock()
+
+    def permitir(self) -> bool:
+        with self.trava:
+            if self.aberto_ate is None:
+                return True
+            if self.relogio() < self.aberto_ate or self.testando:
+                return False
+            self.testando = True          # pausa acabou: deixa passar um pedido de teste
+            return True
+
+    def sucesso(self):
+        with self.trava:
+            self.falhas, self.aberto_ate, self.testando = 0, None, False
+
+    def falha(self):
+        with self.trava:
+            self.falhas += 1
+            if self.testando or self.falhas >= self.limite:
+                self.aberto_ate, self.falhas, self.testando = self.relogio() + self.pausa, 0, False
+
+    def liberar(self):
+        """O pedido de teste terminou sem dizer nada sobre o provedor (erro do próprio pedido)."""
+        with self.trava:
+            self.testando = False
+
+    @property
+    def aberto(self) -> bool:
+        return self.aberto_ate is not None and self.relogio() < self.aberto_ate
+
+
 class ClienteOllama:
     def __init__(self, modelo, url='http://127.0.0.1:11434', timeout=600, keep_alive=None):
         """`keep_alive`: por quanto tempo o Ollama mantém o modelo (e o cache do prefixo) carregado depois do pedido,
@@ -213,7 +273,7 @@ class ClienteOpenAI:
     modo de desligar o raciocínio do Qwen3 ou a escolha do provedor no OpenRouter).
     """
 
-    def __init__(self, modelo, url, chave, timeout=600, corpo_extra=None, cache=pc.MODO_IMPLICITO):
+    def __init__(self, modelo, url, chave, timeout=600, corpo_extra=None, cache=pc.MODO_IMPLICITO, disjuntor=None):
         if cache not in pc.MODOS:
             raise ValueError(f'modo de prompt caching desconhecido: {cache!r} (use {", ".join(pc.MODOS)})')
         self.modelo, self.url, self.chave, self.timeout = modelo, url.rstrip('/'), chave, timeout
@@ -226,6 +286,30 @@ class ClienteOpenAI:
         if self.modo_json not in ('esquema', 'objeto'):
             raise ValueError(f'modo_json desconhecido: {self.modo_json!r}')
         self.cache = cache
+        self.disjuntor = disjuntor
+
+    @contextlib.contextmanager
+    def _vigiado(self):
+        """Passa o pedido pelo disjuntor (quando há): recusa na hora com ele aberto e conta as falhas do provedor."""
+        d = self.disjuntor
+        if d is None:
+            yield
+            return
+        if not d.permitir():
+            raise ProvedorEmPausa(f'{self.modelo}: provedor em pausa depois de falhas seguidas')
+        try:
+            yield
+        except Exception as ex:
+            if falha_do_provedor(ex):
+                d.falha()
+            else:
+                d.liberar()
+            raise
+        except BaseException:             # gerador fechado antes do fim (a pergunta foi interrompida)
+            d.liberar()
+            raise
+        else:
+            d.sucesso()
 
     def _corpo(self, mensagens, opcoes, stream, formato=None, ferramentas=None):
         convertidas = fe.mensagens_openai(mensagens)
@@ -258,6 +342,18 @@ class ClienteOpenAI:
         return {'length': 'length', 'stop': 'stop'}.get(finish, finish)
 
     def chat(self, mensagens, opcoes, formato=None):
+        with self._vigiado():
+            return self._chat(mensagens, opcoes, formato)
+
+    def chat_ferramentas(self, mensagens, opcoes, ferramentas):
+        with self._vigiado():
+            return self._chat_ferramentas(mensagens, opcoes, ferramentas)
+
+    def chat_stream(self, mensagens, opcoes):
+        with self._vigiado():
+            return (yield from self._chat_stream(mensagens, opcoes))
+
+    def _chat(self, mensagens, opcoes, formato=None):
         t = time.monotonic()
         with _post(self.url + '/chat/completions', self._corpo(mensagens, opcoes, False, formato), self._cabecalhos(),
                    self.timeout, max_espera=self.max_espera_429) as r:
@@ -271,7 +367,7 @@ class ClienteOpenAI:
                            tokens_saida=uso.get('completion_tokens'), espera_429=getattr(r, 'espera_429', 0.0),
                            segundos=round(time.monotonic() - t, 1))
 
-    def chat_ferramentas(self, mensagens, opcoes, ferramentas):
+    def _chat_ferramentas(self, mensagens, opcoes, ferramentas):
         t = time.monotonic()
         with _post(self.url + '/chat/completions', self._corpo(mensagens, opcoes, False, ferramentas=ferramentas),
                    self._cabecalhos(), self.timeout, max_espera=self.max_espera_429) as r:
@@ -286,7 +382,7 @@ class ClienteOpenAI:
             tokens_saida=uso.get('completion_tokens'), espera_429=getattr(r, 'espera_429', 0.0),
             segundos=round(time.monotonic() - t, 1))
 
-    def chat_stream(self, mensagens, opcoes):
+    def _chat_stream(self, mensagens, opcoes):
         t, filtro, finish, uso = time.monotonic(), FiltroThink(), None, {}
         with _post(self.url + '/chat/completions', self._corpo(mensagens, opcoes, True), self._cabecalhos(), self.timeout,
                    max_espera=self.max_espera_429) as r:

@@ -53,8 +53,8 @@ code = next(''.join(cell['source']) for cell in nb['cells']
 captured = io.StringIO()
 with contextlib.redirect_stdout(captured):
     exec(compile(code, 'comparacao_contexto_orcamento_llm', 'exec'))
-assert df_context_comparison.tokens_prompt_llm.max() > 100
-assert all(item['prompt_tokens'] <= FINAL_INPUT_LIMIT for item in budget_contexts)
+assert df_context_comparison.tokens_prompt_llm.max() > 100  # noqa: F821 (definido pelo exec acima)
+assert all(item['prompt_tokens'] <= FINAL_INPUT_LIMIT for item in budget_contexts)  # noqa: F821
 for cell in nb['cells']:
     if cell['id'] == 'comparacao_contexto_orcamento_llm':
         cell['outputs'] = [

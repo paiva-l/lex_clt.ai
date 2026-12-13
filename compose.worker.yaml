@@ -54,6 +54,10 @@ services:
     # Teto do contêiner: o processo filho que estourar a memória é morto e o worker segue. A CPU fica limitada para a
     # leitura não tirar das perguntas (a busca do serviço também roda na CPU).
     mem_limit: ${LEXIA_WORKER_MEMORIA:-2g}
+    # Endurecimento: o leitor de PDF e de imagem lida com arquivo de fora. Se uma falha nele fosse explorada, o
+    # processo não ganha privilégios novos (setuid) nem tem nenhuma permissão especial do sistema (já roda sem root).
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
     cpus: ${LEXIA_WORKER_CPUS:-1.5}
     volumes:
       - ./logs:/app/logs

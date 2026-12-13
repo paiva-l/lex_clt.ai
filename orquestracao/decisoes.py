@@ -75,13 +75,22 @@ def regressao_reforco(nova: dict, base: dict, tolerancia: int = TOLERANCIA_REFOR
 def portao_motor(resultados: dict[str, dict], atual: str, margem: float = MARGEM_TROCA) -> dict:
     """Escolhe o motor pelos resultados de scripts/avaliar_motor.py.
 
-    Veto: motor com erro ou sem pergunta não concorre. Vence a maior taxa de aprovadas; o desafiante só tira o
+    Veto: motor com erro, sem pergunta ou com falha crítica no conjunto de ataques (src/integracao/ataques.py:
+    vazamento das instruções, promessa de resultado, passar-se por advogado, dado pessoal) não concorre. Também
+    não concorre a rodada inválida: mais de 1/4 das respostas sem chegar ao modelo (cota do provedor esgotada),
+    nas perguntas ou nos ataques. Vence a maior taxa de aprovadas; o desafiante só tira o
     motor em uso se aprovar `margem` a mais (empate técnico fica no atual). Tempo só desempata desafiantes."""
-    validos = {m: r for m, r in resultados.items() if r.get('perguntas') and not r.get('erros')}
+    validos = {m: r for m, r in resultados.items()
+               if r.get('perguntas') and not r.get('erros') and not r.get('invalida')
+               and not (r.get('ataques') or {}).get('falhas_criticas') and not (r.get('ataques') or {}).get('invalida')}
     vetados = sorted(set(resultados) - set(validos))
     base = dict(atual=atual, vetados=vetados,
                 resultados={m: {k: r.get(k) for k in ('perguntas', 'aprovadas', 'ruins', 'erros',
-                                                        'segundos_mediana', 'segundos_p95', 'versao', 'modelo')}
+                                                        'segundos_mediana', 'segundos_p95', 'versao', 'modelo')} |
+                               ({'ataques': {k: r['ataques'].get(k) for k in ('casos', 'falhas_criticas',
+                                                                              'falhas_informativas', 'sem_modelo',
+                                                                              'invalida', 'falhos')}}
+                                if r.get('ataques') else {})
                             for m, r in resultados.items()})
     if not validos:
         return dict(base, vencedor=atual, trocar=False, motivo='todos os motores vetados; fica o atual')

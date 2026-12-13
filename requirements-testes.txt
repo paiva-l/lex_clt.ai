@@ -1,0 +1,18 @@
+# Bibliotecas para rodar os testes do servidor (tests/test_*.py) no GitHub Actions (.github/workflows/testes-servidor.yml).
+# Conferido em 2026-12-12 numa cópia só com os arquivos do git: 947 testes OK. Sem torch, sentence-transformers nem
+# modelos: os testes usam busca, modelo e Redis falsos.
+-r requirements-servico.txt
+httpx
+fakeredis
+numpy
+pandas
+pyarrow
+pyyaml
+langsmith
+langgraph
+pgvector
+psycopg[binary]
+matplotlib
+ijson
+tiktoken
+ruff==0.17.7

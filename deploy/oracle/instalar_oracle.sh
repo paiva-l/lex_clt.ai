@@ -98,6 +98,8 @@ grep -q '^LEXIA_LLM_CHAVE=.' .env.servico.local || falhar ".env.servico.local se
 grep -q '^LEXIA_LLM_URL=' .env.servico.local || printf '\nLEXIA_LLM_URL=https://openrouter.ai/api/v1\n' >> .env.servico.local
 # Atrás do Caddy, o IP de quem pergunta vem no X-Forwarded-For (limite de perguntas por hora por pessoa).
 grep -q '^LEXIA_CONFIAR_PROXY=' .env.servico.local || printf 'LEXIA_CONFIAR_PROXY=1\n' >> .env.servico.local
+# Na internet, as contas só com HTTPS: recusa pedido sem TLS e o cookie da sessão sai sempre com Secure.
+grep -q '^LEXIA_EXIGIR_HTTPS=' .env.servico.local || printf 'LEXIA_EXIGIR_HTTPS=1\n' >> .env.servico.local
 # Não traz configuração só deste computador (consulta processual com modelo do Ollama).
 sed -i '/^LEXIA_CONSULTA_MODELO=qwen3:/d' .env.servico.local
 chmod 600 .env.pgvector.local .env.servico.local

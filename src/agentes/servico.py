@@ -63,6 +63,38 @@ SITUACAO_LEI = {'in_force': 'vigente', 'revoked': 'revogado', 'repealed': 'revog
                 'partially_revoked': 'parcialmente revogado'}
 TITULO_MD = re.compile(r'^#+\s*', re.MULTILINE)                       # '##### Art. 477.' → 'Art. 477.'
 CABECALHO_INTERNO = re.compile(r'^\[[^\]\n]*\]\s*\n')          # [caminho/do/arquivo.md | Título > Capítulo > Art.]
+# Links na resposta gerada (2026-12-12): só de site oficial do governo, da Justiça, do Legislativo, do Ministério
+# Público e da Defensoria. Outro endereço (por exemplo, posto por uma instrução escondida num trecho) sai do texto.
+# A página já mostra a resposta como texto (nada fica clicável); isto impede até o endereço escrito.
+DOMINIOS_OFICIAIS = ('gov.br', 'jus.br', 'leg.br', 'mp.br', 'def.br')
+ENDERECO = re.compile(
+    r'(?:https?://|www\.)[^\s<>"\')\]]+'
+    r'|\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:com|net|org|info|biz|xyz|app|site|online|io|co|me|top|link|'
+    r'click|br|ly|gl|to|tk|ml|ga|cf|gq|ai|dev|shop|store|live|cc|tv|us|pt|ws|su|ru|cn|vip|club|win|bet)(?:\.br)?\b(?:/[^\s<>"\')\]]*)?', re.IGNORECASE)
+LINK_REMOVIDO = '[endereço removido]'
+
+
+def _oficial(endereco: str) -> bool:
+    host = re.sub(r'^(?:https?://)?', '', endereco.lower()).split('/')[0].split(':')[0].rstrip('.,;')
+    return any(host == d or host.endswith('.' + d) for d in DOMINIOS_OFICIAIS)
+
+
+def sem_links(texto: str) -> tuple[str, int]:
+    """(texto, quantos endereços saíram). Mantém os de sites oficiais."""
+    removidos = 0
+
+    def trocar(m):
+        nonlocal removidos
+        bruto = m.group(0)
+        fim = len(bruto) - len(bruto.rstrip('.,;:!?'))           # pontuação final fica no texto
+        endereco, pontuacao = bruto[:len(bruto) - fim], bruto[len(bruto) - fim:]
+        if _oficial(endereco):
+            return bruto
+        removidos += 1
+        return LINK_REMOVIDO + pontuacao
+    return ENDERECO.sub(trocar, texto), removidos
+
+
 # O aviso da página fala com o leigo ("não substitui a orientação de um advogado"); para o advogado, outro.
 AVISO_ADVOGADO = ('Conteúdo de apoio à pesquisa jurídica, gerado a partir das fontes indicadas: confira cada uma '
                   'antes de usar em peça ou parecer.')
@@ -223,7 +255,10 @@ class ServicoAgentes:
                 texto, fontes = montar_texto(estado, busca.unidades.__getitem__)
                 saida = g.verificar_saida(texto, fontes_validador(fontes), versao='v3')
                 if saida.aprovada:
-                    texto, status = saida.resposta_final, 'aprovada'
+                    texto, removidos = sem_links(saida.resposta_final)
+                    status = 'aprovada'
+                    if removidos:
+                        reg['links_removidos'] = removidos          # só a contagem, sem o endereço
                 else:  # as frases passaram uma a uma, mas o conjunto não (não deveria acontecer)
                     reg['bloqueio_final'] = sorted({a['codigo'] for a in saida.alertas if a['codigo'] in g.BLOQUEANTES_V3})
                     texto, status, fontes = RESPOSTA_SEGURA, 'resposta_segura', todas

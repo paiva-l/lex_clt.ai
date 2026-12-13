@@ -47,7 +47,9 @@ Proteções para o público em geral:
     página); com o orçamento gasto, 429. A pergunta que começa dentro do orçamento termina mesmo que passe dele.
     Se a resposta acaba sem evento final (a pessoa fechou a página, erro), desconta `TOKENS_SEM_FINAL`, porque o
     motor de agentes segue rodando e gastando;
-  - limite de perguntas sendo respondidas ao mesmo tempo (`max_simultaneas`); acima dele, 503;
+  - limite de perguntas sendo respondidas ao mesmo tempo (`max_simultaneas`); acima dele, 503. Cada pessoa (IP)
+    ocupa no máximo `max_por_pessoa` dessas vagas (2026-12-12): quem abre várias abas não tira a vez dos outros;
+    acima, 429 `simultaneas_pessoa`;
   - pergunta de 3 a `max_caracteres` caracteres;
   - pedido (corpo do POST) de no máximo `max_corpo` bytes (16 KB): acima, 413; sem Content-Length, 411. O Caddy
     também corta em 16 KB, mas a API se protege sozinha quando roda sem ele (local, Hugging Face Spaces). A rota
@@ -71,6 +73,7 @@ texto da pergunta nem da resposta.
 """
 from __future__ import annotations
 
+import collections
 import hashlib
 import hmac
 import inspect
@@ -178,6 +181,26 @@ class PedidoContratacao(BaseModel):
 class PedidoConsulta(BaseModel):
     numero: str
     tipo: str = 'ultima_movimentacao'
+
+
+class VagasPorPessoa:
+    """Respostas em andamento por chave (IP). Só na memória."""
+
+    def __init__(self, maximo):
+        self.maximo, self.em_uso, self.trava = maximo, collections.Counter(), threading.Lock()
+
+    def pegar(self, chave) -> bool:
+        with self.trava:
+            if self.maximo and self.em_uso[chave] >= self.maximo:
+                return False
+            self.em_uso[chave] += 1
+            return True
+
+    def soltar(self, chave):
+        with self.trava:
+            self.em_uso[chave] -= 1
+            if self.em_uso[chave] <= 0:
+                del self.em_uso[chave]
 
 
 class LimitePorHora:
@@ -299,7 +322,8 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
               tokens_por_hora=0, avaliacoes: Avaliacoes | None = None, registrar_avaliacao=None, enviador=None,
               avaliacoes_por_hora=60, chaves=None, registrar_api=None, metricas_token: str | None = None,
               aprovacoes=None, convites: ct.Convites | None = None, planos=ct.PLANOS, aprovacoes_por_hora=30,
-              contas=None, exigir_https=False, url_publica: str | None = None, chave_isca: str | None = None):
+              contas=None, exigir_https=False, url_publica: str | None = None, chave_isca: str | None = None,
+              max_por_pessoa=2):
     versao = getattr(servico, 'versao', VERSAO)
     # sem /docs, /redoc nem /openapi.json: o mapa das rotas não fica à mostra para quem varre o site
     app = FastAPI(title='LexIA', version=versao, docs_url=None, redoc_url=None, openapi_url=None)
@@ -316,6 +340,20 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
     limite_titular = LimitePorHora(5)                             # pedidos de direitos por IP por hora
     donos_leituras = DonosDasLeituras()
     vagas = threading.BoundedSemaphore(max_simultaneas)
+    vagas_pessoa = VagasPorPessoa(max_por_pessoa)
+
+    def pegar_vagas(request, ip):
+        """Uma vaga da pessoa e uma do serviço; sem as duas, recusa e não fica com nenhuma."""
+        if not vagas_pessoa.pegar(ip):
+            recusar(request, 429, 'simultaneas_pessoa', 'Você já tem respostas em andamento. Espere uma terminar '
+                    'e tente de novo.')
+        if not vagas.acquire(blocking=False):
+            vagas_pessoa.soltar(ip)
+            recusar(request, 503, 'ocupado', 'Muitas perguntas ao mesmo tempo. Tente de novo em instantes.')
+
+    def soltar_vagas(ip):
+        vagas.release()
+        vagas_pessoa.soltar(ip)
     abuso = abuso or RegistroAbuso()  # sem `registrar`, só conta e avisa no log
 
     def recusar(request, codigo, evento, mensagem, **detalhes):
@@ -709,8 +747,7 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
                 recusar(request, 429, 'limite_tokens', 'Você atingiu o limite de uso desta hora. Tente de novo mais tarde.')
             if not limite.permitir(ip):
                 recusar(request, 429, 'limite_hora', f'Limite de {limite_por_hora} perguntas por hora atingido. Tente mais tarde.')
-        if not vagas.acquire(blocking=False):
-            recusar(request, 503, 'ocupado', 'Muitas perguntas ao mesmo tempo. Tente de novo em instantes.')
+        pegar_vagas(request, ip)
         sinais = g.verificar_entrada(pergunta).sinais  # só para o registro; o motor faz a própria triagem
         for sinal in ('instrucao_suspeita', 'dados_pessoais'):
             if sinal in sinais:
@@ -743,7 +780,7 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
                 if not cobrado:
                     orcamento.gastar(ip, TOKENS_SEM_FINAL)
                 mt.EM_ANDAMENTO.dec()
-                vagas.release()
+                soltar_vagas(ip)
 
         return StreamingResponse(eventos(), media_type='text/event-stream',
                                  headers={'Cache-Control': 'no-cache', 'X-Accel-Buffering': 'no'})
@@ -835,16 +872,16 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
         if len(dados.numero) > 60 or dados.tipo not in TIPOS:
             recusar(request, 400, 'tamanho_invalido', 'Pedido inválido.', caracteres=len(dados.numero))
         exigir_aprovacao(request, 'consulta_processual')
-        if not limite.permitir(_ip(request, confiar_proxy)):
+        ip = _ip(request, confiar_proxy)
+        if not limite.permitir(ip):
             recusar(request, 429, 'limite_hora', f'Limite de {limite_por_hora} pedidos por hora atingido. Tente mais tarde.')
-        if not vagas.acquire(blocking=False):
-            recusar(request, 503, 'ocupado', 'Muitos pedidos ao mesmo tempo. Tente de novo em instantes.')
+        pegar_vagas(request, ip)
         try:
             return consulta.consultar(dados.numero, dados.tipo)
         except Exception:
             raise HTTPException(500, 'Não foi possível consultar agora. Tente de novo em instantes.') from None
         finally:
-            vagas.release()
+            soltar_vagas(ip)
 
     @app.post(ROTA_DOCUMENTO)
     async def enviar_documento(request: Request):
@@ -891,5 +928,8 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
     if contas is not None:                       # cadastro, entrada e redefinição de senha (contas_rotas.py)
         from .contas_rotas import instalar
         instalar(app, contas, abuso, confiar_proxy, exigir_https=exigir_https)
+
+    from .cabecalhos import instalar as instalar_cabecalhos
+    instalar_cabecalhos(app)    # por último: o de fora, vale para todas as respostas (CSP e no-store da API)
 
     return app

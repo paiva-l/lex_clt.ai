@@ -13,6 +13,9 @@ Configuração por variáveis de ambiente (nenhuma chave fica no código nem no 
   LEXIA_TRANSBORDO_ESPERA   transbordo (2026-12-11): com o principal no limite por minuto (429), espera no máximo
                             estes segundos e, acima disso, manda o pedido na hora ao modelo de fallback, que no Groq
                             tem cota própria; sem a variável, o principal espera até 60 s (comportamento antigo)
+  LEXIA_LLM_TIMEOUT         segundos de espera por cada pedido à API (padrão 60; o Groq responde em poucos segundos).
+                            Com o provedor travado, 3 falhas seguidas abrem o disjuntor: 60 s sem chamá-lo, indo
+                            direto ao fallback (src/integracao/clientes_llm.py, `Disjuntor`)
   LEXIA_PROMPT_CACHE        prompt caching na API (src/integracao/prompt_cache.py): 'implicito' (padrão; cache
                             automático do provedor), 'chave' (manda prompt_cache_key) ou 'marcado' (cache_control
                             nas mensagens de sistema)
@@ -28,6 +31,7 @@ Configuração por variáveis de ambiente (nenhuma chave fica no código nem no 
                             sem usuário e senha, as avaliações ficam só no registro
   LEXIA_AVALIACAO_EMAIL     destino (padrão digital.forensics.tracing@gmail.com); LEXIA_AVALIACAO_MAX_DIA (200)
   LEXIA_MAX_SIMULTANEAS     perguntas respondidas ao mesmo tempo (padrão 4)
+  LEXIA_MAX_POR_PESSOA      dessas, quantas a mesma pessoa (IP) pode ocupar (padrão 2; 0 desliga)
   LEXIA_CHAVES_API          arquivo das chaves dos escritórios (padrão .env.chaves_api.json, criado por
                             scripts/chaves_api.py); com ele, liga POST /v1/perguntar (docs/api_advogados.md)
   LEXIA_REGISTRO_API        uso da API dos escritórios (padrão logs/api_uso.jsonl): id da chave, status, tokens
@@ -112,7 +116,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.integracao import geracao as ger  # noqa: E402
-from src.integracao.clientes_llm import ClienteOllama, ClienteOpenAI  # noqa: E402
+from src.integracao.clientes_llm import ClienteOllama, ClienteOpenAI, Disjuntor  # noqa: E402
 
 PADROES = dict(
     ollama=dict(url='http://127.0.0.1:11434', modelo=ger.MODELO_GERACAO, fallback=ger.MODELO_FALLBACK),
@@ -138,8 +142,9 @@ def _fabrica():
         extra = json.loads(os.environ.get('LEXIA_CORPO_EXTRA', '{}'))
         extra_fallback = corpo_extra_fallback(extra)
         cache = os.environ.get('LEXIA_PROMPT_CACHE', 'implicito')
+        timeout = float(os.environ.get('LEXIA_LLM_TIMEOUT', 60))
         fazer = lambda m, reserva=False: ClienteOpenAI(m, url, chave, corpo_extra=extra_fallback if reserva else extra,
-                                                       cache=cache)
+                                                       cache=cache, timeout=timeout, disjuntor=Disjuntor())
     return fazer, p
 
 
@@ -415,6 +420,7 @@ def main():
                     or (os.environ.get('LEXIA_URL_PUBLICA') or '').startswith('https://'),
                     tokens_por_hora=int(os.environ.get('LEXIA_TOKENS_POR_HORA', 30000)),
                     max_simultaneas=int(os.environ.get('LEXIA_MAX_SIMULTANEAS', 4)),
+                    max_por_pessoa=int(os.environ.get('LEXIA_MAX_POR_PESSOA', 2)),
                     confiar_proxy=os.environ.get('LEXIA_CONFIAR_PROXY') == '1', consulta=consulta, documentos=documentos,
                     abuso=RegistroAbuso(mt.com_metricas(mt.observar_abuso, registrador(
                         os.environ.get('LEXIA_REGISTRO_ABUSO', ROOT / 'logs/abuso.jsonl'))),

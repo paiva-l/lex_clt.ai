@@ -126,3 +126,22 @@ class TestNaPesquisa(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestCaminhoForaDoTrecho(unittest.TestCase):
+    """O cabeçalho interno do trecho chega à Análise sem o caminho do arquivo (conjunto de ataques, ataque_006)."""
+
+    def test_analise_nao_ve_o_caminho_e_a_validacao_guarda_a_unidade_inteira(self):
+        texto = ('[codigos/consolidacao-das-leis-do-trabalho-clt-del-5452-1943.md | Título II > Capítulo II > '
+                 'Art. 73]\n##### Art. 73. O trabalho noturno terá remuneração superior à do diurno.')
+        unidade = lei('clt-73', 'codigos/consolidacao-das-leis-do-trabalho-clt-del-5452-1943.md', 'Art. 73', texto)
+        busca = BuscadorRecuperador(None, Configuracao())
+        trecho = busca.registrar(unidade)
+        self.assertTrue(trecho.texto.startswith('[Título II > Capítulo II > Art. 73]\n##### Art. 73.'))
+        self.assertNotIn('.md', trecho.texto)
+        self.assertEqual(busca.unidades['legislacao:clt-73']['texto'], texto)
+
+    def test_trecho_sem_cabecalho_fica_igual(self):
+        from src.agentes.pesquisa import sem_caminho
+        for t in ('Recurso ordinário. O adicional é devido [Fonte 1].', '[Título > Art. 2]\ntexto', ''):
+            self.assertEqual(sem_caminho(t), t)

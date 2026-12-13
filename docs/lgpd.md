@@ -284,7 +284,7 @@ Para o advogado revisor:
 6. **Lista de dados sensíveis:** o que sai e o que fica. Em especial, deficiência e sindicato, que ficam.
 7. **Termos:** a limitação de responsabilidade (cláusula 10) frente ao CDC, art. 25 e art. 51, I, e o foro (cláusula 12).
 8. **Planos:** o texto de arrependimento e de cancelamento antes de um plano pago. No pago, faltam o meio de pagamento, a nota fiscal e o reembolso proporcional.
-9. **Treino pelo provedor de IA:** conferir nos termos da API do Groq se ele usa os dados enviados para treinar os modelos dele. A Política só afirma o que a Lexo.AI faz.
+9. **Treino pelo provedor de IA:** desde 2026-12-12 a organização do Groq está com o Zero Data Retention (ZDR) global ligado: as perguntas e respostas enviadas pela API não ficam guardadas, e o Batch e o Fine-tuning ficam desligados. A documentação oficial ([Your Data](https://console.groq.com/docs/your-data)) fala de retenção, não de treino; falta conferir nos termos da API se o Groq usa os dados para treinar modelos. A Política só afirma o que a Lexo.AI faz.
 10. **Google Fonts:** a página carrega as fontes do Google antes do aceite, o que leva o IP ao Google. A Política diz isso. A alternativa é servir as fontes do próprio servidor.
 11. **Pedidos do titular:** conferir se o formulário sem identificação basta, como confirmar a identidade de quem pede antes de entregar ou apagar dados, e se 5 anos de guarda do pedido é o prazo certo.
 

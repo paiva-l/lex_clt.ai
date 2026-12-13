@@ -71,6 +71,35 @@ class TestApi(unittest.TestCase):
         self.assertEqual(primeira['r'].status_code, 200)
         self.assertEqual(c.post('/api/perguntar', json=dict(pergunta='Pergunta 3')).status_code, 200)
 
+    def test_mesma_pessoa_nao_ocupa_todas_as_vagas(self):
+        trava = threading.Event()
+        servico = ServicoFalso(trava)
+        c = TestClient(criar_app(servico, max_simultaneas=4, max_por_pessoa=1, confiar_proxy=True))
+        ip = lambda x: {'X-Forwarded-For': x}
+        primeira = {}
+        t = threading.Thread(target=lambda: primeira.setdefault('r', c.post(
+            '/api/perguntar', json=dict(pergunta='Pergunta 1'), headers=ip('10.0.0.1'))))
+        t.start()
+        self.assertTrue(servico.iniciou.wait(10))
+        r = c.post('/api/perguntar', json=dict(pergunta='Pergunta 2'), headers=ip('10.0.0.1'))
+        self.assertEqual(r.status_code, 429)                         # a mesma pessoa espera a primeira terminar
+        self.assertIn('em andamento', r.json()['detail'])
+        trava.set()
+        self.assertEqual(c.post('/api/perguntar', json=dict(pergunta='Pergunta 3'), headers=ip('10.0.0.2')).status_code,
+                         200)                                         # outra pessoa é atendida
+        t.join(10)
+        self.assertEqual(primeira['r'].status_code, 200)
+        self.assertEqual(c.post('/api/perguntar', json=dict(pergunta='Pergunta 4'), headers=ip('10.0.0.1')).status_code,
+                         200)                                         # terminada a primeira, a vaga volta
+
+    def test_vagas_por_pessoa(self):
+        from src.integracao.api import VagasPorPessoa
+        v = VagasPorPessoa(2)
+        self.assertEqual([v.pegar('a'), v.pegar('a'), v.pegar('a'), v.pegar('b')], [True, True, False, True])
+        v.soltar('a')
+        self.assertTrue(v.pegar('a'))
+        self.assertTrue(all(VagasPorPessoa(0).pegar('a') for _ in range(10)))   # 0 desliga
+
 
 class ServicoComTokens:
     versao = 'agentes-v1'

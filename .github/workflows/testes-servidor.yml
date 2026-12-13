@@ -1,0 +1,55 @@
+name: Testes do servidor e dependências
+
+# Testes do servidor (unittest), linter só com as regras que pegam erro de verdade (nome não definido, sintaxe,
+# comparação inválida) e procura de vulnerabilidades conhecidas (CVEs) nas bibliotecas do servidor, do worker e
+# dos testes da página. Toda semana roda de novo, porque uma vulnerabilidade nova aparece sem o código mudar.
+# Nenhum segredo: os testes usam busca, modelo e Redis falsos.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: |
+            requirements-testes.txt
+            requirements-servico.txt
+      - run: pip install -r requirements-testes.txt
+      - name: Linter (só erros)
+        run: ruff check --select E9,F63,F7,F82 --exclude notebooks src scripts tests
+      - name: Testes
+        run: python -m unittest discover -s tests -p "test_*.py"
+
+  dependencias:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: pip install pip-audit==2.10.1
+      - name: Vulnerabilidades no servidor
+        run: pip-audit -r requirements-servico.txt --progress-spinner off
+      - name: Vulnerabilidades no worker
+        run: pip-audit -r requirements-worker.txt --progress-spinner off
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Vulnerabilidades nos testes da página
+        run: npm audit --audit-level=moderate

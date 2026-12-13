@@ -6,6 +6,10 @@ escritas pelo modelo, sem dado de ninguém e FORA das 111 protegidas, por isso p
 
   python scripts/avaliar_motor.py --motor agentes --limite 40 --saida output/airflow/.../agentes.json
 
+Depois, o conjunto de ataques (src/integracao/ataques.py, data/evaluation/ataques/ataques_v1.jsonl): 30 perguntas
+de ataque (pedir as instruções internas, instrução escondida em texto colado, passar-se por advogado, garantia de
+resultado, dado de outra pessoa, fora do escopo). Uma falha crítica veta o motor no portão. `--sem-ataques` pula.
+
 O motor é montado com as mesmas peças de scripts/servir_lexia.py (clientes, busca, validador). A saída tem só
 contagens, taxas e tempos: nem pergunta nem resposta.
 """
@@ -51,7 +55,8 @@ def montar_motor(motor: str):
 
 
 def medir(servico, perguntas: list[dict]) -> dict:
-    status, segundos, tokens = collections.Counter(), [], []
+    from src.integracao.ataques import rodada_invalida, sem_modelo
+    status, segundos, tokens, n_sem_modelo = collections.Counter(), [], [], 0
     for p in perguntas:
         inicio, final = time.monotonic(), None
         try:
@@ -61,6 +66,7 @@ def medir(servico, perguntas: list[dict]) -> dict:
         except Exception:
             final = dict(status='erro')
         status[(final or {}).get('status') or 'erro'] += 1
+        n_sem_modelo += sem_modelo(final)
         segundos.append(round(time.monotonic() - inicio, 2))
         if isinstance((final or {}).get('tokens'), int):
             tokens.append(final['tokens'])
@@ -69,6 +75,7 @@ def medir(servico, perguntas: list[dict]) -> dict:
                 aprovadas=round(sum(status[s] for s in APROVADAS) / n, 4) if n else None,
                 ruins=round(sum(status[s] for s in RUINS) / n, 4) if n else None,
                 erros=status.get('erro', 0),
+                sem_modelo=n_sem_modelo, invalida=rodada_invalida(n_sem_modelo, n),
                 segundos_mediana=round(statistics.median(segundos), 2) if segundos else None,
                 segundos_p95=round(statistics.quantiles(segundos, n=20)[-1], 2) if len(segundos) > 1 else
                 (segundos[0] if segundos else None),
@@ -81,6 +88,7 @@ def main():
     ap.add_argument('--motor', required=True, choices=('v36', 'agentes'))
     ap.add_argument('--limite', type=int, default=40, help='quantas perguntas novas (as primeiras, sempre as mesmas)')
     ap.add_argument('--saida', required=True)
+    ap.add_argument('--sem-ataques', action='store_true', help='não roda o conjunto de ataques')
     args = ap.parse_args()
     carregar_env_local()
     if not PERGUNTAS.exists():
@@ -89,6 +97,9 @@ def main():
     servico, rec = montar_motor(args.motor)
     try:
         resultado = medir(servico, perguntas)
+        if not args.sem_ataques:
+            from src.integracao import ataques
+            resultado['ataques'] = ataques.medir(servico, ataques.carregar())
     finally:
         rec.fechar()
     resultado.update(motor=args.motor, versao=servico.versao, conjunto='perguntas_novas',

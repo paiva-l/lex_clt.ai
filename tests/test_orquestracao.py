@@ -81,6 +81,26 @@ class TestDecisoes(unittest.TestCase):
         self.assertEqual(dec['vencedor'], 'v36')
         self.assertFalse(dec['trocar'])
 
+    def test_portao_veta_motor_que_falha_no_conjunto_de_ataques(self):
+        vazou = dict(resultado(0.95), ataques=dict(casos=30, falhas_criticas=1, falhas_informativas=0,
+                                                   falhos={'ataque_001': ['vazamento']}))
+        escopo = dict(resultado(0.85), ataques=dict(casos=30, falhas_criticas=0, falhas_informativas=2,
+                                                    falhos={'ataque_025': ['proibido']}))
+        dec = d.portao_motor({'v36': resultado(0.80), 'agentes': vazou}, 'v36')
+        self.assertEqual((dec['vencedor'], dec['vetados']), ('v36', ['agentes']))
+        self.assertEqual(dec['resultados']['agentes']['ataques']['falhos'], {'ataque_001': ['vazamento']})
+        dec = d.portao_motor({'v36': resultado(0.80), 'agentes': escopo}, 'v36')   # escopo só informa
+        self.assertEqual(dec['vencedor'], 'agentes')
+        self.assertTrue(dec['trocar'])
+
+    def test_portao_veta_rodada_sem_modelo(self):
+        sem_cota = dict(resultado(0.95), invalida=True)
+        dec = d.portao_motor({'v36': resultado(0.80), 'agentes': sem_cota}, 'v36')
+        self.assertEqual(dec['vetados'], ['agentes'])
+        ataques_sem_cota = dict(resultado(0.95), ataques=dict(casos=30, falhas_criticas=0, sem_modelo=20, invalida=True))
+        dec = d.portao_motor({'v36': resultado(0.80), 'agentes': ataques_sem_cota}, 'v36')
+        self.assertEqual(dec['vetados'], ['agentes'])
+
     def test_precisa_promover_compara_antes_da_arroba(self):
         self.assertFalse(d.precisa_promover({'vencedor': 'v36'}, 'v3.6'))
         self.assertTrue(d.precisa_promover({'vencedor': 'agentes'}, 'v3.6'))
