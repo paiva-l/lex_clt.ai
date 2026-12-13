@@ -96,6 +96,7 @@ from . import guardrails as g
 from . import metricas as mt
 from . import rastreio
 from .aprovacoes import FINALIDADES, documentos_vigentes
+from .contas import COOKIE as COOKIE_CONTA
 from .abuso import RegistroAbuso
 from .armadilhas import Armadilhas, env_falso
 from .avaliacao import MOTIVOS, VOTOS, Avaliacoes
@@ -146,6 +147,7 @@ class PedidoAvaliacao(BaseModel):
 
 class Pergunta(BaseModel):
     pergunta: str
+    conversa: str | None = None       # id da conversa guardada (só com a sessão aberta e a guarda ligada)
 
 
 class PerguntaAPI(BaseModel):
@@ -381,6 +383,26 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
         mt.APROVACOES.labels('uso_pagina', 'faltou').inc()
         raise HTTPException(428, FALTA[falta], headers={'X-Aprovacao-Versao': aprovacoes.versao,
                                                         'X-Aprovacao-Finalidade': falta})
+
+    def conta_que_guarda(request):
+        """A conta da sessão, se ela pediu para guardar as conversas; senão None (e nunca atrapalha a resposta)."""
+        if contas is None or not request.cookies.get(COOKIE_CONTA):
+            return None
+        try:
+            conta = contas.conta_da_sessao(request.cookies.get(COOKIE_CONTA))
+        except Exception:
+            return None
+        return conta if contas.guarda_conversas(conta) else None
+
+    def guardar_troca(conta, id_conversa, pergunta, evento):
+        """Grava pergunta e resposta mascaradas (os números das decisões citadas, que são públicos, ficam)."""
+        rotulos = [f.get('rotulo') or '' for f in evento.get('fontes') or []]
+        publicos = [m.group(0) for r in rotulos for m in g.PROCESSO_CNJ.finditer(r)]
+        try:
+            return contas.anotar_conversa(conta, id_conversa, g.mascarar(pergunta)[0],
+                                          g.mascarar(evento.get('texto') or '', publicos)[0], rotulos)
+        except Exception:
+            return None
 
     def tirar_sensiveis(pergunta):
         limpa, categorias = ds.limpar(pergunta)
@@ -753,6 +775,7 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
             if sinal in sinais:
                 abuso.anotar(sinal, _ip(request, confiar_proxy), request.url.path)
         pergunta, sensiveis = tirar_sensiveis(pergunta)
+        conta = conta_que_guarda(request)
 
         def eventos():
             cobrado = False
@@ -772,6 +795,8 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
                                 versao=evento.get('versao'), status=evento.get('status'),
                                 fontes=[f.get('rotulo') for f in evento.get('fontes') or []],
                                 pergunta_sha256=hashlib.sha256(pergunta.encode('utf-8')).hexdigest()))
+                            if conta is not None and (guardada := guardar_troca(conta, dados.conversa, pergunta, evento)):
+                                evento['conversa'] = guardada
                     yield f'data: {json.dumps(evento, ensure_ascii=False)}\n\n'
             except Exception:
                 erro = dict(tipo='erro', mensagem='Não foi possível responder agora. Tente de novo em instantes.')

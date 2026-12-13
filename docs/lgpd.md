@@ -73,6 +73,18 @@ Não há IP, pergunta, resposta, nome nem e-mail. Um teste confere que a tabela 
 
 Se o Postgres não abre, o serviço não sobe. Ele não segue sem a aprovação.
 
+### Conversas guardadas (opcional, desde a Política 2026-12-12f)
+
+Na conta, a opção "Guardar minhas conversas por 30 dias" vem **desligada**. Só com ela ligada, e só em perguntas feitas com a sessão aberta, `/api/perguntar` grava na tabela `lexia_conversas` a pergunta (já sem os dados sensíveis de `dados_sensiveis.limpar`) e a resposta, as duas passadas por `guardrails.mascarar` (CPF, e-mail, telefone, endereço e outros números viram marcas; o número de uma decisão citada como fonte fica). O conteúdo vai cifrado com AES-256-GCM (chave `LEXIA_CHAVE_CONTAS`, dado associado `conta|conversa`). Sem a chave, a opção não aparece.
+
+- **Prazo:** 30 dias depois da última mensagem. A leitura já ignora as vencidas, e a poda diária apaga.
+- **Limites:** 50 conversas por conta (a mais antiga sai) e 30 perguntas por conversa.
+- **Não grava:** respostas a risco imediato (`avaliar` falso). O histórico também não vai ao modelo.
+- **Apagar:** uma conversa ou todas. Desligar a opção apaga tudo, e excluir a conta apaga em cascata.
+- **Exportação:** as conversas entram no arquivo de "Baixar os meus dados".
+- **Base legal:** consentimento (art. 7º, I), retirado ao desligar.
+- **Código:** `src/integracao/contas.py` e `contas_rotas.py`; testes em `tests/test_conversas.py`.
+
 ## Dados sensíveis
 
 `dados_sensiveis.limpar(pergunta)` roda em `/api/perguntar` e `/v1/perguntar` antes do motor. Por isso, nem a v3.6 congelada nem o motor de agentes mudam. Ela troca o dado específico por uma expressão geral que ainda permite a resposta, seguindo o princípio da necessidade (art. 6º, III):
@@ -287,6 +299,7 @@ Para o advogado revisor:
 9. **Treino pelo provedor de IA:** desde 2026-12-12 a organização do Groq está com o Zero Data Retention (ZDR) global ligado: as perguntas e respostas enviadas pela API não ficam guardadas, e o Batch e o Fine-tuning ficam desligados. A documentação oficial ([Your Data](https://console.groq.com/docs/your-data)) fala de retenção, não de treino; falta conferir nos termos da API se o Groq usa os dados para treinar modelos. A Política só afirma o que a Lexo.AI faz.
 10. **Google Fonts:** a página carrega as fontes do Google antes do aceite, o que leva o IP ao Google. A Política diz isso. A alternativa é servir as fontes do próprio servidor.
 11. **Pedidos do titular:** conferir se o formulário sem identificação basta, como confirmar a identidade de quem pede antes de entregar ou apagar dados, e se 5 anos de guarda do pedido é o prazo certo.
+12. **Conversas guardadas:** conferir a base legal (consentimento, art. 7º, I) e o prazo de 30 dias. Conferir também se o mascaramento automático, que não pega nomes, basta, ou se é preciso um aviso mais forte.
 
 Técnicas:
 - **Docker e Oracle:** montar `.env.convites_api.json` e o arquivo de chaves no contêiner. A tabela de aprovações usa o mesmo `LEXIA_DATABASE_URL`.

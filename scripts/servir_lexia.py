@@ -388,9 +388,21 @@ def main():
                            os.environ.get('LEXIA_URL_PUBLICA') or f'http://127.0.0.1:{args.port}',
                            versao_documentos=lambda: aprovacoes.versao if aprovacoes else ap.documentos_vigentes()['versao'],
                            cifra=cifra_contas)
+        def podar_contas_todo_dia():           # e as conversas guardadas há mais de 30 dias
+            while True:
+                try:
+                    if (podadas := contas.podar()):
+                        print(f'prazo de guarda: {podadas} contas não confirmadas, códigos, sessões ou conversas '
+                              'vencidos apagados', flush=True)
+                except Exception as erro:
+                    print(f'poda das contas falhou ({type(erro).__name__}); tento de novo amanhã', flush=True)
+                time.sleep(86400)
         podadas = contas.podar()
         if podadas:
-            print(f'prazo de guarda: {podadas} contas não confirmadas, códigos ou sessões vencidos apagados', flush=True)
+            print(f'prazo de guarda: {podadas} contas não confirmadas, códigos, sessões ou conversas vencidos apagados',
+                  flush=True)
+        threading.Thread(target=lambda: (time.sleep(86400), podar_contas_todo_dia()), daemon=True,
+                         name='podar-contas').start()
     if os.environ.get('LEXIA_PODAR_EMAILS') == '1' and enviador is not None:
         from scripts.podar_emails import podar as podar_emails
 

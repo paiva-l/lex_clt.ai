@@ -31,6 +31,13 @@ Controle da pessoa: trocar o nome, o e-mail (com código no e-mail novo e aviso 
 os outros dispositivos saem); ligar ou desligar o aviso de nova entrada por e-mail; baixar uma cópia dos dados da
 conta; excluir a conta.
 
+Conversas guardadas (opcional, desligado por padrão; 2026-12-12): com `guardar_conversas` ligado, cada pergunta
+feita com a sessão aberta e a resposta vão para a conta, com os dados pessoais mascarados (CPF, e-mail, telefone,
+endereço...) e cifradas (AES-256-GCM, mesma chave da 2FA, com o id da conta e o da conversa como dado associado).
+Cada conversa some `CONVERSAS_DIAS` dias depois da última mensagem; no máximo `CONVERSAS_MAX` conversas por conta
+(a mais antiga sai) e `TROCAS_MAX` perguntas por conversa (depois disso começa outra). Desligar a opção apaga todas.
+Sem a chave, a opção fica indisponível (as conversas nunca vão para o banco em claro).
+
 Prazos de guarda: conta não confirmada some em `PENDENTE_DIAS`; códigos, links e sessões vencidos saem na poda;
 a pessoa pode excluir a conta a qualquer momento (com a senha, e o código da 2FA se ela estiver ligada).
 
@@ -43,6 +50,7 @@ import base64
 import hashlib
 import hmac
 import io
+import json
 import re
 import secrets
 import struct
@@ -59,6 +67,9 @@ SESSAO_DIAS, SESSAO_PARADA_DIAS = 30, 7
 PENDENTE_DIAS = 7
 SEGUNDO_FATOR_MINUTOS = 5
 RECUPERACAO_QTD = 10
+CONVERSAS_DIAS, CONVERSAS_MAX, TROCAS_MAX = 30, 50, 30
+COOKIE = 'lexo_sessao'
+ID_CONVERSA = re.compile(r'^cv_[A-Za-z0-9_-]{16}$')
 EMISSOR = 'Lexo.AI'
 EMAIL = re.compile(r'^[^@\s<>]{1,64}@[^@\s<>]{1,190}\.[A-Za-z]{2,}$')
 
@@ -232,14 +243,15 @@ def qr_svg(texto: str) -> str:
 
 # ----------------------------------------------------------------------------------------------- armazenamento
 CAMPOS_ATUALIZAVEIS = {'nome', 'senha_hash', 'versao_documentos', 'confirmado_em', 'totp_segredo', 'totp_pendente',
-                       'totp_ultimo_passo', 'recuperacao', 'email_pendente', 'avisar_entrada'}
+                       'totp_ultimo_passo', 'recuperacao', 'email_pendente', 'avisar_entrada',
+                       'guardar_conversas'}
 
 
 class ContasMemoria:
     """Contas, códigos e sessões em dicionários (testes e uso local; some ao reiniciar)."""
 
     def __init__(self):
-        self.contas, self.codigos, self.sessoes = {}, {}, {}
+        self.contas, self.codigos, self.sessoes, self.conversas = {}, {}, {}, {}
         self.trava = threading.Lock()
 
     def criar(self, nome, email, senha_hash, versao_documentos, agora):
@@ -249,7 +261,7 @@ class ContasMemoria:
             conta = dict(id='us_' + secrets.token_urlsafe(12), nome=nome, email=email, senha_hash=senha_hash,
                          versao_documentos=versao_documentos, criado_em=agora, confirmado_em=None, totp_segredo=None,
                          totp_pendente=None, totp_ultimo_passo=None, recuperacao=[], email_pendente=None,
-                         avisar_entrada=True)
+                         avisar_entrada=True, guardar_conversas=False)
             self.contas[conta['id']] = conta
             return dict(conta)
 
@@ -281,6 +293,7 @@ class ContasMemoria:
             self.contas.pop(id_conta, None)
             self.codigos = {k: v for k, v in self.codigos.items() if k[0] != id_conta}
             self.sessoes = {k: v for k, v in self.sessoes.items() if v['conta_id'] != id_conta}
+            self.conversas = {k: v for k, v in self.conversas.items() if v['conta_id'] != id_conta}
 
     def guardar_codigo(self, id_conta, tipo, hash_codigo, expira_em, agora):
         with self.trava:
@@ -331,9 +344,40 @@ class ContasMemoria:
         return sum(1 for v in self.sessoes.values()
                    if v['conta_id'] == id_conta and v['expira_em'] > agora and v['usado_em'] > limite)
 
+    # conversas: `dados` chega cifrado (texto base64); aqui só se guarda
+    def gravar_conversa(self, id_conta, id_conversa, dados, agora):
+        with self.trava:
+            atual = self.conversas.get(id_conversa)
+            if atual is not None and atual['conta_id'] != id_conta:
+                return
+            self.conversas[id_conversa] = dict(id=id_conversa, conta_id=id_conta, dados=dados,
+                                               criada_em=atual['criada_em'] if atual else agora, atualizada_em=agora)
+
+    def conversas_da_conta(self, id_conta, desde):
+        return sorted((dict(c) for c in self.conversas.values() if c['conta_id'] == id_conta and c['atualizada_em'] > desde),
+                      key=lambda c: c['atualizada_em'], reverse=True)
+
+    def obter_conversa(self, id_conta, id_conversa, desde):
+        c = self.conversas.get(id_conversa)
+        return dict(c) if c and c['conta_id'] == id_conta and c['atualizada_em'] > desde else None
+
+    def apagar_conversa(self, id_conta, id_conversa) -> bool:
+        with self.trava:
+            c = self.conversas.get(id_conversa)
+            if c is None or c['conta_id'] != id_conta:
+                return False
+            del self.conversas[id_conversa]
+            return True
+
+    def apagar_conversas(self, id_conta) -> int:
+        with self.trava:
+            antes = len(self.conversas)
+            self.conversas = {k: v for k, v in self.conversas.items() if v['conta_id'] != id_conta}
+            return antes - len(self.conversas)
+
     def podar(self, agora) -> int:
         with self.trava:
-            antes = len(self.contas) + len(self.codigos) + len(self.sessoes)
+            antes = len(self.contas) + len(self.codigos) + len(self.sessoes) + len(self.conversas)
             limite = agora - timedelta(days=PENDENTE_DIAS)
             parada = agora - timedelta(days=SESSAO_PARADA_DIAS)
             pendentes = {k for k, c in self.contas.items() if c['confirmado_em'] is None and c['criado_em'] < limite}
@@ -341,7 +385,10 @@ class ContasMemoria:
             self.codigos = {k: v for k, v in self.codigos.items() if v['expira_em'] > agora and k[0] not in pendentes}
             self.sessoes = {k: v for k, v in self.sessoes.items()
                             if v['expira_em'] > agora and v['usado_em'] > parada and v['conta_id'] not in pendentes}
-            return antes - len(self.contas) - len(self.codigos) - len(self.sessoes)
+            velhas = agora - timedelta(days=CONVERSAS_DIAS)
+            self.conversas = {k: v for k, v in self.conversas.items()
+                              if v['atualizada_em'] > velhas and v['conta_id'] in self.contas}
+            return antes - len(self.contas) - len(self.codigos) - len(self.sessoes) - len(self.conversas)
 
     def fechar(self):
         pass
@@ -362,7 +409,8 @@ ALTER TABLE lexia_contas ADD COLUMN IF NOT EXISTS totp_segredo text,
                          ADD COLUMN IF NOT EXISTS totp_ultimo_passo bigint,
                          ADD COLUMN IF NOT EXISTS recuperacao text[] NOT NULL DEFAULT '{}',
                          ADD COLUMN IF NOT EXISTS email_pendente text,
-                         ADD COLUMN IF NOT EXISTS avisar_entrada boolean NOT NULL DEFAULT true;
+                         ADD COLUMN IF NOT EXISTS avisar_entrada boolean NOT NULL DEFAULT true,
+                         ADD COLUMN IF NOT EXISTS guardar_conversas boolean NOT NULL DEFAULT false;
 COMMENT ON TABLE lexia_contas IS
     'Contas da página: nome, e-mail, hash Argon2id da senha, segredo da 2FA cifrado e hash dos códigos de recuperação. Sem IP, sem perguntas. src/integracao/contas.py';
 CREATE TABLE IF NOT EXISTS lexia_contas_codigos (
@@ -384,9 +432,19 @@ CREATE TABLE IF NOT EXISTS lexia_contas_sessoes (
     expira_em timestamptz NOT NULL
 );
 ALTER TABLE lexia_contas_sessoes ADD COLUMN IF NOT EXISTS usado_em timestamptz NOT NULL DEFAULT now();
+CREATE TABLE IF NOT EXISTS lexia_conversas (
+    id            text PRIMARY KEY,
+    conta_id      text NOT NULL REFERENCES lexia_contas(id) ON DELETE CASCADE,
+    dados         text NOT NULL,
+    criada_em     timestamptz NOT NULL DEFAULT now(),
+    atualizada_em timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS lexia_conversas_conta ON lexia_conversas (conta_id, atualizada_em DESC);
+COMMENT ON TABLE lexia_conversas IS
+    'Conversas guardadas por escolha da pessoa (desligado por padrão): perguntas e respostas com dados pessoais mascarados, cifradas (AES-256-GCM). Somem 30 dias depois da última mensagem. src/integracao/contas.py';
 """
 COLUNAS = ('id', 'nome', 'email', 'senha_hash', 'versao_documentos', 'criado_em', 'confirmado_em', 'totp_segredo',
-           'totp_pendente', 'totp_ultimo_passo', 'recuperacao', 'email_pendente', 'avisar_entrada')
+           'totp_pendente', 'totp_ultimo_passo', 'recuperacao', 'email_pendente', 'avisar_entrada', 'guardar_conversas')
 
 
 class ContasPostgres(ContasMemoria):
@@ -409,6 +467,8 @@ class ContasPostgres(ContasMemoria):
                         cur.execute(sql, parametros)
                         if modo == 'uma':
                             return cur.fetchone()
+                        if modo == 'todas':
+                            return cur.fetchall()
                         return cur.rowcount
                 except self._psycopg.OperationalError:
                     self.conexao = None
@@ -496,9 +556,33 @@ class ContasPostgres(ContasMemoria):
                           'AND usado_em > %s', (id_conta, agora, agora - timedelta(days=SESSAO_PARADA_DIAS)), 'uma')
         return int(linha[0])
 
+    def gravar_conversa(self, id_conta, id_conversa, dados, agora):
+        self._sql('INSERT INTO lexia_conversas (id, conta_id, dados, criada_em, atualizada_em) VALUES (%s, %s, %s, %s, %s) '
+                  'ON CONFLICT (id) DO UPDATE SET dados = EXCLUDED.dados, atualizada_em = EXCLUDED.atualizada_em '
+                  'WHERE lexia_conversas.conta_id = EXCLUDED.conta_id', (id_conversa, id_conta, dados, agora, agora))
+
+    def conversas_da_conta(self, id_conta, desde):
+        linhas = self._sql('SELECT id, conta_id, dados, criada_em, atualizada_em FROM lexia_conversas '
+                           'WHERE conta_id = %s AND atualizada_em > %s ORDER BY atualizada_em DESC', (id_conta, desde),
+                           'todas')
+        return [dict(zip(('id', 'conta_id', 'dados', 'criada_em', 'atualizada_em'), linha)) for linha in linhas]
+
+    def obter_conversa(self, id_conta, id_conversa, desde):
+        linha = self._sql('SELECT id, conta_id, dados, criada_em, atualizada_em FROM lexia_conversas '
+                          'WHERE id = %s AND conta_id = %s AND atualizada_em > %s', (id_conversa, id_conta, desde), 'uma')
+        return dict(zip(('id', 'conta_id', 'dados', 'criada_em', 'atualizada_em'), linha)) if linha else None
+
+    def apagar_conversa(self, id_conta, id_conversa) -> bool:
+        return self._sql('DELETE FROM lexia_conversas WHERE id = %s AND conta_id = %s', (id_conversa, id_conta)) > 0
+
+    def apagar_conversas(self, id_conta) -> int:
+        return self._sql('DELETE FROM lexia_conversas WHERE conta_id = %s', (id_conta,))
+
     def podar(self, agora) -> int:
         limite = agora - timedelta(days=PENDENTE_DIAS)
-        return (self._sql('DELETE FROM lexia_contas WHERE confirmado_em IS NULL AND criado_em < %s', (limite,))
+        return (self._sql('DELETE FROM lexia_conversas WHERE atualizada_em <= %s',
+                          (agora - timedelta(days=CONVERSAS_DIAS),))
+                + self._sql('DELETE FROM lexia_contas WHERE confirmado_em IS NULL AND criado_em < %s', (limite,))
                 + self._sql('DELETE FROM lexia_contas_codigos WHERE expira_em <= %s', (agora,))
                 + self._sql('DELETE FROM lexia_contas_sessoes WHERE expira_em <= %s OR usado_em <= %s',
                             (agora, agora - timedelta(days=SESSAO_PARADA_DIAS))))
@@ -515,8 +599,8 @@ class Contas:
     `enviar(email, assunto, corpo)`: manda o e-mail (em segundo plano: quem chama não espera).
     `url_publica`: endereço do site para o link de redefinição. Vem da configuração, nunca do cabeçalho Host do
     pedido (senão alguém pediria a redefinição de outra pessoa com um Host falso e o link apontaria para o site dele).
-    `cifra`: `src.documentos.cifra.Cifra` com a chave de LEXIA_CHAVE_CONTAS, para o segredo da 2FA. Sem ela, a 2FA
-    fica indisponível (o segredo nunca vai para o banco em claro).
+    `cifra`: `src.documentos.cifra.Cifra` com a chave de LEXIA_CHAVE_CONTAS, para o segredo da 2FA e as conversas
+    guardadas. Sem ela, as duas ficam indisponíveis (nada disso vai para o banco em claro).
     """
 
     def __init__(self, armazenamento, enviar, url_publica: str, versao_documentos=lambda: '', relogio=_agora,
@@ -530,6 +614,10 @@ class Contas:
 
     @property
     def dois_fatores_disponivel(self) -> bool:
+        return self.cifra is not None
+
+    @property
+    def conversas_disponivel(self) -> bool:
         return self.cifra is not None
 
     def _hash(self, senha):
@@ -845,9 +933,84 @@ class Contas:
                     'Política de Privacidade.\n')
         return self.db.por_id(conta['id'])
 
-    def preferencias(self, conta: dict, avisar_entrada: bool) -> dict:
-        self.db.atualizar(conta['id'], avisar_entrada=bool(avisar_entrada))
+    def preferencias(self, conta: dict, avisar_entrada: bool | None = None, guardar_conversas: bool | None = None) -> dict:
+        campos = {}
+        if avisar_entrada is not None:
+            campos['avisar_entrada'] = bool(avisar_entrada)
+        if guardar_conversas is not None:
+            if guardar_conversas and not self.conversas_disponivel:
+                raise ErroConta('Guardar conversas não está disponível agora.')
+            campos['guardar_conversas'] = bool(guardar_conversas)
+            if not guardar_conversas:
+                self.db.apagar_conversas(conta['id'])              # desligar apaga o que estava guardado
+        if campos:
+            self.db.atualizar(conta['id'], **campos)
         return self.db.por_id(conta['id'])
+
+    # --- conversas guardadas (opcional)
+    def _desde(self):
+        return self.relogio() - timedelta(days=CONVERSAS_DIAS)
+
+    def _abrir(self, linha) -> dict:
+        dado = f"{linha['conta_id']}|{linha['id']}"
+        return json.loads(self.cifra.decifrar(base64.b64decode(linha['dados']), dado).decode('utf-8'))
+
+    def _fechar(self, id_conta, id_conversa, conteudo) -> str:
+        bruto = json.dumps(conteudo, ensure_ascii=False).encode('utf-8')
+        return base64.b64encode(self.cifra.cifrar(bruto, f'{id_conta}|{id_conversa}')).decode()
+
+    def guarda_conversas(self, conta: dict | None) -> bool:
+        return bool(conta and conta.get('guardar_conversas') and self.conversas_disponivel)
+
+    def anotar_conversa(self, conta: dict, id_conversa: str | None, pergunta: str, resposta: str,
+                        fontes: list[str]) -> str | None:
+        """Junta a troca à conversa `id_conversa` (ou começa outra) e devolve o id. Os textos já chegam mascarados."""
+        if not self.guarda_conversas(conta):
+            return None
+        agora = self.relogio()
+        linha = self.db.obter_conversa(conta['id'], id_conversa, self._desde()) \
+            if id_conversa and ID_CONVERSA.match(id_conversa) else None
+        conteudo = self._abrir(linha) if linha else None
+        if conteudo is None or len(conteudo['mensagens']) >= TROCAS_MAX:
+            id_conversa = 'cv_' + secrets.token_urlsafe(12)
+            conteudo = dict(titulo=' '.join(pergunta.split())[:80], mensagens=[])
+            existentes = self.db.conversas_da_conta(conta['id'], self._desde())
+            for velha in existentes[CONVERSAS_MAX - 1:]:                     # a mais antiga sai
+                self.db.apagar_conversa(conta['id'], velha['id'])
+        conteudo['mensagens'].append(dict(pergunta=pergunta, resposta=resposta, fontes=list(fontes)[:10],
+                                          quando=agora.isoformat()))
+        self.db.gravar_conversa(conta['id'], id_conversa, self._fechar(conta['id'], id_conversa, conteudo), agora)
+        return id_conversa
+
+    def listar_conversas(self, conta: dict) -> list[dict]:
+        if not self.conversas_disponivel:
+            return []
+        saida = []
+        for linha in self.db.conversas_da_conta(conta['id'], self._desde()):
+            try:
+                conteudo = self._abrir(linha)
+            except Exception:
+                continue
+            saida.append(dict(id=linha['id'], titulo=conteudo['titulo'], trocas=len(conteudo['mensagens']),
+                              atualizada_em=linha['atualizada_em'].isoformat(),
+                              apaga_em=(linha['atualizada_em'] + timedelta(days=CONVERSAS_DIAS)).isoformat()))
+        return saida
+
+    def abrir_conversa(self, conta: dict, id_conversa: str) -> dict | None:
+        if not self.conversas_disponivel or not ID_CONVERSA.match(id_conversa or ''):
+            return None
+        linha = self.db.obter_conversa(conta['id'], id_conversa, self._desde())
+        if linha is None:
+            return None
+        conteudo = self._abrir(linha)
+        return dict(id=linha['id'], titulo=conteudo['titulo'], mensagens=conteudo['mensagens'],
+                    atualizada_em=linha['atualizada_em'].isoformat())
+
+    def apagar_conversa(self, conta: dict, id_conversa: str) -> bool:
+        return bool(ID_CONVERSA.match(id_conversa or '')) and self.db.apagar_conversa(conta['id'], id_conversa)
+
+    def apagar_conversas(self, conta: dict) -> int:
+        return self.db.apagar_conversas(conta['id'])
 
     def avisar_entrada(self, conta: dict) -> None:
         """E-mail opcional (ligado por padrão) a cada entrada nova, sem IP nem aparelho (não guardamos)."""
@@ -870,10 +1033,13 @@ class Contas:
             'verificacao_em_duas_etapas': bool(conta['totp_segredo']),
             'codigos_de_recuperacao_restantes': len(conta['recuperacao']) if conta['totp_segredo'] else 0,
             'aviso_de_nova_entrada_por_email': bool(conta.get('avisar_entrada', True)),
+            'guardar_conversas': bool(conta.get('guardar_conversas')),
+            'conversas_guardadas': [self.abrir_conversa(conta, c['id']) for c in self.listar_conversas(conta)],
             'sessoes_abertas': self.sessoes_abertas(conta),
             'observacao': ('A senha, os códigos e as sessões são guardados só como código (hash), e o segredo da '
-                           'verificação em duas etapas fica cifrado: por isso não aparecem aqui. As perguntas não '
-                           'são gravadas nem ligadas à conta.'),
+                           'verificação em duas etapas fica cifrado: por isso não aparecem aqui. As perguntas só '
+                           f'ficam na conta se "Guardar minhas conversas" estiver ligado: com os dados pessoais '
+                           f'mascarados, cifradas e por {CONVERSAS_DIAS} dias depois da última mensagem.'),
         }
 
     # --- exclusão e poda

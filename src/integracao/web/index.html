@@ -109,6 +109,20 @@
   }
 
   .help-list { display: flex; flex-direction: column; gap: 12px; }
+  /* Conversas guardadas na conta (só aparece com a guarda ligada) */
+  .conversas { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  .conversas ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px;
+                  max-height: 220px; overflow-y: auto; }
+  .conversas li { display: flex; align-items: center; gap: 4px; border-radius: var(--radius-sm, 8px); }
+  .conversas li:hover, .conversas li.atual { background: rgba(255, 235, 210, .08); }
+  .conversas li button { background: none; border: 0; color: var(--on-dark); font: inherit; cursor: pointer; }
+  .conversas .abrir { flex: 1; min-width: 0; text-align: left; padding: 7px 8px; font-size: 13px;
+                      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .conversas .apagar { padding: 4px 8px; font-size: 15px; color: var(--on-dark-muted); opacity: 0; }
+  .conversas li:hover .apagar, .conversas .apagar:focus-visible { opacity: 1; }
+  .conversas .apagar:hover { color: var(--on-dark); }
+  .conversas .vazio { font-size: 12px; color: var(--on-dark-muted); padding: 0 8px; }
+  @media (hover: none) { .conversas .apagar { opacity: 1; } }
   .help-card {
     display: block; text-align: left;
     background: var(--grad-card);
@@ -478,8 +492,9 @@
   .trocando { filter: blur(3px); opacity: .35; transition: filter .09s ease, opacity .09s ease; }
   .attach svg, .attach .rotulo { transition: filter .12s ease, opacity .12s ease; }
   .attach.com-arquivo { color: var(--warm); border-color: #c9a77f; background: #f6ecd9; }
-  /* fim da lista: estica um pouco e volta (efeito elástico); `translate` não briga com o `transform` dos botões */
-  .elastico { overscroll-behavior: none; }
+  /* fim da lista: estica um pouco e volta (efeito elástico); `translate` não briga com o `transform` dos botões.
+     Sem `overscroll-behavior: none`: aqui quem rola é a página inteira, e essa regra prendia a roda do mouse no
+     #content (que não rola sozinho), deixando a página só com a barra lateral. */
   .elastico > * { translate: 0 var(--elastico, 0px); }
   .elastico.voltando > * { transition: translate .5s cubic-bezier(.34, 1.45, .64, 1); }
   /* janela na frente (balão de privacidade): escurece um pouco o fundo, sem travar a página */
@@ -655,6 +670,11 @@
         <p>Integre a Lexo.AI ao seu sistema.</p>
       </a>
     </nav>
+
+    <section class="conversas" id="conversasSalvas" hidden aria-labelledby="conversasTitulo">
+      <div class="section-label" id="conversasTitulo">Suas conversas (30 dias)</div>
+      <ul id="listaConversas"></ul>
+    </section>
 
     <div class="sidebar-footer">
       <div class="motto">Do seu lado.<br />Em cada jornada.</div>
@@ -1070,6 +1090,7 @@ merece respeito.</span></h1>
       else if (ev.tipo === 'texto') { pararTrabalho(b); bruto += ev.delta; b.texto.innerHTML = formatar(bruto); }
       else if (ev.tipo === 'descartar') { bruto = ''; b.texto.innerHTML = ''; caixa(b, 'aviso', ev.mensagem); }
       else if (ev.tipo === 'final') {
+        if (ev.conversa) { conversaAtual = ev.conversa; carregarConversas(); }
         bruto = ev.texto; b.texto.innerHTML = formatar(bruto);
         mostrarFontes(b, ev.fontes, ev.status);
         b.appendChild(el('p', ev.modelo
@@ -1084,7 +1105,8 @@ merece respeito.</span></h1>
     etapa(b, 'Enviando…', true);
     try {
       const r = await enviarAprovado('/api/perguntar', {method: 'POST', headers: {'Content-Type': 'application/json'},
-                                               body: JSON.stringify({pergunta}), signal: controle.signal});
+                                               body: JSON.stringify(conversaAtual ? {pergunta, conversa: conversaAtual} : {pergunta}),
+                                               signal: controle.signal});
       if (!r.ok) {
         const d = await r.json().catch(() => ({}));
         throw new Error(typeof d.detail === 'string' ? d.detail : 'Não foi possível enviar a pergunta.');
@@ -1427,6 +1449,7 @@ merece respeito.</span></h1>
 
   // Nova conversa (botão e ⌘K / Ctrl+K)
   function newChat() {
+    conversaAtual = null; marcarConversaAtual();
     messages.innerHTML = '';
     messages.classList.remove('active');
     content.classList.remove('chatting');
@@ -1770,7 +1793,7 @@ merece respeito.</span></h1>
   // ----- Conta: cadastro (nome, e-mail, senha), código por e-mail, entrada, esqueci a senha, sair e excluir -----
   // A sessão fica num cookie HttpOnly (este script não o lê); a página só sabe o nome e o e-mail de quem entrou.
   const entrarBtn = document.getElementById('entrarBtn'), entrarTexto = document.getElementById('entrarTexto');
-  let contaAtual = null, emailPendente = '', fundoConta = null;
+  let contaAtual = null, emailPendente = '', fundoConta = null, conversaAtual = null;
 
   function h(tag, attrs = {}, ...filhos) {
     const e = document.createElement(tag);
@@ -2087,6 +2110,22 @@ merece respeito.</span></h1>
           } catch { aviso.checked = !aviso.checked; mensagemConta(msg, 'Sem conexão. Tente de novo.', 'erro'); }
           aviso.disabled = false;
         }});
+      const guardar = h('input', {type: 'checkbox', id: 'guardarConversas', checked: !!contaAtual.guardar_conversas,
+        onchange: async () => {
+          if (!guardar.checked && !confirm('Desligar apaga todas as conversas guardadas. Continuar?')) { guardar.checked = true; return; }
+          guardar.disabled = true;
+          try {
+            const r = await chamarConta('preferencias', {guardar_conversas: guardar.checked});
+            if (r.ok) {
+              contaAtual.guardar_conversas = r.d.guardar_conversas;
+              if (!r.d.guardar_conversas) conversaAtual = null;
+              mensagemConta(msg, r.d.guardar_conversas ? 'Pronto: as próximas perguntas ficam guardadas na sua conta por 30 dias.'
+                                                       : 'Guarda desligada. As conversas guardadas foram apagadas.', 'ok');
+              carregarConversas();
+            } else { guardar.checked = !guardar.checked; mensagemConta(msg, textoErro(r.d), 'erro'); }
+          } catch { guardar.checked = !guardar.checked; mensagemConta(msg, 'Sem conexão. Tente de novo.', 'erro'); }
+          guardar.disabled = false;
+        }});
       const versao = contaAtual.versao_documentos || '';
       if (avisoConta) { mensagemConta(msg, avisoConta, 'ok'); avisoConta = ''; }
       caixa.append(h('h2', {id: 'contaTitulo', texto: 'Sua conta'}),
@@ -2107,6 +2146,24 @@ merece respeito.</span></h1>
             h('a', {href: '/direitos', texto: 'Ver e revogar'}))),
         h('h3', {class: 'grupo', texto: 'Seus dados'}),
         h('div', {class: 'seguranca'},
+          contaAtual.conversas_disponivel || contaAtual.guardar_conversas
+            ? h('div', {}, h('label', {class: 'aceite preferencia', for: 'guardarConversas'}, guardar,
+                h('span', {}, 'Guardar minhas conversas por 30 dias',
+                  h('small', {texto: 'Desligado por padrão. Ligado, cada pergunta e resposta feita com a conta aberta fica ' +
+                    'guardada para você rever, com CPF, e-mail, telefone e endereço mascarados e cifrada. Cada conversa ' +
+                    'some 30 dias depois da última mensagem; você pode apagar uma ou todas, e desligar apaga tudo.'}))))
+            : [],
+          contaAtual.guardar_conversas
+            ? linha('Conversas guardadas', 'Apaga todas agora; a guarda continua ligada.',
+                h('button', {type: 'button', id: 'apagarConversas', texto: 'Apagar todas', onclick: async () => {
+                  if (!confirm('Apagar todas as conversas guardadas? Não dá para desfazer.')) return;
+                  try {
+                    const r = await chamarConta('conversas/apagar');
+                    if (r.ok) { conversaAtual = null; mensagemConta(msg, r.d.mensagem, 'ok'); carregarConversas(); }
+                    else mensagemConta(msg, textoErro(r.d), 'erro');
+                  } catch { mensagemConta(msg, 'Sem conexão. Tente de novo.', 'erro'); }
+                }}))
+            : [],
           linha('Baixar os meus dados', 'Uma cópia em arquivo (JSON) do que a conta guarda.',
             h('a', {href: '/api/conta/dados', download: 'lexo-ai-meus-dados.json', id: 'baixarDados', texto: 'Baixar'})),
           linha('Outros pedidos sobre os seus dados', 'Correção, informação, exclusão de outros dados ou revogação.',
@@ -2301,10 +2358,61 @@ merece respeito.</span></h1>
     },
   };
 
+  // ----- Conversas guardadas na conta (opcional; a pessoa liga em "Sua conta"). O servidor grava cada troca com os
+  // dados pessoais mascarados, cifrada, e apaga 30 dias depois da última mensagem.
+  const conversasSalvas = document.getElementById('conversasSalvas'), listaConversas = document.getElementById('listaConversas');
+  function marcarConversaAtual() {
+    listaConversas.querySelectorAll('li').forEach(li => li.classList.toggle('atual', li.dataset.id === conversaAtual));
+  }
+  async function carregarConversas() {
+    if (!contaAtual || !contaAtual.guardar_conversas) { conversasSalvas.hidden = true; listaConversas.innerHTML = ''; return; }
+    let lista = [];
+    try { const r = await fetch('/api/conta/conversas'); if (!r.ok) return; lista = (await r.json()).conversas || []; } catch { return; }
+    listaConversas.innerHTML = '';
+    if (!lista.length) listaConversas.appendChild(h('li', {class: 'vazio', texto: 'As próximas perguntas aparecem aqui.'}));
+    for (const c of lista) {
+      const quando = new Date(c.atualizada_em).toLocaleDateString('pt-BR');
+      const li = h('li', {'data-id': c.id},
+        h('button', {type: 'button', class: 'abrir', title: `${c.titulo} · ${quando}`, texto: c.titulo,
+                     onclick: () => abrirConversa(c.id)}),
+        h('button', {type: 'button', class: 'apagar', 'aria-label': `Apagar a conversa "${c.titulo}"`, title: 'Apagar',
+                     texto: '×', onclick: () => apagarConversa(c.id, c.titulo)}));
+      listaConversas.appendChild(li);
+    }
+    conversasSalvas.hidden = false;
+    marcarConversaAtual();
+  }
+  async function abrirConversa(id) {
+    if (controlePergunta || ocupado) return;
+    let c;
+    try { const r = await fetch('/api/conta/conversas/' + encodeURIComponent(id)); if (!r.ok) { carregarConversas(); return; } c = await r.json(); }
+    catch { return; }
+    newChat();
+    iniciarConversa();
+    for (const m of c.mensagens) {
+      addMessage(m.pergunta, 'user');
+      const b = bolhaBot();
+      b.texto.innerHTML = formatar(m.resposta);
+      mostrarFontes(b, (m.fontes || []).map(rotulo => ({rotulo, tipo: ''})));
+      b.appendChild(el('p', `Conversa guardada em ${new Date(m.quando).toLocaleString('pt-BR')}. Dados pessoais aparecem mascarados.`, 'origem-ia'));
+    }
+    conversaAtual = c.id; marcarConversaAtual();
+    document.getElementById('sidebar').classList.remove('open');
+    input.focus();
+  }
+  async function apagarConversa(id, titulo) {
+    if (!confirm(`Apagar a conversa "${titulo}"? Não dá para desfazer.`)) return;
+    try { await fetch('/api/conta/conversas/' + encodeURIComponent(id), {method: 'DELETE'}); } catch {}
+    if (conversaAtual === id) newChat();
+    carregarConversas();
+  }
+
   function primeiroNome() { return contaAtual ? contaAtual.nome.split(' ')[0] : ''; }
   function definirConta(conta) {
     contaAtual = conta;
     entrarTexto.textContent = conta ? `Olá, ${primeiroNome()}` : 'Entrar';
+    if (!conta) conversaAtual = null;
+    carregarConversas();
   }
   entrarBtn.addEventListener('click', () => abrirConta(contaAtual ? 'logado' : 'entrar'));
 

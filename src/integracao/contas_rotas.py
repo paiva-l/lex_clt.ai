@@ -18,7 +18,11 @@
   POST /api/conta/senha      {"atual", "nova"} → 200; os outros dispositivos saem
   POST /api/conta/email      {"senha", "email"} → 202; código no e-mail novo (resposta igual se ele já tiver conta)
   POST /api/conta/email/confirmar {"codigo"} → {"nome", "email"}; aviso no e-mail antigo
-  POST /api/conta/preferencias {"avisar_entrada"} → 200
+  POST /api/conta/preferencias {"avisar_entrada"?, "guardar_conversas"?} → 200; desligar a guarda apaga as conversas
+  GET  /api/conta/conversas  → {"conversas": [{"id", "titulo", "trocas", "atualizada_em", "apaga_em"}]}
+  GET  /api/conta/conversas/{id} → {"id", "titulo", "mensagens": [{"pergunta", "resposta", "fontes", "quando"}]}, ou 404
+  DELETE /api/conta/conversas/{id} → 204, ou 404
+  POST /api/conta/conversas/apagar → {"apagadas": n} (todas)
   GET  /api/conta/dados      → cópia dos dados da conta em JSON, para baixar (LGPD, art. 18, II e V)
   POST /api/conta/esqueci    {"email"} → 202, a mesma resposta exista ou não o e-mail
   POST /api/conta/redefinir  {"token", "senha"} → 200; todas as sessões da conta caem
@@ -54,9 +58,8 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
 from .api import LimitePorHora, _ip
-from .contas import SESSAO_DIAS, ErroConta, PrecisaConfirmar, PrecisaSegundoFator, normalizar_email
+from .contas import COOKIE, SESSAO_DIAS, ErroConta, PrecisaConfirmar, PrecisaSegundoFator, normalizar_email
 
-COOKIE = 'lexo_sessao'
 PAGINA_REDEFINIR = Path(__file__).with_name('web') / 'redefinir.html'
 ENVIADO = ('Se o e-mail puder ser usado, enviamos para ele um código de confirmação. Ele vale por 15 minutos. '
            'Confira também a caixa de spam.')
@@ -123,7 +126,8 @@ class PedidoTrocarEmail(BaseModel):
 
 
 class PedidoPreferencias(BaseModel):
-    avisar_entrada: bool
+    avisar_entrada: bool | None = None
+    guardar_conversas: bool | None = None
 
 
 class PedidoRedefinir(BaseModel):
@@ -369,6 +373,7 @@ def instalar(app, contas, abuso, confiar_proxy=False, limites=None, exigir_https
         return dict(nome=conta['nome'], email=conta['email'], dois_fatores=bool(conta['totp_segredo']),
                     dois_fatores_disponivel=contas.dois_fatores_disponivel, sessoes=contas.sessoes_abertas(conta),
                     avisar_entrada=bool(conta.get('avisar_entrada', True)), email_pendente=conta.get('email_pendente'),
+                    guardar_conversas=contas.guarda_conversas(conta), conversas_disponivel=contas.conversas_disponivel,
                     versao_documentos=conta['versao_documentos'])
 
     @app.post('/api/conta/nome')
@@ -410,8 +415,36 @@ def instalar(app, contas, abuso, confiar_proxy=False, limites=None, exigir_https
     @app.post('/api/conta/preferencias')
     def preferencias(dados: PedidoPreferencias, request: Request):
         conferir(request, 'conta')
-        conta = contas.preferencias(da_sessao(request), dados.avisar_entrada)
-        return dict(avisar_entrada=bool(conta['avisar_entrada']), mensagem='Preferência salva.')
+        try:
+            conta = contas.preferencias(da_sessao(request), dados.avisar_entrada, dados.guardar_conversas)
+        except ErroConta as ex:
+            erro(ex)
+        return dict(avisar_entrada=bool(conta['avisar_entrada']), guardar_conversas=contas.guarda_conversas(conta),
+                    mensagem='Preferência salva.')
+
+    @app.get('/api/conta/conversas')
+    def conversas(request: Request):
+        conferir(request, 'conta')
+        return dict(conversas=contas.listar_conversas(da_sessao(request)))
+
+    @app.get('/api/conta/conversas/{id_conversa}')
+    def conversa(id_conversa: str, request: Request):
+        conferir(request, 'conta')
+        achada = contas.abrir_conversa(da_sessao(request), id_conversa)
+        if achada is None:
+            raise HTTPException(404, 'Conversa não encontrada (talvez já tenha passado o prazo de guarda).')
+        return achada
+
+    @app.delete('/api/conta/conversas/{id_conversa}', status_code=204)
+    def apagar_conversa(id_conversa: str, request: Request):
+        conferir(request, 'conta')
+        if not contas.apagar_conversa(da_sessao(request), id_conversa):
+            raise HTTPException(404, 'Conversa não encontrada.')
+
+    @app.post('/api/conta/conversas/apagar')
+    def apagar_conversas(request: Request):
+        conferir(request, 'conta')
+        return dict(apagadas=contas.apagar_conversas(da_sessao(request)), mensagem='Conversas apagadas.')
 
     @app.get('/api/conta/dados')
     def dados_da_conta(request: Request):

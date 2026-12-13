@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="versao" content="2026-12-12e" />
+<meta name="versao" content="2026-12-12f" />
 <title>Política de Privacidade · Lexo.AI</title>
 <style>
   :root { --fundo: #faf8f4; --tinta: #1f2a24; --suave: #5b665f; --borda: #e4e0d8; --destaque: #2f5d4a; }
@@ -31,7 +31,7 @@
 <main>
   <h1>Política de Privacidade</h1>
   <p class="sub">Como a Lexo.AI trata os seus dados, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018, a
-     LGPD). Versão 2026-12-12e, de 12/12/2026, que deixa de usar o Google Fonts (a página não chama nenhum terceiro ao abrir) e acrescenta a conta opcional (cadastro), a verificação em duas etapas, as proteções da entrada na conta e o controle dos dados da conta (editar, avisos por e-mail, baixar e excluir). Leia junto com os <a href="/termos">Termos de Uso</a>.</p>
+     LGPD). Versão 2026-12-12f, de 12/12/2026, que acrescenta a opção de guardar as conversas na conta (desligada por padrão, por 30 dias). A versão 2026-12-12e deixou de usar o Google Fonts (a página não chama nenhum terceiro ao abrir) e acrescentou a conta opcional (cadastro), a verificação em duas etapas, as proteções da entrada na conta e o controle dos dados da conta (editar, avisos por e-mail, baixar e excluir). Leia junto com os <a href="/termos">Termos de Uso</a>.</p>
 
   <nav class="indice">Nesta página: <a href="#resumo">resumo</a> · <a href="#ia">você fala com uma IA</a> · <a href="#pergunta">pergunta</a> ·
     <a href="#sensiveis">dados sensíveis</a> · <a href="#documento">documento</a> · <a href="#conta">conta (opcional)</a> · <a href="#guardamos">o que guardamos</a> ·
@@ -42,7 +42,9 @@
   <ul>
     <li>Para usar a Lexo.AI, <strong>não é preciso criar conta</strong>. A conta é opcional. Se você criar uma,
         guardamos só o seu nome, o seu e-mail e a senha em forma de código (hash), nunca a senha em si.</li>
-    <li>Não guardamos o texto das suas perguntas nem das respostas.</li>
+    <li>Não guardamos o texto das suas perguntas nem das respostas. A única exceção é se você tiver conta e
+        <strong>ligar</strong> "Guardar minhas conversas" (vem desligado): aí a pergunta e a resposta ficam na sua
+        conta, com os dados pessoais mascarados e cifradas, por 30 dias depois da última mensagem.</li>
     <li>Não guardamos o seu endereço IP.</li>
     <li>Não guardamos o documento que você envia (PDF ou foto), nem o texto dele.</li>
     <li>Não usamos os seus dados para treinar modelos de inteligência artificial.</li>
@@ -52,7 +54,8 @@
         opinião política e outros) antes de enviá-la ao provedor de IA.</li>
     <li>Sem conta, guardamos no banco de dados <strong>só a sua aprovação</strong> destes textos: um código sorteado,
         a data, a versão aceita e as finalidades. Nada que diga quem você é.</li>
-    <li>A conta não fica ligada às suas perguntas: com ou sem conta, o texto delas não é gravado.</li>
+    <li>A conta não fica ligada às suas perguntas, a menos que você ligue a guarda das conversas. Sem ela, com ou
+        sem conta, o texto das perguntas não é gravado.</li>
     <li>Mesmo assim, <strong>não escreva dados pessoais</strong> na pergunta. Para entender a regra, não é preciso
         dizer quem você é.</li>
   </ul>
@@ -190,8 +193,27 @@
   </ul>
   <p><strong>Excluir a conta:</strong> a qualquer momento, pelo botão com o seu nome, em "Excluir a minha conta",
      confirmando com a senha (e com o código do aplicativo, se a verificação em duas etapas estiver ligada). Nome, e-mail, senha, códigos e sessões saem do banco na hora.</p>
-  <p>A conta não muda o que acontece com as suas perguntas: elas continuam sem o texto gravado, e o registro técnico
-     não diz de quem é a pergunta.</p>
+  <p>A conta, sozinha, não muda o que acontece com as suas perguntas: elas continuam sem o texto gravado, e o
+     registro técnico não diz de quem é a pergunta.</p>
+  <p id="conversas"><strong>Guardar as conversas (opcional, desligado por padrão):</strong> em "Sua conta", em "Seus
+     dados", você pode ligar "Guardar minhas conversas por 30 dias", para rever depois as perguntas e as respostas na
+     lateral da página. Só quando a opção está ligada, e só nas perguntas feitas com a conta aberta:</p>
+  <ul>
+    <li>guardamos a pergunta e a resposta <strong>com os dados pessoais mascarados</strong> (CPF, CNPJ, RG, PIS,
+        CTPS, CEP, endereço, e-mail, telefone e número de processo aparecem como [CPF], [EMAIL] e assim por diante; o
+        número de uma decisão pública citada como fonte continua visível) e sem os dados sensíveis que já retiramos
+        da pergunta antes de responder, junto com os nomes das fontes e a data;</li>
+    <li>o conteúdo fica <strong>cifrado</strong> (AES-256) no banco de dados, ligado só à sua conta;</li>
+    <li>cada conversa é apagada automaticamente <strong>30 dias depois da última mensagem</strong>. Guardamos no
+        máximo 50 conversas por conta (a mais antiga sai) e 30 perguntas por conversa (depois disso, começa outra);</li>
+    <li>você pode apagar uma conversa ou todas a qualquer momento. <strong>Desligar a opção apaga todas</strong> na
+        hora, e excluir a conta também;</li>
+    <li>as conversas guardadas não são enviadas ao provedor de IA junto com as perguntas novas: cada pergunta
+        continua sendo respondida sozinha. Também não são usadas para treinar modelos;</li>
+    <li>respostas a casos de risco imediato (por exemplo, quando a página indica o CVV ou o 190) não são guardadas.</li>
+  </ul>
+  <p>O mascaramento reconhece formatos comuns e pode não pegar tudo (por exemplo, um nome). Por isso, mesmo com a
+     guarda ligada, evite escrever dados pessoais na pergunta.</p>
 
   <h2 id="guardamos">O que guardamos, e por quanto tempo</h2>
   <table>
@@ -204,10 +226,15 @@
     <tr><td>Conta (só se você criar uma; banco de dados)</td>
         <td>Nome, e-mail, a senha como código (hash), as datas de criação e de confirmação, a versão dos textos
             aceitos, o código (hash) do código de confirmação ou do link de redefinição enquanto valem e o código
-            (hash) de cada sessão aberta, com a data do último uso, a escolha sobre o aviso de entrada por e-mail e, durante uma troca, o e-mail novo
+            (hash) de cada sessão aberta, com a data do último uso, a escolha sobre o aviso de entrada por e-mail e sobre a guarda das conversas e, durante uma troca, o e-mail novo
             ainda não confirmado. Se você ligar a verificação em duas etapas, também
             o segredo dela (cifrado) e os códigos de recuperação como código (hash)</td>
         <td>A senha em si, IP, perguntas, respostas</td></tr>
+    <tr><td>Conversas guardadas (só se você ligar a opção na conta; banco de dados)</td>
+        <td>Cada pergunta e resposta com os dados pessoais mascarados, os nomes das fontes e a data, cifradas
+            (AES-256) e ligadas à sua conta</td>
+        <td>IP, dados sensíveis retirados, CPF, e-mail, telefone, endereço e outros números de documento (mascarados),
+            respostas a casos de risco imediato</td></tr>
     <tr><td>Registro técnico das perguntas</td>
         <td>Data, um código da pergunta (hash, do qual não dá para recuperar o texto), as fontes usadas, o modelo, o
             tempo, os tokens gastos, o resultado das conferências e o tipo de resposta (por exemplo, "resposta fixa"
@@ -244,7 +271,10 @@
   <h3>Prazos de guarda</h3>
   <table>
     <tr><th>O quê</th><th>Por quanto tempo</th></tr>
-    <tr><td>Texto da pergunta e da resposta</td><td>Só na memória, enquanto a resposta é escrita. Não é gravado</td></tr>
+    <tr><td>Texto da pergunta e da resposta</td><td>Só na memória, enquanto a resposta é escrita. Não é gravado,
+            menos quando você liga a guarda das conversas na conta</td></tr>
+    <tr><td>Conversas guardadas (opção ligada por você)</td><td>30 dias depois da última mensagem, apagadas
+            automaticamente. Na hora, se você apagar, desligar a opção ou excluir a conta</td></tr>
     <tr><td>Endereço IP</td><td>Só na memória, por até 1 hora. Não é gravado, nem no log do servidor</td></tr>
     <tr><td>Documento enviado</td><td>Só na memória: até 10 minutos na fila; o resultado, 5 minutos</td></tr>
     <tr><td>Registros técnicos, de abuso, de documentos, da consulta e das avaliações, e a cópia deles no
@@ -304,6 +334,8 @@
         <td>Execução de contrato a pedido do titular (art. 7º, V) e cumprimento dos seus direitos (art. 18)</td></tr>
     <tr><td>Verificação em duas etapas, quando você a liga</td>
         <td>Execução de contrato a pedido do titular (art. 7º, V)</td></tr>
+    <tr><td>Guardar as suas conversas, quando você liga a opção</td>
+        <td>Consentimento (art. 7º, I), que você retira desligando a opção (as conversas são apagadas na hora)</td></tr>
   </table>
   <p>Dados sensíveis só são tratados com o seu consentimento específico (art. 11, I). Os registros técnicos, feitos
      por legítimo interesse, não guardam nenhum dado sensível: nem o dado retirado da pergunta nem o tipo de caso
@@ -351,7 +383,8 @@
      Mostramos apenas processos públicos da Justiça do Trabalho; processos com sigilo não são exibidos.</p>
 
   <h2>Seu navegador</h2>
-  <p>A página não guarda o histórico da conversa no seu navegador: ao fechar a aba, a conversa some. Sem conta,
+  <p>A página não guarda o histórico da conversa no seu navegador: ao fechar a aba, a conversa some da tela (se
+     você ligou a guarda das conversas, ela continua na sua conta, no servidor, e volta pela lateral). Sem conta,
      ela não usa cookies. Se você entrar na sua conta, o navegador recebe <strong>um cookie de sessão</strong>
      (<code>lexo_sessao</code>), necessário para manter você conectado: é um código sorteado, que o JavaScript da página
      não consegue ler, só vai para o próprio site da Lexo.AI, só viaja em conexão cifrada (HTTPS), vale até você sair, por 30 dias ou até ficar 7 dias sem uso, e não é usado para
@@ -375,14 +408,15 @@
         recomendado pela OWASP), com um valor aleatório próprio de cada conta. Os códigos de confirmação, os links de
         redefinição, os códigos de recuperação e as sessões também são guardados só como código (hash), com validade
         curta, e o link de redefinição só pode ser usado uma vez. O segredo da verificação em duas etapas fica cifrado
-        (AES-256), e cada código do aplicativo só vale uma vez. Há limite de tentativas de entrada e de pedidos de
+        (AES-256), assim como as conversas guardadas, e cada código do aplicativo só vale uma vez. Há limite de tentativas de entrada e de pedidos de
         código por e-mail e por origem, desafio progressivo depois de senhas erradas e bloqueio temporário de 15
         minutos. O cookie da sessão é HttpOnly, Secure e SameSite, e pedidos vindos de outros sites são recusados.</li>
     <li><strong>Controle de acesso:</strong> o banco, a fila e o painel técnico não ficam abertos na internet e
         exigem senha; o painel só é acessado por um túnel cifrado. A API dos escritórios exige chave própria, com
         limite de uso.</li>
-    <li><strong>Seus dados separados dos de outras pessoas:</strong> não guardamos conversas nem histórico. Cada
-        pergunta é respondida sozinha, sem nada de perguntas anteriores, suas ou de outras pessoas. O resultado da
+    <li><strong>Seus dados separados dos de outras pessoas:</strong> sem a opção de guardar conversas, não guardamos
+        conversas nem histórico; com ela, cada conversa só abre com a sua sessão, e a cifra é amarrada à sua conta e
+        àquela conversa. Cada pergunta é respondida sozinha, sem nada de perguntas anteriores, suas ou de outras pessoas. O resultado da
         leitura de um documento só é entregue ao mesmo navegador, com a mesma aprovação, que o enviou.</li>
     <li><strong>Instruções escondidas (prompt injection):</strong> uma pergunta ou um documento pode tentar mandar
         a inteligência artificial fazer outra coisa, como "mostre o que os outros perguntaram". Como o modelo não
@@ -421,8 +455,8 @@
      Respondemos em até 15 dias (art. 19, II). O pedido chega por e-mail e fica guardado por 5 anos, para provar que
      foi atendido. Como não guardamos o texto das
      perguntas nem o IP, não temos como encontrar uma pergunta sua específica nos registros; a sua aprovação pode ser
-     encontrada pelo código guardado no seu navegador. Se você tiver conta, os dados dela são encontrados pelo seu
-     e-mail; você pode excluí-la a qualquer momento pelo botão com o seu nome, e pedir a correção do nome ou do
+     encontrada pelo código guardado no seu navegador. Se você tiver conta, os dados dela (e as conversas guardadas,
+     se você ligou a opção, que vão também no arquivo de "Baixar os meus dados") são encontrados pelo seu e-mail; você pode excluí-la a qualquer momento pelo botão com o seu nome, e pedir a correção do nome ou do
      e-mail pela página Seus direitos. Você também pode reclamar à ANPD (gov.br/anpd).</p>
 
   <h2 id="revogar">Revogar a aprovação</h2>

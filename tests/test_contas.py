@@ -427,6 +427,7 @@ class TestRotas(unittest.TestCase):
         eu = self.c.get('/api/conta')
         self.assertEqual(eu.json(), dict(nome=NOME, email=EMAIL, dois_fatores=False, dois_fatores_disponivel=True,
                                          sessoes=1, avisar_entrada=True, email_pendente=None,
+                                         guardar_conversas=False, conversas_disponivel=True,
                                          versao_documentos='termos-x.politica-y'))
         self.assertEqual(eu.headers['cache-control'], 'no-store')
         self.assertEqual(self.c.post('/api/conta/sair').status_code, 204)
