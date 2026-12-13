@@ -234,12 +234,17 @@ class TestAprovacao(unittest.TestCase):
             self.assertEqual(c.get(f'/marca/{arquivo}').headers['content-type'], 'image/png', arquivo)
         self.assertEqual(c.get('/marca/site.webmanifest').json()['theme_color'], '#1E1513')
         self.assertEqual(c.get('/marca/..%2Fapi.py').status_code, 404)
+        sw = c.get('/sw.js')          # instalar como app (PWA): na raiz, sem cache, e não guarda nada
+        self.assertEqual((sw.status_code, sw.headers['content-type'].split(';')[0], sw.headers['cache-control']),
+                         (200, 'text/javascript', 'no-cache'))
+        self.assertNotIn('caches.', sw.text)
+        self.assertIn('id="instalarBtn" hidden', c.get('/').text)
         pagina = c.get('/').text
-        self.assertIn('<meta property="og:image" content="https://lexo.exemplo/marca/og.png" />', pagina)
-        self.assertIn('<link rel="icon" href="/favicon.ico"', pagina)
+        self.assertIn('<meta property="og:image" content="https://lexo.exemplo/marca/og.png?v=3" />', pagina)
+        self.assertIn('<link rel="icon" href="/favicon.ico?v=3"', pagina)
         self.assertIn('content="https://lexo.exemplo/advogados"', c.get('/advogados').text)
         local = TestClient(criar_app(ServicoFalso())).get('/').text          # sem LEXIA_URL_PUBLICA: o do pedido
-        self.assertIn('content="http://testserver/marca/og.png"', local)
+        self.assertIn('content="http://testserver/marca/og.png?v=3"', local)
 
     def test_data_e_hora_de_cada_finalidade(self):
         agora = [datetime(2026, 12, 12, 10, 0, tzinfo=timezone.utc)]

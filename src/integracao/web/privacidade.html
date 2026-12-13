@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="versao" content="2026-12-12f" />
+<meta name="versao" content="2026-12-13" />
 <title>Política de Privacidade · Lexo.AI</title>
 <style>
   :root { --fundo: #faf8f4; --tinta: #1f2a24; --suave: #5b665f; --borda: #e4e0d8; --destaque: #2f5d4a; }
@@ -31,7 +31,7 @@
 <main>
   <h1>Política de Privacidade</h1>
   <p class="sub">Como a Lexo.AI trata os seus dados, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018, a
-     LGPD). Versão 2026-12-12f, de 12/12/2026, que acrescenta a opção de guardar as conversas na conta (desligada por padrão, por 30 dias). A versão 2026-12-12e deixou de usar o Google Fonts (a página não chama nenhum terceiro ao abrir) e acrescentou a conta opcional (cadastro), a verificação em duas etapas, as proteções da entrada na conta e o controle dos dados da conta (editar, avisos por e-mail, baixar e excluir). Leia junto com os <a href="/termos">Termos de Uso</a>.</p>
+     LGPD). Versão 2026-12-13, de 13/12/2026, que conta como a página chega até você: o servidor fica no Brasil, e a conexão protegida (HTTPS) passa pela Cloudflare, nos Estados Unidos. Por isso a autorização de transferência internacional da entrada passa a cobrir também a Cloudflare. A versão 2026-12-12f acrescentou a opção de guardar as conversas na conta (desligada por padrão, por 30 dias). A versão 2026-12-12e deixou de usar o Google Fonts (a página não chama nenhum terceiro ao abrir) e acrescentou a conta opcional (cadastro), a verificação em duas etapas, as proteções da entrada na conta e o controle dos dados da conta (editar, avisos por e-mail, baixar e excluir). Leia junto com os <a href="/termos">Termos de Uso</a>.</p>
 
   <nav class="indice">Nesta página: <a href="#resumo">resumo</a> · <a href="#ia">você fala com uma IA</a> · <a href="#pergunta">pergunta</a> ·
     <a href="#sensiveis">dados sensíveis</a> · <a href="#documento">documento</a> · <a href="#conta">conta (opcional)</a> · <a href="#guardamos">o que guardamos</a> ·
@@ -83,8 +83,9 @@
   <h2 id="autorizacoes">Quando pedimos a sua autorização</h2>
   <p>Num balão no canto da tela, em três momentos, cada um com a sua finalidade:</p>
   <ol>
-    <li><strong>Ao entrar na página:</strong> aceite destes textos e dos Termos de Uso, e autorização para enviar a
-        pergunta, sem os dados reconhecidos, ao provedor de IA nos Estados Unidos.</li>
+    <li><strong>Ao entrar na página:</strong> aceite destes textos e dos Termos de Uso, e autorização para que a
+        pergunta e os documentos passem pela Cloudflare, nos Estados Unidos, a caminho do servidor da Lexo.AI no
+        Brasil, e para enviar a pergunta, sem os dados reconhecidos, ao provedor de IA nos Estados Unidos.</li>
     <li><strong>No primeiro uso da consulta processual:</strong> autorização para enviar o número do processo ao
         DataJud, do CNJ.</li>
     <li><strong>No primeiro envio de documento:</strong> autorização para ler o arquivo, inclusive os dados de saúde
@@ -315,7 +316,8 @@
     <tr><td>Usar as informações de saúde ligadas ao trabalho que continuam na pergunta (gravidez, acidente,
             afastamento)</td>
         <td>Consentimento específico e em destaque (art. 11, I)</td></tr>
-    <tr><td>Enviar a pergunta, sem os dados reconhecidos, a um provedor de IA fora do Brasil</td>
+    <tr><td>Fazer a pergunta e os documentos passarem pela Cloudflare, fora do Brasil, e enviar a pergunta, sem os
+            dados reconhecidos, a um provedor de IA fora do Brasil</td>
         <td>Consentimento específico e em destaque para a transferência internacional (art. 33, VIII)</td></tr>
     <tr><td>Registros técnicos, monitoramento, avaliação e proteção contra abuso</td>
         <td>Legítimo interesse (art. 7º, IX), com o mínimo de dados e sem o texto</td></tr>
@@ -364,12 +366,19 @@
             conta, enviar ao seu e-mail o código de confirmação e o link de redefinição de senha</td>
         <td>O conteúdo da avaliação descrito acima, sem texto e sem IP; na conta, o seu nome, o seu e-mail e o
             código ou o link</td></tr>
-    <tr><td>Provedor de nuvem que hospeda o servidor</td>
-        <td>Guardar os registros e o banco de dados</td>
-        <td>Os registros descritos acima</td></tr>
+    <tr><td>Cloudflare, Inc. (Estados Unidos)</td>
+        <td>Levar a conexão protegida (HTTPS) entre o seu navegador e o servidor da Lexo.AI, que fica no Brasil.
+            A Cloudflare não guarda o conteúdo para a Lexo.AI</td>
+        <td>Passam por ela tudo o que a página troca com o servidor (a pergunta como você escreveu, o documento
+            enviado, a resposta) e o seu IP</td></tr>
+    <tr><td>Servidor da Lexo.AI (Brasil)</td>
+        <td>Responder, ler os documentos e guardar os registros e o banco de dados</td>
+        <td>Os dados e registros descritos nesta página</td></tr>
   </table>
-  <p><strong>Transferência internacional:</strong> o provedor de IA fica nos Estados Unidos. O envio só acontece
-     com a sua autorização específica, e o provedor recebe a pergunta sem os dados que reconhecemos. Não vendemos
+  <p><strong>Transferência internacional:</strong> a Cloudflare, que leva a conexão até o servidor, e o provedor
+     de IA ficam nos Estados Unidos. Isso só acontece com a sua autorização específica, dada ao entrar na página;
+     o provedor de IA recebe a pergunta sem os dados que reconhecemos. O servidor e o banco de dados, com as
+     aprovações, as contas e as conversas guardadas, ficam no Brasil. Não vendemos
      dados e não os usamos para publicidade.</p>
 
   <h2>Endereço IP</h2>

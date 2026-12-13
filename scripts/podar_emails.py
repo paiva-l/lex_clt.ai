@@ -88,6 +88,17 @@ def podar(usuario: str, senha: str, dias: int, apagar: bool, host: str = 'imap.g
             pass
 
 
+def podar_gmail(gmail, usuario: str, dias: int, apagar: bool, hoje: date | None = None) -> int:
+    """O mesmo pela API HTTPS do Gmail (src/integracao/gmail_api.py), onde o IMAP não sai."""
+    antes = ((hoje or date.today()) - timedelta(days=dias)).strftime('%Y/%m/%d')
+    ids = [i for i in gmail.procurar(f'from:{usuario} subject:"{ASSUNTO}" before:{antes}')
+           if entra_na_poda(gmail.assunto(i))]
+    if apagar:
+        for i in ids:
+            gmail.lixeira(i)
+    return len(ids)
+
+
 def main():
     from scripts.servir_lexia import carregar_env_local
     ap = argparse.ArgumentParser()
@@ -96,6 +107,12 @@ def main():
     args = ap.parse_args()
     carregar_env_local()
     usuario, senha = os.environ.get('LEXIA_SMTP_USUARIO'), os.environ.get('LEXIA_SMTP_SENHA')
+    from src.integracao.gmail_api import Gmail
+    gmail = Gmail.do_ambiente(os.environ)
+    if gmail is not None and usuario:
+        n = podar_gmail(gmail, usuario, args.dias, args.apagar)
+        print(f'{n} e-mails "{ASSUNTO}" com mais de {args.dias} dias (API do Gmail)')
+        return
     if not usuario or not senha:
         raise SystemExit('defina LEXIA_SMTP_USUARIO e LEXIA_SMTP_SENHA (os mesmos do envio das avaliações)')
     n = podar(usuario, senha, args.dias, args.apagar, os.environ.get('LEXIA_IMAP_HOST') or 'imap.gmail.com')

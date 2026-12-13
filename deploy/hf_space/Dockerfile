@@ -3,10 +3,14 @@
 # Um container só, com o serviço e o banco. O Space apaga o disco a cada reinício, então o banco é restaurado na
 # construção da imagem: o dump vem de um dataset privado do Hugging Face (lido com o segredo LEXIA_DUMP_TOKEN) e os dados
 # do PostgreSQL ficam dentro da imagem. Assim o Space sobe em cerca de 1 minuto, sem restaurar nada.
-# O LLM vem por API (LEXIA_LLM=openai): o Qwen3 14B no OpenRouter, porque o Qwen3 8B da v3.6 saiu do OpenRouter
-# (08/12/2026); raciocínio desligado e provedor sem int4 (LEXIA_CORPO_EXTRA). Nenhum segredo fica na imagem.
+# O LLM vem por API: Groq (plano grátis), qwen/qwen3.8-27b com reserva openai/gpt-oss-120b, no motor de agentes.
+# O plano grátis do Space só deixa sair pelas portas 80, 443 e 8080; por isso os dados pessoais (aprovações, contas
+# e conversas guardadas) ficam num Postgres do Neon (São Paulo), falado pela API HTTPS dele (LEXIA_DADOS_HTTP=1,
+# src/integracao/neon_http.py), e o e-mail sai pela API do Gmail (src/integracao/gmail_api.py). O banco desta imagem
+# é só o da busca (lei, súmulas, precedentes), sem nenhuma tabela lexia_*. A leitura de documentos roda no próprio
+# processo (sem Redis). Nenhum segredo fica na imagem: chaves e URLs entram como segredos do Space.
 #
-# Este arquivo é um modelo: scripts/montar_space_hf.py preenche LEXIA_DUMP_DATASET e LEXIA_DUMP_SHA256.
+# Este arquivo é um modelo: scripts/montar_space_hf.py preenche LEXIA_DUMP_DATASET, LEXIA_DUMP_SHA256 e LEXIA_URL_PUBLICA.
 FROM python:3.14-slim
 
 ARG LEXIA_DUMP_DATASET=__DATASET__
@@ -41,6 +45,10 @@ WORKDIR /app
 RUN pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
 COPY requirements-docker.txt .
 RUN pip install -r requirements-docker.txt
+# Leitura de documentos no próprio processo (mesmas versões do worker; docs/leitura_documentos.md). O RapidOCR baixa
+# os modelos do português (~30 MB) para a pasta do pacote aqui, ainda como root: na partida não baixa nada.
+RUN pip install pymupdf==2.1 rapidocr==3.10.1 onnxruntime==1.31.1 opencv-python-headless==5.1.0.95 pillow==13.0.0 \
+ && python -c "from rapidocr import RapidOCR; RapidOCR(params={'Rec.lang_type': 'pt'})"
 RUN python -c "from huggingface_hub import snapshot_download as s; \
 base = ['*.json', 'sentencepiece.bpe.model']; \
 s('BAAI/bge-m3', revision='5617a9f61b028005a4858fdac845db406aefb181', allow_patterns=base + ['1_Pooling/*', 'pytorch_model.bin']); \
@@ -69,14 +77,29 @@ hf_hub_download(sys.argv[1], 'lex_clt.dump', repo_type='dataset', local_dir='/tm
 # Os modelos de busca já estão na imagem: o serviço não depende da internet do Hugging Face para subir.
 ENV HF_HUB_OFFLINE=1 \
     LEXIA_DATABASE_URL=postgresql://lexia@127.0.0.1:5432/lex_clt \
+    LEXIA_MOTOR=agentes \
     LEXIA_LLM=openai \
-    LEXIA_MODELO=qwen/qwen3-14b \
-    LEXIA_CORPO_EXTRA='{"reasoning":{"enabled":false},"provider":{"order":["DeepInfra"],"quantizations":["fp8","bf16"],"require_parameters":true}}' \
+    LEXIA_LLM_URL=https://api.groq.com/openai/v1 \
+    LEXIA_MODELO=qwen/qwen3.8-27b \
+    LEXIA_CORPO_EXTRA='{"reasoning_effort":"none"}' \
+    LEXIA_MODELO_FALLBACK=openai/gpt-oss-120b \
+    LEXIA_CORPO_EXTRA_FALLBACK='{"reasoning_effort":"low","max_tokens":6000,"modo_json":"objeto"}' \
+    LEXIA_DADOS_HTTP=1 \
+    LEXIA_APROVACOES=postgres \
+    LEXIA_CONTAS=postgres \
+    LEXIA_PODAR_EMAILS=1 \
+    LEXIA_URL_PUBLICA=__URL_PUBLICA__ \
+    LEXIA_EXIGIR_HTTPS=1 \
     LEXIA_CONFIAR_PROXY=1 \
     LEXIA_MAX_SIMULTANEAS=2
+# Segredos do Space (Settings > Variables and secrets), nunca aqui: LEXIA_LLM_CHAVE, LEXIA_DADOS_URL,
+# LEXIA_CHAVE_CONTAS, LEXIA_SMTP_USUARIO, LEXIA_GMAIL_CLIENT_ID, LEXIA_GMAIL_CLIENT_SECRET, LEXIA_GMAIL_REFRESH_TOKEN,
+# DATAJUD_API_KEY, LEXIA_ISCA_CHAVE, LEXIA_TRANSBORDO_ESPERA. E, só para a construção, LEXIA_DUMP_TOKEN.
 
 COPY --chown=user src/ src/
-COPY --chown=user scripts/servir_lexia.py scripts/mcp_datajud.py scripts/
+COPY --chown=user prompts/agentes/ prompts/agentes/
+COPY --chown=user data/modelos/tipo_pergunta_v1.json data/modelos/
+COPY --chown=user scripts/servir_lexia.py scripts/mcp_datajud.py scripts/podar_emails.py scripts/
 COPY --chown=user iniciar.sh .
 RUN mkdir -p logs
 

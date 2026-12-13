@@ -78,10 +78,11 @@ class EnviadorEmail:
     acima disso, a avaliação só fica no registro. Falha de envio não derruba nada: vai para `aviso` sem a senha."""
 
     def __init__(self, host, porta, usuario, senha, destino=DESTINO_PADRAO, remetente=None, max_por_dia=200,
-                 aviso=print, hoje=date.today, smtp=smtplib.SMTP):
+                 aviso=print, hoje=date.today, smtp=smtplib.SMTP, gmail=None):
         self.host, self.porta, self.usuario, self.senha = host, int(porta), usuario, senha
         self.destino, self.remetente = destino, remetente or usuario
         self.max_por_dia, self.aviso, self.hoje, self.smtp = max_por_dia, aviso, hoje, smtp
+        self.gmail = gmail          # src.integracao.gmail_api.Gmail: manda pela API HTTPS em vez do SMTP
         self.dia, self.enviados = None, 0
         self.trava = threading.Lock()
 
@@ -96,6 +97,9 @@ class EnviadorEmail:
 
     def _mandar(self, msg: EmailMessage, origem: str) -> bool:
         try:
+            if self.gmail is not None:
+                self.gmail.enviar(msg)
+                return True
             with self.smtp(self.host, self.porta, timeout=20) as s:
                 s.starttls()
                 s.login(self.usuario, self.senha)

@@ -29,12 +29,19 @@ Configuração por variáveis de ambiente (nenhuma chave fica no código nem no 
   LEXIA_SMTP_HOST, LEXIA_SMTP_PORTA, LEXIA_SMTP_USUARIO, LEXIA_SMTP_SENHA
                             SMTP para mandar cada avaliação por e-mail (Gmail: smtp.gmail.com, 587, senha de app);
                             sem usuário e senha, as avaliações ficam só no registro
+  LEXIA_GMAIL_CLIENT_ID, LEXIA_GMAIL_CLIENT_SECRET, LEXIA_GMAIL_REFRESH_TOKEN
+                            em vez do SMTP, manda (e poda) pela API HTTPS do Gmail, da conta LEXIA_SMTP_USUARIO
+                            (src/integracao/gmail_api.py; autorizar uma vez com scripts/autorizar_gmail.py)
   LEXIA_AVALIACAO_EMAIL     destino (padrão digital.forensics.tracing@gmail.com); LEXIA_AVALIACAO_MAX_DIA (200)
   LEXIA_MAX_SIMULTANEAS     perguntas respondidas ao mesmo tempo (padrão 4)
   LEXIA_MAX_POR_PESSOA      dessas, quantas a mesma pessoa (IP) pode ocupar (padrão 2; 0 desliga)
   LEXIA_CHAVES_API          arquivo das chaves dos escritórios (padrão .env.chaves_api.json, criado por
                             scripts/chaves_api.py); com ele, liga POST /v1/perguntar (docs/api_advogados.md)
   LEXIA_REGISTRO_API        uso da API dos escritórios (padrão logs/api_uso.jsonl): id da chave, status, tokens
+  LEXIA_DADOS_URL           banco das aprovações, das contas e das conversas guardadas (padrão: o mesmo da busca,
+                            LEXIA_DATABASE_URL). Separado, a cópia do banco da busca não leva dado pessoal
+  LEXIA_DADOS_HTTP          1: fala com esse banco pela API HTTPS do Neon (porta 443; src/integracao/neon_http.py), para
+                            onde a porta 5432 não sai (Spaces grátis do Hugging Face)
   LEXIA_APROVACOES          onde guardar a aprovação dos Termos e da Política (docs/lgpd.md): postgres (padrão, tabela
                             lexia_aprovacoes no mesmo banco), memoria (some ao reiniciar; só para testar) ou 0 (não pede)
   LEXIA_CONTAS              contas da página (cadastro, código por e-mail, entrada, redefinição de senha;
@@ -59,7 +66,8 @@ Configuração por variáveis de ambiente (nenhuma chave fica no código nem no 
   LEXIA_OTLP_URL            manda os traces por OTLP/HTTP (ex.: http://127.0.0.1:4318, o Jaeger do
                             compose.observabilidade.yaml); sem ela, os spans não saem do processo
   LEXIA_REGISTRO            arquivo JSONL do registro técnico (padrão logs/lexia_registro.jsonl); sem texto das perguntas
-  LEXIA_CONFIAR_PROXY       '1' atrás de um proxy reverso (nginx, Caddy): usa o X-Forwarded-For para o limite por IP
+  LEXIA_CONFIAR_PROXY       '1' atrás de um proxy reverso (nginx, Caddy): usa o X-Forwarded-For para o limite por IP;
+                            'cloudflare' atrás do túnel da Cloudflare: usa o CF-Connecting-IP (não dá para falsificar)
   DATAJUD_API_KEY           chave pública do DataJud: liga o campo Consulta processual (docs/consulta_processual.md);
                             sem ela, o campo aparece como indisponível
   LEXIA_CONSULTA_LLM        '1': um LLM redige o texto e o resumo da consulta processual (padrão: modelo fixo)
@@ -330,7 +338,15 @@ def main():
             modo_documentos = 'ligada SEM worker (no próprio processo; para produção, defina LEXIA_REDIS_URL)'
     from src.integracao.avaliacao import DESTINO_PADRAO, EnviadorEmail
     enviador = None
-    if os.environ.get('LEXIA_SMTP_USUARIO') and os.environ.get('LEXIA_SMTP_SENHA'):
+    from src.integracao.gmail_api import Gmail
+    gmail = Gmail.do_ambiente(os.environ)
+    if gmail is not None:              # API HTTPS do Gmail: onde o SMTP não sai (Hugging Face)
+        if not os.environ.get('LEXIA_SMTP_USUARIO'):
+            raise SystemExit('com LEXIA_GMAIL_*, defina LEXIA_SMTP_USUARIO: o endereço Gmail que manda os e-mails')
+        enviador = EnviadorEmail(None, 587, os.environ['LEXIA_SMTP_USUARIO'], None,
+                                 os.environ.get('LEXIA_AVALIACAO_EMAIL') or DESTINO_PADRAO,
+                                 max_por_dia=int(os.environ.get('LEXIA_AVALIACAO_MAX_DIA') or 200), gmail=gmail)
+    elif os.environ.get('LEXIA_SMTP_USUARIO') and os.environ.get('LEXIA_SMTP_SENHA'):
         enviador = EnviadorEmail(os.environ.get('LEXIA_SMTP_HOST') or 'smtp.gmail.com',
                                  os.environ.get('LEXIA_SMTP_PORTA') or 587, os.environ['LEXIA_SMTP_USUARIO'],
                                  os.environ['LEXIA_SMTP_SENHA'], os.environ.get('LEXIA_AVALIACAO_EMAIL') or DESTINO_PADRAO,
@@ -346,12 +362,16 @@ def main():
     from src.integracao import aprovacoes as ap
     from src.integracao.contratacao import Convites
     modo_aprovacoes = os.environ.get('LEXIA_APROVACOES') or 'postgres'
+    url_dados = os.environ.get('LEXIA_DADOS_URL') or url_banco
+    driver_dados = None
+    if os.environ.get('LEXIA_DADOS_HTTP') == '1':
+        from src.integracao import neon_http as driver_dados
     if modo_aprovacoes not in ('postgres', 'memoria', '0'):
         raise SystemExit(f'LEXIA_APROVACOES deve ser postgres, memoria ou 0 (veio {modo_aprovacoes!r})')
     aprovacoes = None
     if modo_aprovacoes == 'postgres':
         try:
-            aprovacoes = ap.AprovacoesPostgres(url_banco)
+            aprovacoes = ap.AprovacoesPostgres(url_dados, driver=driver_dados)
         except Exception as erro:
             raise SystemExit(f'não deu para abrir a tabela de aprovações no Postgres ({type(erro).__name__}). '
                              'Confira o banco ou use LEXIA_APROVACOES=memoria só para testar.') from None
@@ -376,7 +396,7 @@ def main():
         if enviador is None:
             raise SystemExit('LEXIA_CONTAS precisa do SMTP (LEXIA_SMTP_USUARIO e LEXIA_SMTP_SENHA) para mandar os códigos.')
         try:
-            armazenamento = cn.ContasPostgres(url_banco) if modo_contas == 'postgres' else cn.ContasMemoria()
+            armazenamento = cn.ContasPostgres(url_dados, driver=driver_dados) if modo_contas == 'postgres' else cn.ContasMemoria()
         except Exception as erro:
             raise SystemExit(f'não deu para abrir as tabelas de contas no Postgres ({type(erro).__name__}). '
                              'Confira o banco ou use LEXIA_CONTAS=memoria só para testar.') from None
@@ -417,7 +437,11 @@ def main():
             dias = int(os.environ.get('LEXIA_RETENCAO_DIAS') or 90)
             while True:
                 try:
-                    n = podar_emails(os.environ['LEXIA_SMTP_USUARIO'], os.environ['LEXIA_SMTP_SENHA'], dias, True)
+                    if gmail is not None:
+                        from scripts.podar_emails import podar_gmail
+                        n = podar_gmail(gmail, os.environ['LEXIA_SMTP_USUARIO'], dias, True)
+                    else:
+                        n = podar_emails(os.environ['LEXIA_SMTP_USUARIO'], os.environ['LEXIA_SMTP_SENHA'], dias, True)
                     if n:
                         print(f'prazo de guarda: {n} e-mails com mais de {dias} dias para a lixeira', flush=True)
                 except Exception as erro:
@@ -440,7 +464,7 @@ def main():
                     tokens_por_hora=int(os.environ.get('LEXIA_TOKENS_POR_HORA', 30000)),
                     max_simultaneas=int(os.environ.get('LEXIA_MAX_SIMULTANEAS', 4)),
                     max_por_pessoa=int(os.environ.get('LEXIA_MAX_POR_PESSOA', 2)),
-                    confiar_proxy=os.environ.get('LEXIA_CONFIAR_PROXY') == '1', consulta=consulta, documentos=documentos,
+                    confiar_proxy=({'1': True, 'cloudflare': 'cloudflare'}.get(os.environ.get('LEXIA_CONFIAR_PROXY') or '', False)), consulta=consulta, documentos=documentos,
                     abuso=RegistroAbuso(mt.com_metricas(mt.observar_abuso, registrador(
                         os.environ.get('LEXIA_REGISTRO_ABUSO', ROOT / 'logs/abuso.jsonl'))),
                                         alerta_por_dia=int(os.environ.get('LEXIA_ALERTA_ABUSO', 30))))

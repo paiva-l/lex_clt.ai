@@ -450,9 +450,10 @@ COLUNAS = ('id', 'nome', 'email', 'senha_hash', 'versao_documentos', 'criado_em'
 class ContasPostgres(ContasMemoria):
     """Mesma interface, no Postgres do serviço. Uma conexão, com trava e reconexão (como `AprovacoesPostgres`)."""
 
-    def __init__(self, database_url: str):
-        import psycopg
-        self._psycopg = psycopg
+    def __init__(self, database_url: str, driver=None):
+        if driver is None:          # ou src.integracao.neon_http, onde só a porta 443 sai
+            import psycopg as driver
+        self._psycopg = driver
         self.url, self.conexao = database_url, None
         self.trava = threading.Lock()
         self._sql(CRIAR_TABELAS)

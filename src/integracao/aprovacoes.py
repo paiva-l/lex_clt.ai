@@ -167,9 +167,10 @@ COLUNAS = ('id', 'tipo', 'versao', 'termos_sha256', 'politica_sha256', 'finalida
 class AprovacoesPostgres(AprovacoesMemoria):
     """Mesma interface, na tabela `lexia_aprovacoes` do Postgres do serviço. Uma conexão, com trava e reconexão."""
 
-    def __init__(self, database_url: str, documentos: dict | None = None):
-        import psycopg
-        self._psycopg = psycopg
+    def __init__(self, database_url: str, documentos: dict | None = None, driver=None):
+        if driver is None:          # ou src.integracao.neon_http, onde só a porta 443 sai
+            import psycopg as driver
+        self._psycopg = driver
         self.url = database_url
         self.documentos = documentos or documentos_vigentes()
         self.trava = threading.Lock()

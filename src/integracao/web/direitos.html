@@ -4,10 +4,10 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Seus direitos · Lexo.AI</title>
-<link rel="icon" href="/favicon.ico" sizes="48x48" />
-<link rel="icon" href="/marca/icone-192.png" type="image/png" sizes="192x192" />
-<link rel="apple-touch-icon" href="/marca/apple-touch-icon.png" />
-<link rel="manifest" href="/marca/site.webmanifest" />
+<link rel="icon" href="/favicon.ico?v=3" sizes="48x48" />
+<link rel="icon" href="/marca/icone-192.png?v=3" type="image/png" sizes="192x192" />
+<link rel="apple-touch-icon" href="/marca/apple-touch-icon.png?v=3" />
+<link rel="manifest" href="/marca/site.webmanifest?v=3" />
 <meta name="theme-color" content="#1E1513" />
 <style>
   :root { --fundo: #faf8f4; --tinta: #1f2a24; --suave: #5b665f; --borda: #e4e0d8; --destaque: #2f5d4a; --erro: #b3261e; }
@@ -119,7 +119,7 @@
   const lista = document.getElementById('listaTextos');
   function guardada() { try { return JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch { return null; } }
   function el(tag, texto, classe) { const e = document.createElement(tag); if (texto != null) e.textContent = texto; if (classe) e.className = classe; return e; }
-  const NOMES = {responder_perguntas: 'responder às perguntas', transferencia_internacional: 'envio ao provedor de IA nos EUA',
+  const NOMES = {responder_perguntas: 'responder às perguntas', transferencia_internacional: 'Cloudflare e provedor de IA nos EUA',
                  dados_saude_trabalho: 'informações de saúde do trabalho', consulta_processual: 'consulta processual',
                  ler_documentos: 'leitura de documentos'};
   const data = iso => iso ? new Date(iso).toLocaleString('pt-BR') : '—';

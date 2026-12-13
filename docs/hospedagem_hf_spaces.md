@@ -1,135 +1,127 @@
-# LexIA no Hugging Face Spaces (hospedagem gratuita)
+# Lexo.AI no Hugging Face Spaces (hospedagem gratuita)
 
-Passo a passo para pôr o serviço do LexIA (v3.6) no ar num Space do Hugging Face, no plano gratuito.
+Passo a passo para pôr o serviço no ar num Space do Hugging Face, no plano gratuito, com o motor de agentes, a
+leitura de documentos, as contas e a consulta processual.
 
 ## Como fica
 
-- **Um container só**, com o serviço e o banco (PostgreSQL 17 com pgvector 0.8.7, as mesmas versões do computador).
-- **O Space apaga o disco a cada reinício.** Por isso o banco é restaurado na construção da imagem e vai junto com ela. O dump fica num dataset privado do Hugging Face, lido com um token só de leitura.
-- **Os modelos de busca vão na imagem:** o BGE-M3 e o reranker, nas mesmas revisões do `Dockerfile` do serviço.
-- **O LLM vem por API:** o **Qwen3 14B no OpenRouter** (`qwen/qwen3-14b`). O plano gratuito não tem GPU, e o Qwen3 8B da v3.6 saiu do OpenRouter em dezembro de 2026. O `Dockerfile` já traz a configuração testada em 08/12/2026 (`LEXIA_MODELO` e `LEXIA_CORPO_EXTRA`):
-  - o modo de raciocínio do Qwen3 vem desligado (`"reasoning":{"enabled":false}`). Sem isso, o modelo gasta os tokens "pensando" e a resposta volta vazia;
-  - o provedor preferido é a DeepInfra (FP8), e o int4 fica de fora;
-  - o provedor precisa aceitar todos os parâmetros do pedido (`require_parameters`). Com isso, a escolha com ferramentas e a saída estruturada vão para quem as aceita.
-
-Arquivos:
+- **Um container só**, com o serviço e o banco da busca (PostgreSQL 17 com pgvector 0.8.7, as mesmas versões do computador). O Space apaga o disco a cada reinício: o banco da busca é restaurado na construção da imagem e vai junto com ela. O dump fica num dataset privado do Hugging Face, lido com um token só de leitura.
+- **Só as portas 80, 443 e 8080 saem do Space grátis.** O Postgres (5432), o SMTP (587) e o IMAP (993) ficam bloqueados. Por isso:
+  - **os dados pessoais ficam fora do container**, num Postgres do **Neon em São Paulo** (plano grátis), falado pela API HTTPS dele (`LEXIA_DADOS_URL` + `LEXIA_DADOS_HTTP=1`, `src/integracao/neon_http.py`): aprovações dos Termos e da Política, contas e conversas guardadas. Assim eles não somem a cada reinício e o dump da busca não leva nenhuma tabela `lexia_*`;
+  - **o e-mail sai pela API do Gmail** (`src/integracao/gmail_api.py`), da mesma conta que já mandava as avaliações e os códigos. A poda diária dos e-mails "[Lexo.AI]" também usa a API.
+- **Os modelos de busca e do OCR vão na imagem:** o BGE-M3 e o reranker, nas revisões do `Dockerfile` do serviço, e o RapidOCR em português. A leitura de documentos roda no próprio processo (sem Redis nem worker).
+- **O LLM vem por API:** Groq (plano grátis), `qwen/qwen3.8-27b` com reserva `openai/gpt-oss-120b`, os mesmos do `.env.servico.local`. Limite: cerca de 200 mil tokens por dia por modelo.
 
 | Arquivo | O que é |
 |---|---|
-| `deploy/hf_space/Dockerfile` | Imagem do Space. É um modelo, com o dataset e o SHA-256 do dump a preencher. |
+| `deploy/hf_space/Dockerfile` | Imagem do Space. É um modelo, com o dataset, o SHA-256 do dump e o endereço público a preencher. |
 | `deploy/hf_space/iniciar.sh` | Sobe o PostgreSQL e depois o serviço, na porta 7860. |
 | `deploy/hf_space/README.md` | Cartão do Space. O cabeçalho diz ao Hugging Face que é um Space Docker. |
 | `scripts/montar_space_hf.py` | Monta a pasta `output/hf_space/` que vai para o Space. |
+| `scripts/autorizar_gmail.py` | Autoriza uma vez a API do Gmail e grava as três chaves no `.env.servico.local`. |
 
 ## Limitações (ler antes)
 
-- **A resposta vai demorar.** O plano gratuito tem 2 vCPU. Neste computador, de 6 núcleos, o reranker leva uns 34 s. No Space deve levar uns 100 s, mas isso é estimativa e precisa ser medido. O LLM por API leva alguns segundos.
-- **O Space dorme** depois de uns 2 dias sem acesso. Quem abrir depois espera cerca de 1 minuto para ele acordar.
-- **O registro técnico** (`logs/`) se perde a cada reinício.
-- **Space público expõe o código:** o conteúdo de `src/`, os prompts e o `Dockerfile`. Os dados não ficam expostos, porque o dump está no dataset privado. Se preferir esconder o código, crie o Space privado. Nesse caso, só quem estiver logado na sua conta vê o app.
-- **O Space não roda a v3.6 congelada.** O prompt, a busca e o validador são os da v3.6, mas o modelo é o Qwen3 14B, e não o `qwen3:8b-q8_0`. No teste local de 08/12/2026, três perguntas genéricas foram aprovadas pelo validador. O 14B ainda precisa ser medido nas 111 perguntas e no `externo_01` antes de valer como versão. A v3.6 com o 8B continua reproduzível no Ollama.
+- **A resposta demora.** O plano grátis tem 2 vCPU; o reranker deve levar perto de 100 s por pergunta (estimativa, a medir).
+- **O Space dorme** depois de uns 2 dias sem acesso. Quem abrir depois espera cerca de 1 minuto.
+- **O registro técnico** (`logs/`) se perde a cada reinício. Os dados pessoais, não: estão no Neon.
+- **Space público expõe o código** (`src/`, prompts, `Dockerfile`), que já é público no GitHub. Os dados, não: o dump está no dataset privado e os segredos ficam nos segredos do Space.
+- **O servidor fica nos Estados Unidos.** A Política de Privacidade vigente (2026-12-13) fala do servidor no Brasil com o túnel da Cloudflare. Para o Space, ela e o balão da entrada precisam de uma versão nova que conte a Hugging Face (EUA) e o Neon (São Paulo), revisada pelo advogado antes de abrir ao público.
+- **A API dos escritórios fica desligada** no Space (não vai arquivo de chaves).
 
-## Passo 0: testar a API no computador
+## Passo 1: Neon (banco dos dados pessoais)
 
-Para separar os problemas da API dos problemas do Space, faça este teste antes.
+1. Crie a conta em https://neon.tech e um projeto na região **AWS São Paulo (sa-east-1)**, Postgres 17.
+2. Em **Connect**, copie a *connection string* (`postgresql://...neon.tech/neondb?sslmode=require`), **sem** o `-pooler` no host.
+3. Grave no `.env.servico.local`, sem colar no chat:
+   ```
+   LEXIA_DADOS_URL=postgresql://...
+   ```
+   As tabelas são criadas na primeira partida do serviço.
 
-1. No `.env.servico.local`, use `LEXIA_LLM=openai`, `LEXIA_LLM_CHAVE=<sua chave do OpenRouter>` e o mesmo `LEXIA_MODELO` e `LEXIA_CORPO_EXTRA` do `Dockerfile`. Se a variável `LEXIA_CONSULTA_MODELO` estiver definida no Windows, ela vale para a consulta processual e precisa ser um modelo da API, como `qwen/qwen3-14b`.
-2. Rode `.\.venv\Scripts\python.exe scripts\servir_lexia.py`, faça perguntas genéricas em http://127.0.0.1:8000 e confira:
-   - se a resposta sai com as fontes;
-   - se o tempo caiu;
-   - se o registro técnico (`logs/lexia_registro.jsonl`) mostra a escolha com fontes escolhidas.
+## Passo 2: Gmail pela API
 
-## Passo 1: conta e tokens do Hugging Face
-
-1. Crie uma conta em https://huggingface.co.
-2. Em **Settings → Access Tokens**, crie dois tokens:
-   - **Um de escrita** (Write), para você enviar os arquivos deste computador.
-   - **Um só de leitura** (Fine-grained, com leitura apenas do dataset do passo 2), para o Space baixar o dump na construção. Ele não deve ter permissão de escrita.
-3. Faça o login no terminal com o token de escrita:
+1. No Google Cloud Console, com a conta que manda os e-mails (`LEXIA_SMTP_USUARIO`): crie um projeto, ative a **Gmail API**, configure a **tela de consentimento OAuth** (Externo) e **publique** ("Em produção"; em "Teste" o token vence em 7 dias).
+2. **Credenciais → Criar credenciais → ID do cliente OAuth → App para computador**, e baixe o JSON.
+3. Rode:
    ```powershell
-   .\.venv\Scripts\hf.exe auth login
+   .\.venv\Scripts\python.exe scripts\autorizar_gmail.py C:\caminho\client_secret_....json
+   ```
+   O Google avisa que o app não foi verificado: é o seu próprio app (**Avançado → Acessar**). O escopo é `gmail.modify` (mandar e mandar para a lixeira; a poda lê só o assunto). O script grava `LEXIA_GMAIL_CLIENT_ID`, `LEXIA_GMAIL_CLIENT_SECRET` e `LEXIA_GMAIL_REFRESH_TOKEN` no `.env.servico.local` e não mostra nenhum deles.
+
+Para testar no computador antes: com essas três chaves no `.env.servico.local`, o serviço já manda pela API em vez do SMTP; com `LEXIA_DADOS_URL` e `LEXIA_DADOS_HTTP=1`, já guarda no Neon.
+
+## Passo 3: token e dump
+
+1. Em https://huggingface.co → **Settings → Access Tokens**: um token de escrita (para enviar daqui; `hf auth login`) e um **fine-grained só de leitura** do dataset `USUARIO/lexia-banco`, para o Space baixar o dump.
+2. Gere o dump **sem as tabelas de dados pessoais**:
+   ```powershell
+   docker exec lex-clt-postgres-1 pg_dump -U lex_clt -d lex_clt -Fc -Z 6 -T 'lex_clt.lexia_*' -f /tmp/lex_clt_hf.dump
+   docker cp lex-clt-postgres-1:/tmp/lex_clt_hf.dump C:\Users\LAISA\lexia_backup\hf\lex_clt.dump
+   ```
+   e o SHA-256 em `C:\Users\LAISA\lexia_backup\hf\lex_clt.dump.sha256`. **Nunca envie o dump antigo** (`lexia_backup\lex_clt.dump`): ele tem a tabela de aprovações.
+3. Envie para o dataset privado:
+   ```powershell
+   .\.venv\Scripts\hf.exe upload USUARIO/lexia-banco C:\Users\LAISA\lexia_backup\hf\lex_clt.dump lex_clt.dump --repo-type dataset --private
    ```
 
-## Passo 2: enviar o dump para um dataset privado
+## Passo 4: criar o Space e os segredos
 
-O dump é o de 2026-12-04, gerado depois do congelamento da v3.6. Ele está em `C:\Users\LAISA\lexia_backup\lex_clt.dump` (2,1 GB), com o SHA-256 em `lex_clt.dump.sha256`. Troque `USUARIO` pelo seu nome de usuário no Hugging Face:
+1. Space `USUARIO/lexia`, SDK Docker, CPU basic (grátis).
+2. Em **Settings → Variables and secrets**, crie os segredos **antes** de enviar os arquivos (os valores vêm do `.env.servico.local`):
 
-```powershell
-.\.venv\Scripts\hf.exe upload USUARIO/lexia-banco C:\Users\LAISA\lexia_backup\lex_clt.dump lex_clt.dump --repo-type dataset --private
-```
-
-Confira no site que o dataset aparece como **Private**.
-
-## Passo 3: criar o Space
-
-1. Em https://huggingface.co/new-space:
-   - **Space name:** `lexia`;
-   - **SDK:** Docker, modelo Blank;
-   - **Hardware:** CPU basic (gratuito);
-   - **Visibilidade:** Public ou Private (ver "Limitações").
-2. Em **Settings → Variables and secrets** do Space, crie os segredos (*New secret*) **antes** de enviar os arquivos, porque a construção da imagem precisa deles:
-
-   | Segredo | Valor |
+   | Segredo | Para quê |
    |---|---|
-   | `LEXIA_DUMP_TOKEN` | o token só de leitura do passo 1 |
-   | `LEXIA_LLM_CHAVE` | a chave do OpenRouter |
-   | `DATAJUD_API_KEY` | a chave pública do DataJud. Sem ela, a consulta processual aparece como indisponível. |
+   | `LEXIA_DUMP_TOKEN` | o token só de leitura (só a construção usa) |
+   | `LEXIA_LLM_CHAVE` | chave do Groq |
+   | `LEXIA_DADOS_URL` | o banco do Neon |
+   | `LEXIA_CHAVE_CONTAS` | cifra da 2FA e das conversas guardadas. **A mesma** do computador, se os dados do Neon tiverem sido criados com ela |
+   | `LEXIA_SMTP_USUARIO` | o endereço Gmail que manda |
+   | `LEXIA_GMAIL_CLIENT_ID`, `LEXIA_GMAIL_CLIENT_SECRET`, `LEXIA_GMAIL_REFRESH_TOKEN` | e-mail pela API |
+   | `DATAJUD_API_KEY` | consulta processual |
+   | `LEXIA_ISCA_CHAVE` | a chave-isca |
+   | `LEXIA_TRANSBORDO_ESPERA` | espera do transbordo para a reserva |
 
-   E, se quiser, as variáveis (*New variable*):
+   O `Dockerfile` já define o resto: motor de agentes, Groq e os modelos, `LEXIA_DADOS_HTTP=1`, contas e aprovações no banco, `LEXIA_URL_PUBLICA`, `LEXIA_EXIGIR_HTTPS=1`, `LEXIA_CONFIAR_PROXY=1` (o Space fica atrás de um proxy) e `LEXIA_MAX_SIMULTANEAS=2`.
 
-   | Variável | Padrão no Space | Para que serve |
-   |---|---|---|
-   | `LEXIA_LIMITE_POR_HORA` | 20 | perguntas por pessoa (IP) por hora |
-   | `LEXIA_MAX_SIMULTANEAS` | 2 | perguntas respondidas ao mesmo tempo |
-   | `LEXIA_MODELO` | `qwen/qwen3-14b` | o modelo da API |
-| `LEXIA_CORPO_EXTRA` | raciocínio desligado e provedor (ver "Como fica") | campos próprios do provedor |
-   | `LEXIA_CORPO_EXTRA_FALLBACK` | o `LEXIA_CORPO_EXTRA` sem `reasoning` | campos do modelo de fallback (Llama 3.1 8B). O `reasoning` é só do Qwen3: com ele, o OpenRouter respondia 404 ao Llama e o fallback nunca funcionava (corrigido em 10/12/2026) |
-
-   O `Dockerfile` já define `LEXIA_LLM=openai`. Também define `LEXIA_CONFIAR_PROXY=1`, porque o Space fica atrás de um proxy e sem isso todas as pessoas contariam como um IP só no limite por hora.
-
-## Passo 4: montar e enviar os arquivos
+## Passo 5: montar e enviar
 
 ```powershell
-.\.venv\Scripts\python.exe scripts\montar_space_hf.py --dataset USUARIO/lexia-banco
+.\.venv\Scripts\python.exe scripts\montar_space_hf.py --dataset USUARIO/lexia-banco --url https://USUARIO-lexia.hf.space --sha256-arquivo C:\Users\LAISA\lexia_backup\hf\lex_clt.dump.sha256
 .\.venv\Scripts\hf.exe upload USUARIO/lexia output\hf_space . --repo-type space
 ```
 
-O script copia para `output/hf_space/` só o que está no Git em `src/`, os dois scripts do serviço e o `requirements-docker.txt`. Ele não copia dados, `.env` nem logs. Também preenche no `Dockerfile` o dataset e o SHA-256 do dump.
+O script copia só o que está no Git em `src/` e `prompts/agentes/`, os scripts do serviço, o classificador do tipo da pergunta e o `requirements-docker.txt`. Não copia dados, `.env` nem logs.
 
-## Passo 5: acompanhar a construção
+## Passo 6: acompanhar e conferir
 
-Na aba **Logs** do Space, a construção leva uns 30 a 60 minutos na primeira vez:
+A primeira construção leva de 30 a 60 minutos (PostgreSQL e dependências, modelos de busca de 4,5 GB, OCR, dump). Quando aparecer a linha do serviço em `0.0.0.0:7860` nos **Logs**:
 
-1. instala o PostgreSQL e as dependências Python;
-2. baixa os modelos de busca (4,5 GB);
-3. baixa o dump, confere o SHA-256 e restaura. No computador, isso levou 387 s; no Space, deve levar mais.
-
-Quando aparecer `LexIA v3.6 em http://0.0.0.0:7860`, o app está no ar em `https://USUARIO-lexia.hf.space`.
-
-**Para conferir:**
-- `https://USUARIO-lexia.hf.space/saude` deve responder com a versão;
-- uma pergunta genérica deve voltar com as fontes;
-- uma consulta processual com um número CNJ completo deve funcionar, se a chave do DataJud estiver configurada.
+- `https://USUARIO-lexia.hf.space/saude` responde com a versão;
+- uma pergunta genérica volta com as fontes;
+- uma foto ou PDF é lido;
+- uma consulta com número CNJ completo funciona;
+- criar uma conta manda o código por e-mail, e a conta continua lá depois de um **Restart** do Space.
 
 ## Atualizar
 
-- **Código novo:** rode de novo o passo 4. O Space reconstrói a imagem sozinho.
-- **Banco novo:** gere o dump (`docs/instalacao_local.md`, "Gerar um dump novo"), envie-o como no passo 2 e rode o passo 4. O SHA-256 novo muda o `Dockerfile` e força a restauração.
-- **Reconstruir do zero:** Settings → **Factory rebuild**.
+- **Código novo:** passo 5 de novo. O Space reconstrói sozinho.
+- **Banco da busca novo:** passo 3.2 e 3.3, depois o passo 5 (o SHA-256 novo força a restauração).
+- **Do zero:** Settings → **Factory rebuild**.
 
 ## Problemas comuns
 
 | Sintoma nos Logs | Causa provável |
 |---|---|
-| `secret LEXIA_DUMP_TOKEN not found` / `required` | O segredo não foi criado antes do envio. Crie e use Factory rebuild. |
-| `401` ou `404` ao baixar `lex_clt.dump` | O token não tem leitura do dataset, ou o nome em `--dataset` está errado. |
-| `sha256sum: WARNING ... did NOT match` | O dump do dataset não é o do arquivo `.sha256` local. Envie de novo o dump certo. |
-| A construção para no `pg_restore` por tempo | A restauração passou do limite de tempo da construção. Nesse caso, a alternativa é restaurar na partida (mais lenta a cada reinício). |
-| `Memory limit exceeded` | Os 16 GB não bastaram. Baixe `LEXIA_MAX_SIMULTANEAS` para 1. |
-| A página abre, mas a pergunta volta com erro | Veja nos Logs a chamada da API. Pode ser a chave do OpenRouter ou a saída estruturada da escolha (passo 0). |
+| `secret LEXIA_DUMP_TOKEN not found` | O segredo não existia na construção. Crie e use Factory rebuild. |
+| `401`/`404` ao baixar `lex_clt.dump` | O token não lê o dataset, ou `--dataset` está errado. |
+| `sha256sum: ... did NOT match` | O dump do dataset não é o do `.sha256` informado. |
+| `não deu para abrir a tabela de aprovações` | `LEXIA_DADOS_URL` faltando ou errada, ou o projeto do Neon suspenso. |
+| `e-mail não enviado: ErroGmail` | Token de atualização revogado ou vencido (app em "Teste"): rode `autorizar_gmail.py` de novo e atualize os três segredos. |
+| `Memory limit exceeded` | Baixe `LEXIA_MAX_SIMULTANEAS` para 1. |
 
 ## Custos e privacidade
 
-- **O Space e o dataset são gratuitos.** O custo é o do LLM por API, centavos por dia num uso de demonstração. Ponha um limite de gasto na conta do OpenRouter.
-- **As perguntas vão para o provedor da API.** O aviso da página pede para não escrever dados pessoais. O registro técnico não grava o texto das perguntas (`docs/servico_producao.md`, "Privacidade").
-- **Não envie para o Space** nada de `output/`, como as correções do advogado ou os pedidos do Kaggle. O script de montagem só copia o que está no Git.
+- **Desde dezembro de 2026, Space Docker exige o PRO** (cerca de US$ 9 por mês; o plano grátis só aceita Space estático). Dataset, Neon e Groq continuam no plano grátis. O Groq dá cerca de 15 perguntas por dia por modelo.
+- **O servidor (Hugging Face) e o provedor de IA (Groq) ficam nos EUA**; o banco dos dados pessoais, no Brasil. A Política precisa contar isso numa versão nova (ver acima).
+- **Não envie para o Space** nada de `output/` nem dumps com tabelas `lexia_*`.

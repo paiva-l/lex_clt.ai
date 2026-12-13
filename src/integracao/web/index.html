@@ -4,10 +4,10 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Lexo.AI — Seu assistente trabalhista</title>
-<link rel="icon" href="/favicon.ico" sizes="48x48" />
-<link rel="icon" href="/marca/icone-192.png" type="image/png" sizes="192x192" />
-<link rel="apple-touch-icon" href="/marca/apple-touch-icon.png" />
-<link rel="manifest" href="/marca/site.webmanifest" />
+<link rel="icon" href="/favicon.ico?v=3" sizes="48x48" />
+<link rel="icon" href="/marca/icone-192.png?v=3" type="image/png" sizes="192x192" />
+<link rel="apple-touch-icon" href="/marca/apple-touch-icon.png?v=3" />
+<link rel="manifest" href="/marca/site.webmanifest?v=3" />
 <meta name="theme-color" content="#1E1513" />
 <meta name="description" content="Tire dúvidas sobre os seus direitos trabalhistas, em linguagem simples. Grátis e sem cadastro." />
 <meta property="og:type" content="website" />
@@ -16,7 +16,7 @@
 <meta property="og:title" content="Lexo.AI — Seu assistente trabalhista" />
 <meta property="og:description" content="Tire dúvidas sobre os seus direitos trabalhistas, em linguagem simples. Grátis e sem cadastro." />
 <meta property="og:url" content="/" />
-<meta property="og:image" content="/marca/og.png" />
+<meta property="og:image" content="/marca/og.png?v=3" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta property="og:image:alt" content="Lexo.AI" />
@@ -216,6 +216,25 @@
     transition: background .2s, transform .12s;
   }
   .login:hover { background: #f3eadc; }
+  /* Instalar como app (PWA): só aparece onde dá para instalar e some no app já instalado */
+  .topbar { position: relative; }
+  .topo-acoes { display: flex; align-items: center; gap: 10px; }
+  .instalar-curto { display: none; }
+  .instalar-dica {
+    position: absolute; top: calc(100% - 6px); right: 28px; z-index: 30; width: min(320px, calc(100vw - 32px));
+    background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-md);
+    padding: 14px 16px; box-shadow: 0 12px 32px rgba(30, 21, 19, .16); font-size: 14px; line-height: 1.5;
+  }
+  .instalar-dica[hidden] { display: none; }
+  .instalar-dica p { margin: 0 0 6px; }
+  .instalar-dica ol { margin: 0 0 12px; padding-left: 20px; }
+  .instalar-dica .login { margin-left: auto; padding: 8px 18px; min-height: 40px; }
+  @media (max-width: 600px) {
+    .instalar-texto { display: none; }
+    .instalar-curto { display: inline; }
+    .login.instalar { padding: 11px 14px; }
+    .instalar-dica { right: 16px; }
+  }
 
   .content {
     flex: 1; overflow-y: auto;
@@ -709,7 +728,22 @@
         <span>Seu assistente trabalhista</span>
         <span class="badge">IA</span>
       </div>
-      <button class="login" id="entrarBtn" hidden><span id="entrarTexto">Entrar</span> <span>›</span></button>
+      <div class="topo-acoes">
+        <button class="login instalar" id="instalarBtn" hidden aria-label="Instalar o app da Lexo.AI" aria-controls="instalarDica">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7m-3-3 3 3 3-3M10 18h4"/></svg>
+          <span class="instalar-texto">Instalar o app</span><span class="instalar-curto">App</span>
+        </button>
+        <button class="login" id="entrarBtn" hidden><span id="entrarTexto">Entrar</span> <span>›</span></button>
+      </div>
+      <div class="instalar-dica" id="instalarDica" role="dialog" aria-label="Como instalar no iPhone" hidden>
+        <p><strong>Instalar no iPhone ou iPad</strong></p>
+        <ol>
+          <li>No Safari, toque em <strong>Compartilhar</strong> (o quadrado com a seta para cima).</li>
+          <li>Escolha <strong>Adicionar à Tela de Início</strong>.</li>
+          <li>Toque em <strong>Adicionar</strong>. O ícone da Lexo.AI aparece na tela do celular.</li>
+        </ol>
+        <button type="button" class="login">Entendi</button>
+      </div>
     </header>
 
     <section class="content" id="content">
@@ -854,8 +888,9 @@ merece respeito.</span></h1>
         `Li e aceito os <a href="/termos" target="_blank" rel="noopener">Termos de Uso</a> e a
          <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>, e sou responsável pelo que
          escrevo e envio.`,
-        `<strong>Autorizo que a minha pergunta, sem os dados reconhecidos, seja enviada a um provedor de IA nos Estados
-         Unidos, inclusive informações de saúde ligadas ao trabalho que eu escrever (como gravidez, acidente ou
+        `<strong>Autorizo que a minha pergunta e os documentos que eu enviar passem pela Cloudflare, nos Estados
+         Unidos, a caminho do servidor da Lexo.AI no Brasil, e que a pergunta, sem os dados reconhecidos, seja enviada
+         a um provedor de IA nos Estados Unidos, inclusive informações de saúde ligadas ao trabalho que eu escrever (como gravidez, acidente ou
          afastamento), só para responder a ela.</strong>`],
       recusa: 'Sem a sua aprovação, a Lexo.AI não consegue responder: a pergunta precisa ir ao modelo de linguagem. ' +
               'Você pode ler os Termos de Uso e a Política de Privacidade e aceitar quando quiser.',
@@ -2520,6 +2555,37 @@ merece respeito.</span></h1>
     } catch {}
     if (location.hash === '#entrar') { history.replaceState(null, '', location.pathname); if (!contaAtual) abrirConta('entrar'); }
   });
+
+  // Instalar como app (PWA). Android e computador (Chrome, Edge): o botão abre a janela de instalação do próprio
+  // navegador. iPhone e iPad: o Safari não deixa o site abrir essa janela; o botão mostra como fazer pelo
+  // Compartilhar. No app já instalado, o botão não aparece. O service worker (/sw.js) não guarda nada.
+  (() => {
+    const botao = document.getElementById('instalarBtn'), dica = document.getElementById('instalarDica');
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+    const instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    if (instalado) return;
+    let pedido = null;
+    addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); pedido = e; botao.hidden = false; });
+    addEventListener('appinstalled', () => { pedido = null; botao.hidden = true; dica.hidden = true; });
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (ios) botao.hidden = false;
+    const fecharDica = () => { dica.hidden = true; botao.setAttribute('aria-expanded', 'false'); };
+    botao.addEventListener('click', async () => {
+      if (pedido) {
+        const p = pedido; pedido = null;
+        p.prompt();
+        await p.userChoice;
+        botao.hidden = true;     // se recusou, o navegador oferece de novo depois (outro beforeinstallprompt)
+        return;
+      }
+      if (!ios) { botao.hidden = true; return; }
+      dica.hidden = !dica.hidden;
+      botao.setAttribute('aria-expanded', String(!dica.hidden));
+      if (!dica.hidden) dica.querySelector('button').focus();
+    });
+    dica.querySelector('button').addEventListener('click', () => { fecharDica(); botao.focus(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !dica.hidden) { fecharDica(); botao.focus(); } });
+  })();
 </script>
 </body>
 </html>

@@ -108,6 +108,7 @@ PAGINA = Path(__file__).with_name('web') / 'index.html'
 PAGINA_CLASSICA = Path(__file__).with_name('web') / 'classico.html'
 FONTES = Path(__file__).with_name('web') / 'fontes'
 MARCA = Path(__file__).with_name('web') / 'marca'
+SERVICE_WORKER = Path(__file__).with_name('web') / 'sw.js'
 MARCA_ARQUIVO = re.compile(r'[a-z0-9-]+\.(png|ico)|site\.webmanifest')
 FONTE_ARQUIVO = re.compile(r'[a-z0-9-]+\.(woff2|css)|OFL-[A-Za-z]+\.txt')
 PAGINA_PRIVACIDADE = Path(__file__).with_name('web') / 'privacidade.html'
@@ -316,6 +317,13 @@ def _html_planos(planos: dict) -> str:
 
 
 def _ip(request, confiar_proxy):
+    # 'cloudflare' (túnel da Cloudflare): o CF-Connecting-IP é posto pela Cloudflare e a pessoa não consegue
+    # falsificar; o primeiro item do X-Forwarded-For vem de quem pede e passaria por cima do limite por IP.
+    if confiar_proxy == 'cloudflare':
+        cf = request.headers.get('cf-connecting-ip')
+        if cf:
+            return cf.strip()
+        return request.client.host if request.client else 'desconhecido'
     if confiar_proxy:
         encaminhado = request.headers.get('x-forwarded-for')
         if encaminhado:
@@ -503,6 +511,12 @@ def criar_app(servico, limite_por_hora=20, max_simultaneas=4, max_caracteres=150
     @app.get('/favicon.ico')
     def favicon():
         return FileResponse(MARCA / 'favicon.ico', media_type='image/x-icon', headers={'Cache-Control': 'public, max-age=604800'})
+
+    @app.get('/sw.js')
+    def service_worker():
+        """Só para o site poder ser instalado como app (PWA); não guarda nada (web/sw.js). Na raiz, para valer no site todo."""
+        return FileResponse(SERVICE_WORKER, media_type='text/javascript; charset=utf-8',
+                            headers={'Cache-Control': 'no-cache'})
 
     @app.get('/marca/{arquivo}')
     def marca(arquivo: str):
