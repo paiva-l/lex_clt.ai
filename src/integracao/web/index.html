@@ -1224,7 +1224,7 @@ merece respeito.</span></h1>
         mostrarFontes(b, ev.fontes, ev.status);
         b.appendChild(el('p', ev.modelo
           ? `Resposta gerada por inteligência artificial (modelo ${ev.modelo}). Confira as fontes.`
-          : 'Resposta automática da Lexo.AI, de um texto fixo, sem modelo de IA.', 'origem-ia'));
+          : 'Resposta automática da Lexo.AI', 'origem-ia'));
         concluir(b, 'Resposta concluída em ', Math.round(ev.segundos));
         // o pedido de avaliação vem um instante depois, para o fim da resposta ser o "pico" e não uma interrupção
         if (ev.avaliacao) { if (animar()) setTimeout(() => mostrarAvaliacao(ev.avaliacao), 700); else mostrarAvaliacao(ev.avaliacao); }

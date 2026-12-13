@@ -718,10 +718,11 @@ describe('LGPD: balão de privacidade ao entrar, na consulta processual e no doc
     expect(rotulo.textContent).toBe('Resposta gerada por inteligência artificial (modelo qwen/qwen3.8-27b). Confira as fontes.');
   });
 
-  it('resposta fixa diz que não veio de um modelo de IA', async () => {
+  it('resposta fixa mostra só "Resposta automática da Lexo.AI", sem falar em IA', async () => {
     const { document } = perguntarCom([sse({ ...FINAL, status: 'fixa', modelo: null })]);
     const rotulo = await esperar(() => bolha(document)?.querySelector('.origem-ia'));
-    expect(rotulo.textContent).toMatch(/sem modelo de IA/);
+    expect(rotulo.textContent).toBe('Resposta automática da Lexo.AI');
+    expect(rotulo.textContent).not.toMatch(/inteligência artificial/);
   });
 
   it('a página avisa que a conversa é com uma inteligência artificial', () => {
