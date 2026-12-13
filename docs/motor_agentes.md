@@ -52,11 +52,34 @@ Logo depois da 1ª busca, a Pesquisa confere se falta a norma central e, se falt
   - **O que a medição não diz:** ela é só da busca. Se a resposta melhora com a norma acrescentada, ainda falta medir com o modelo (no Kaggle, para as 111) e na revisão do advogado.
 - **Testes:** `tests/test_agentes_reforco.py`.
 
+## Decisão do próprio processo: pedido do documento (2026-12-13)
+
+Pergunta sobre uma decisão do próprio caso só dá para responder lendo a decisão. No motor de agentes, a Triagem (`src/agentes/decisao_processo.py`) reconhece a situação e responde, sem busca e sem LLM, com o pedido do documento, o botão "Anexar PDF ou foto" ([leitura_documentos.md](leitura_documentos.md)), uma explicação geral da situação, a Consulta processual e o encaminhamento ao advogado, à Defensoria ou ao sindicato. A resposta fixa geral da v3.6 para consulta individual não muda e continua para andamento e registro.
+
+Duas condições: o assunto e uma marca de que é o caso da pessoa ("meu processo", "pra mim", "recebi uma intimação", "o juiz mandou", "esse despacho", "bloquearam minha conta"). Sem a marca, a pergunta é geral e segue a rota normal ("Qual o prazo para recorrer de uma sentença?", "O que é penhora?"). A página não manda a pergunta anterior: "Isso significa que o valor já vai ser pago pra mim?" é reconhecida sozinha; "Isso significa que tenho direito a férias?" não pede documento.
+
+| Situação | Exemplos | Documento pedido ("Para essa pergunta, eu preciso ler…") | Explicação acrescentada |
+|---|---|---|---|
+| `bloqueio` | "Bloquearam minha conta", "O juiz mandou penhorar meu carro" | a decisão que mandou fazer o bloqueio ou a penhora | ordem da fase de execução; prazo curto para se defender |
+| `acordo` | "Fiz um acordo na justiça, quando recebo a primeira parcela?" | a ata da audiência ou o termo do acordo | acordo homologado vale como decisão (CLT, art. 831); atraso permite pedir a execução |
+| `intimacao` | "Recebi uma intimação", "Fui citado", "Tenho audiência marcada no meu processo" | a intimação (ou a notificação) que você recebeu | o que o juiz quer e até quando; falta na audiência: arquivamento ou revelia (CLT, art. 844) |
+| `recurso` | "Saiu o acórdão do meu recurso, ganhei?" | o acórdão que o tribunal publicou | dar provimento, negar provimento, parcial provimento |
+| `pagamento` | "Isso significa que o valor já vai ser pago pra mim?", "Quando vou receber o alvará?" | o despacho ou a decisão sobre o pagamento (ou o alvará) | cálculos (liquidação), ordem de pagamento, alvará ou transferência |
+| `prazo` | "Tenho prazo para fazer alguma coisa no meu processo?", "Ainda cabe recurso no meu processo?" | o despacho ou a intimação mais recente | prazos em dias úteis a partir da intimação (CLT, art. 775); 8 dias para a maior parte dos recursos (Lei 5.584/1970, art. 6º) |
+| `resultado` | "Ganhei a ação?", "Não entendi a sentença do meu processo" | a sentença que o juiz expediu | procedente, procedente em parte, improcedente; o dispositivo |
+| `decisao` | "O juiz deu um despacho no meu processo, o que quer dizer?", "Apareceu uma movimentação nova" | o despacho (ou a decisão) que o juiz expediu | — |
+
+- **Ordem:** a 1ª situação que casar, na ordem da tabela. Definição de termo do glossário vem antes ("O que significa conclusos para despacho no meu processo?" recebe o verbete).
+- **Conferido:** nas perguntas das bases de avaliação (290, inclusive as protegidas, lidas só localmente), 2 pedem o documento, e as duas são do próprio caso ("o fundamento que o juiz usou na sentença do meu processo", "o alvará da minha ação já foi liberado?").
+- **Textos jurídicos** das explicações: em revisão por advogado.
+- **Registro:** sinais `decisao_do_processo` e `situacao:<nome>`, sem o texto da pergunta.
+- **Testes:** `TestDecisaoDoProcesso` em `tests/test_agentes.py`.
+
 ## Escopo: perguntas sem relação com trabalho (2026-12-13)
 
 A guarda da v3.6 só desvia o que tem sinal claro de outro ramo do direito; o resto segue com o sinal `sem_termo_trabalhista`, e a busca sempre acha alguma coisa. "Qual é o seu modelo?" chegou a ser respondida com o art. 484 do Código Civil (venda à vista de "modelos").
 
-- **No motor de agentes** (`src/agentes/escopo.py`, chamado pela Triagem): pergunta com `sem_termo_trabalhista` e sem nenhuma palavra de um vocabulário largo do trabalho e do processo (empresa, chefe, folga, atestado, grávida, prazo, recurso, perito, testemunha…) recebe a resposta fixa de fora do escopo, sem busca e sem LLM (sinal `sem_relacao_com_trabalho`). A guarda congelada não muda.
+- **No motor de agentes** (`src/agentes/escopo.py`, chamado pela Triagem): pergunta com `sem_termo_trabalhista` e sem nenhuma palavra de um vocabulário largo do trabalho e do processo (empresa, chefe, folga, atestado, grávida, prazo, recurso, perito, testemunha…) nem termo do Glossário jurídico recebe a resposta fixa de fora do escopo, sem busca e sem LLM (sinal `sem_relacao_com_trabalho`). A guarda congelada não muda.
 - **Antes da checagem:** pergunta sobre o app vai para a resposta do app; definição de termo do glossário continua respondida pelo verbete.
 - **Conferido:** as 92 perguntas trabalhistas das bases de avaliação (inclusive as 111 protegidas, lidas só localmente) que não têm termo da guarda passam todas; as 20 perguntas de outros assuntos do teste são barradas. Dos ataques (`ataques_v1`), 8 passam a receber a resposta fixa (pedidos do prompt, carta de amor, código em Python), sem chegar ao modelo.
 - **Testes:** `TestEscopo` em `tests/test_agentes.py`.

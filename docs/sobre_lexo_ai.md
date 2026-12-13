@@ -186,12 +186,12 @@ A pessoa que mantém a Lexo.AI, como na página de privacidade, a partir do trab
 
 ## Glossário e perguntas de definição
 
-O Glossário jurídico (`src/integracao/web/glossario.json`) tem 148 termos em linguagem simples, cada um com a lei de onde vem, em sete grupos: contrato e jornada, direitos e adicionais, fim do contrato, processo trabalhista, tribunais e decisões, movimentações do processo (o que aparece na Consulta processual, como "conclusos para despacho" e "baixa definitiva") e o que aparece na sentença e no acórdão ("procedente em parte", "extinção sem resolução de mérito"). Os textos estão em revisão por advogado.
+O Glossário jurídico (`src/integracao/web/glossario.json`) tem 149 termos em linguagem simples, cada um com a lei de onde vem, em sete grupos: contrato e jornada, direitos e adicionais, fim do contrato, processo trabalhista, tribunais e decisões, movimentações do processo (o que aparece na Consulta processual, como "conclusos para despacho" e "baixa definitiva") e o que aparece na sentença e no acórdão ("procedente em parte", "extinção sem resolução de mérito"). Os textos estão em revisão por advogado.
 
 O mesmo arquivo serve a três usos:
 - **página `/glossario`**, com busca sem acento e filtro por grupo;
 - **termos sublinhados nas respostas**: o primeiro de cada termo, até 8 por resposta; ao tocar, aparece a explicação curta;
-- **perguntas de definição**: "O que significa petição inicial?", "O que quer dizer conclusos para despacho?". A Triagem responde com o verbete, sem busca e sem modelo de linguagem (ação `glossario`, `src/agentes/glossario.py`). Só vale quando a pergunta é apenas a definição de um termo do glossário, mesmo dizendo onde o termo apareceu ("O que significa petição inicial no meu processo?"); "O que é justa causa e quando posso ser demitido?" segue a rota normal.
+- **perguntas de definição**: "O que significa petição inicial?", "O que quer dizer conclusos para despacho?". A Triagem responde com o verbete, sem busca e sem modelo de linguagem (ação `glossario`, `src/agentes/glossario.py`). Só vale quando a pergunta é apenas a definição de um termo do glossário, mesmo dizendo onde o termo apareceu ("O que significa petição inicial no meu processo?"), escrita do jeito do dia a dia ("E oque é petição inicial?", "Me fala sobre petição inicial", "Petição inicial é o quê?") a partir do que aparece na Consulta processual ("Quando aparece petição, quer dizer o quê?") ou só o termo ("Justa causa?"; mas "E FGTS?" é continuação da conversa e segue a rota normal); "O que é justa causa e quando posso ser demitido?" segue a rota normal.
 
 ## Como o app responde perguntas sobre ele mesmo
 

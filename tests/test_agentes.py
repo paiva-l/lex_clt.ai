@@ -204,7 +204,8 @@ class TestEscopo(unittest.TestCase):
             'O que é um contrato de compra e venda de imóvel?', 'Quem ganhou a Copa de 2002?', 'Quanto rende a poupança?']
     SEGUEM = ['Posso ser mandada embora grávida?', 'Quanto tempo o perito tem para entregar o laudo?',
               'Minha testemunha precisa ser intimada?', 'Pejotização é ilegal?', 'Quantas faltas justificadas posso ter por casamento?',
-              'Meu chefe pode mudar minha escala sem avisar?', 'O que é o rito sumaríssimo?', 'Meu contrato de experiência acabou, e agora?']
+              'Meu chefe pode mudar minha escala sem avisar?', 'O que é o rito sumaríssimo?', 'Meu contrato de experiência acabou, e agora?',
+              'Me fala sobre petição inicial', 'Quando sai o trânsito em julgado?']
 
     def test_separa_o_que_nao_e_do_trabalho(self):
         from src.agentes.triagem import classificar
@@ -233,6 +234,90 @@ class TestEscopo(unittest.TestCase):
         self.assertTrue(final['texto'].startswith('**Petição inicial**: '))
 
 
+class TestDecisaoDoProcesso(unittest.TestCase):
+    """Pergunta sobre uma decisão do próprio processo: pede a foto ou o PDF do documento, com a explicação da situação."""
+
+    SITUACOES = {
+        'ISSO SIGNIFICA QUE O VALOR JA VAI SER PAGO PRA MIM?': 'pagamento', 'Quando vou receber o alvará?': 'pagamento',
+        'Quanto vou receber no meu processo?': 'pagamento', 'O juiz homologou os cálculos, quando cai o dinheiro?': 'pagamento',
+        'Isso quer dizer que vou ter que pagar?': 'pagamento',
+        'Ganhei a ação?': 'resultado', 'Saiu a sentença, ganhei?': 'resultado', 'Não entendi a sentença do meu processo': 'resultado',
+        'A sentença do meu processo saiu procedente em parte, o que isso quer dizer?': 'resultado',
+        'Fui condenado a pagar, o que fazer?': 'resultado',
+        'Saiu o acórdão do meu recurso, ganhei?': 'recurso', 'O tribunal negou provimento ao meu recurso, e agora?': 'recurso',
+        'Recebi uma intimação, o que eu faço?': 'intimacao', 'Fui citado numa ação trabalhista, e agora?': 'intimacao',
+        'Tenho audiência marcada no meu processo, preciso ir?': 'intimacao',
+        'Bloquearam minha conta por causa de um processo trabalhista': 'bloqueio', 'O juiz mandou penhorar meu carro, pode?': 'bloqueio',
+        'Fiz um acordo na justiça, quando recebo a primeira parcela?': 'acordo',
+        'A empresa não pagou a parcela do acordo, o que faço?': 'acordo',
+        'Tenho prazo para fazer alguma coisa no meu processo?': 'prazo', 'Ainda cabe recurso no meu processo?': 'prazo',
+        'O que acontece agora depois desse despacho?': 'prazo',
+        'O juiz deu um despacho no meu processo, o que quer dizer?': 'decisao',
+        'O juiz concedeu a liminar no meu processo, o que significa?': 'decisao',
+        'Apareceu uma movimentação nova no meu processo, o que significa?': 'decisao',
+    }
+    SEGUEM = ['Se eu pedir demissão, vou receber o FGTS?', 'Qual o prazo para recorrer de uma sentença?',
+              'Quanto tempo o juiz tem para dar o despacho?', 'O que é penhora?', 'Acordo extrajudicial vale?',
+              'Isso significa que tenho direito a férias?', 'Perdi o emprego, tenho direito a seguro-desemprego?',
+              'Quando vai ser pago o 13º salário?', 'O que acontece se eu faltar na audiência?',
+              'A empresa pode descontar parcelas do meu salário?', 'Como funciona a execução trabalhista?',
+              'O que é sentença procedente em parte?', 'Quais são os recursos na justiça do trabalho?',
+              'Vou receber as horas extras na rescisão?', 'Ganhei um aumento, a empresa pode tirar?']
+
+    def test_reconhece_a_situacao(self):
+        from src.agentes.triagem import classificar
+        for pergunta, nome in self.SITUACOES.items():
+            with self.subTest(pergunta=pergunta):
+                r = classificar(pergunta)
+                self.assertEqual(r.acao, 'consulta_individual')
+                self.assertIn(f'situacao:{nome}', r.sinais)
+        for pergunta in self.SEGUEM:
+            with self.subTest(pergunta=pergunta):
+                r = classificar(pergunta)
+                self.assertNotIn('decisao_do_processo', r.sinais)
+                self.assertNotEqual(r.acao, 'fora_escopo')
+
+    def test_pede_o_documento_com_a_explicacao_sem_busca_nem_llm(self):
+        from src.agentes import decisao_processo as dp
+        for pergunta, nome in self.SITUACOES.items():
+            with self.subTest(pergunta=pergunta):
+                cliente, rec = ClienteFalso([]), RecuperadorFalso()
+                servico, registros = _servico(cliente, rec=rec)
+                _, final = _rodar(servico, pergunta)
+                s = dp.por_nome(nome)
+                self.assertTrue(final['texto'].startswith('Para essa pergunta, eu preciso ler '))
+                self.assertIn('Se você tiver acesso, mande uma foto ou o documento em PDF para que eu analise', final['texto'])
+                self.assertIn('Anexar PDF ou foto', final['texto'])
+                if s.explicacao:
+                    self.assertIn(s.explicacao, final['texto'])
+                self.assertEqual((cliente.chamadas, rec.consultas, final['tokens']), ([], [], 0))
+                self.assertEqual(registros[0]['acao'], 'consulta_individual')
+
+    def test_documento_pedido_segue_a_situacao(self):
+        from src.agentes import decisao_processo as dp
+        casos = {'Saiu a sentença, ganhei?': 'a sentença que o juiz expediu',
+                 'Saiu o acórdão do meu recurso, ganhei?': 'o acórdão que o tribunal publicou',
+                 'ISSO SIGNIFICA QUE O VALOR JA VAI SER PAGO PRA MIM?': 'o despacho ou a decisão sobre o pagamento (ou o alvará)',
+                 'Recebi uma intimação, o que eu faço?': 'a intimação (ou a notificação) que você recebeu',
+                 'O juiz deu um despacho no meu processo, o que quer dizer?': 'o despacho que o juiz expediu'}
+        for pergunta, documento in casos.items():
+            with self.subTest(pergunta=pergunta):
+                s = dp.situacao(pergunta)
+                self.assertTrue(dp.responder(s, pergunta).startswith(f'Para essa pergunta, eu preciso ler {documento}.'))
+
+    def test_definicao_do_glossario_vem_antes(self):
+        servico, registros = _servico(ClienteFalso([]), rec=RecuperadorFalso())
+        _, final = _rodar(servico, 'O que significa conclusos para despacho no meu processo?')
+        self.assertTrue(final['texto'].startswith('**Conclusos para despacho**: '))
+        self.assertEqual(registros[0]['acao'], 'glossario')
+
+    def test_andamento_continua_com_a_resposta_da_consulta_processual(self):
+        from src.integracao.geracao import RESPOSTAS_FIXAS
+        servico, _ = _servico(ClienteFalso([]), rec=RecuperadorFalso())
+        _, final = _rodar(servico, 'Qual o andamento do meu processo?')
+        self.assertTrue(final['texto'].startswith(RESPOSTAS_FIXAS['consulta_individual']))
+
+
 class TestGlossario(unittest.TestCase):
     """Pergunta que é só a definição de um termo do glossário: verbete, sem busca nem LLM."""
 
@@ -245,11 +330,21 @@ class TestGlossario(unittest.TestCase):
         'O QUE SIGNIFICA PETIÇÃO INICIAL NO MEU PROCESSO?': 'Petição inicial',
         'O que quer dizer conclusos para despacho no meu processo?': 'Conclusos para despacho',
         'O que significa trânsito em julgado que apareceu na minha consulta processual?': 'Trânsito em julgado',
+        'E OQUE É PETIÇÃO INICIAL?': 'Petição inicial', 'oq é preposto?': 'Preposto',
+        'Mas, o que significa trânsito em julgado?': 'Trânsito em julgado',
+        'Petição inicial?': 'Petição inicial', 'Me fala sobre petição inicial': 'Petição inicial',
+        'Petição inicial é o quê?': 'Petição inicial', 'explica conclusos para despacho pra mim': 'Conclusos para despacho',
+        'Quero saber o que é preposto': 'Preposto', 'Justa causa': 'Justa causa',
+        'QUANDO APARECE PETIÇÃO , QUER DIZER OQ?': 'Petição', 'Petição quer dizer oq?': 'Petição',
+        'Quando aparece conclusos para despacho no processo, quer dizer o que?': 'Conclusos para despacho',
+        'O que significa quando aparece juntada de petição?': 'Juntada',
+        'Apareceu baixa definitiva, o que significa?': 'Baixa definitiva',
     }
     SEGUEM = ['O que é justa causa e quando posso ser demitido?', 'Quanto tempo o juiz tem para dar o despacho?',
               'O que é a Lexo.AI?', 'Tenho direito a aviso prévio se pedir demissão?', 'O que é um bom salário?',
               'O que significa petição inicial no meu processo e quando o juiz vai decidir?',
-              'O que é justa causa no meu caso, fui demitido?']
+              'O que é justa causa no meu caso, fui demitido?', 'e FGTS?', 'Mas e a justa causa?',
+              'Como faço uma petição inicial?', 'Petição inicial precisa de advogado?', 'Quando sai o trânsito em julgado?']
 
     def test_reconhece_so_a_definicao(self):
         from src.agentes import glossario

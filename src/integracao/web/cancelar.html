@@ -1,56 +1,180 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Cancelar a API · Lexo.AI</title>
 <link rel="icon" href="/favicon.ico" sizes="48x48" />
 <link rel="icon" href="/marca/icone-192.png" type="image/png" sizes="192x192" />
 <link rel="apple-touch-icon" href="/marca/apple-touch-icon.png" />
 <link rel="manifest" href="/marca/site.webmanifest" />
 <meta name="theme-color" content="#1E1513" />
+<link rel="stylesheet" href="/fontes/fontes.css" />
 <style>
-  :root { --fundo: #faf8f4; --tinta: #1f2a24; --suave: #5b665f; --borda: #e4e0d8; --destaque: #2f5d4a; --erro: #b3261e; }
-  @media (prefers-color-scheme: dark) {
-    :root { --fundo: #161b18; --tinta: #e8ece9; --suave: #a3ada6; --borda: #2c3530; --destaque: #8cc4a8; --erro: #f2b8b5; }
+  /* Mesmo design da página principal, dos advogados e da contratação: faixa marrom no topo, quadro bege, Fraunces + Inter */
+  :root {
+    --bg: #f9f4eb;
+    --surface: #fffdf9;
+    --border: #e6dccd;
+    --frame: #1E1513;
+    --caramel: #885122;
+    --chocolate: #56392E;
+    --warm: #683E1C;
+    --deep: #372219;
+    --text: #2A1B14;
+    --muted: #6E5F4D;
+    --on-dark: #F4EADD;
+    --on-dark-muted: #B3A48E;
+    --accent: var(--caramel);
+    --grad-btn: linear-gradient(135deg, var(--warm) 0%, var(--deep) 100%);
+    --radius-lg: 28px;
+    --radius-md: 16px;
+    --erro: #8a2b14;
   }
-  body { margin: 0; background: var(--fundo); color: var(--tinta);
-         font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 640px; margin: 0 auto; padding: 32px 20px 64px; }
-  h1 { font-size: 1.7rem; margin: 0 0 4px; }
-  .sub { color: var(--suave); margin: 0 0 24px; }
-  a { color: var(--destaque); }
-  input[type=password] { font: inherit; width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px;
-                         border: 1px solid var(--borda); background: transparent; color: inherit; }
-  label.confirma { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0; }
-  button { font: inherit; padding: 10px 20px; border-radius: 8px; border: 0; background: var(--destaque);
-           color: var(--fundo); cursor: pointer; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Inter", system-ui, sans-serif; background: var(--frame); color: var(--text);
+    -webkit-font-smoothing: antialiased; padding: 16px;
+  }
+  a { color: var(--warm); }
+
+  .quadro { background: var(--frame); border-radius: var(--radius-lg); min-height: calc(100vh - 32px);
+            display: flex; flex-direction: column; overflow: hidden; }
+
+  .faixa { background: var(--frame); color: var(--on-dark); padding-bottom: 40px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; padding: 18px 28px; }
+  .marca { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; text-decoration: none; color: var(--on-dark); }
+  .voltar {
+    display: flex; align-items: center; gap: 6px; border: 1px solid #5A4038; color: var(--on-dark);
+    border-radius: 999px; padding: 8px 16px; font-size: 13px; text-decoration: none; transition: background .2s;
+  }
+  .voltar:hover { background: #2F2118; }
+  .hero { text-align: center; margin: 2vh auto 0; max-width: 640px; padding: 0 20px; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; letter-spacing: .14em;
+             text-transform: uppercase; color: #D9B48A; }
+  .hero h1 { font-family: "Fraunces", Georgia, serif; font-weight: 400; font-size: clamp(30px, 4.2vw, 46px);
+             line-height: 1.1; letter-spacing: -0.02em; margin: 16px 0 12px; color: var(--on-dark); }
+  .hero .sub { color: var(--on-dark-muted); font-size: 15px; line-height: 1.6; }
+  .hero .sub a { color: var(--on-dark); }
+
+  .conteudo, .footer { background: var(--bg); margin: 0 56px; }
+  .conteudo { flex: 1; border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding: 24px 24px 40px;
+              display: flex; justify-content: center; }
+  .interno { width: 100%; max-width: 760px; }
+
+  h2 { font-family: "Fraunces", Georgia, serif; font-weight: 500; font-size: 22px; margin: 32px 0 12px; }
+  .bloco, fieldset { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
+                     padding: 18px 22px; }
+  dl { margin-top: 8px; font-size: 14px; line-height: 1.55; }
+  dt { font-weight: 600; margin-top: 10px; }
+  dd { color: var(--muted); }
+  label[for=chave] { display: block; font-size: 14px; margin-bottom: 8px; }
+  input[type=text], input[type=password] { font: inherit; width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--border);
+                     background: var(--bg); color: inherit; outline: none; }
+  input[type=text]:focus, input[type=password]:focus { border-color: var(--caramel); }
+  label.confirma { display: flex; gap: 10px; align-items: flex-start; margin: 16px 0 0; font-size: 14px; line-height: 1.5; }
+  input[type=checkbox], input[type=radio] { accent-color: var(--warm); width: 16px; height: 16px; margin-top: 3px; flex: none; }
+  fieldset { margin-top: 0; }
+  legend { font-family: "Fraunces", Georgia, serif; font-size: 18px; padding: 0 6px; }
+  fieldset label { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0; font-size: 14px; line-height: 1.5; }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 12px; }
+
+  button {
+    margin-top: 22px; display: inline-flex; align-items: center; gap: 10px; padding: 15px 28px; border: 0;
+    border-radius: 14px; background: var(--grad-btn); color: var(--on-dark); font: inherit; font-size: 16px;
+    font-weight: 500; cursor: pointer; transition: filter .2s, transform .2s, box-shadow .2s;
+  }
+  button:not(:disabled):hover { filter: brightness(1.15); transform: translate(4px, -2px);
+                                box-shadow: 0 16px 32px -10px rgba(30, 21, 19, .7); }
   button:disabled { opacity: .45; cursor: not-allowed; }
+
+  #resultado { margin-top: 20px; font-size: 14.5px; line-height: 1.55; }
+  #resultado:not(:empty) { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 18px 22px; }
+  #resultado p + p { margin-top: 8px; }
+  .nota { color: var(--muted); font-size: 13.5px; line-height: 1.6; margin-top: 22px; }
   .erro { color: var(--erro); }
+
+  .footer {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 18px;
+    padding: 14px 28px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--border);
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  }
+  .footer nav { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+  .footer a { color: var(--muted); }
+
+  @media (max-width: 700px) {
+    body { padding: 0; }
+    .quadro { border-radius: 0; min-height: 100vh; }
+    .topbar { padding: 14px 18px; }
+    .conteudo, .footer { margin: 0; }
+    .footer { flex-direction: column; text-align: center; }
+  }
+  @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+
+  /* ---------- Microinterações (mesmas da página principal) ---------- */
+  button:not(:disabled):active, a.botao:active { transform: scale(.97); transition-duration: .06s; }
+  @keyframes pulsar {
+    0%   { transform: scale(1);    box-shadow: 0 0 0 0 rgba(136, 81, 34, .5); }
+    35%  { transform: scale(1.05); }
+    100% { transform: scale(1);    box-shadow: 0 0 0 14px rgba(136, 81, 34, 0); }
+  }
+  .pulsar { animation: pulsar .36s ease-out; }
+  html { overscroll-behavior-y: none; }
+  body.elastico > * { translate: 0 var(--elastico, 0px); }
+  body.elastico.voltando > * { transition: translate .5s cubic-bezier(.34, 1.45, .64, 1); }
+  @media (prefers-reduced-motion: reduce) { .pulsar { animation: none; } body.elastico.voltando > * { transition: none; } }
 </style>
 </head>
 <body>
-<main>
-  <h1>Cancelar a API dos escritórios</h1>
-  <p class="sub">Cancelamento sem multa e sem justificativa, com efeito imediato. Vale também para desistir em até
-     7 dias da contratação (Código de Defesa do Consumidor, art. 49).</p>
+<div class="quadro">
+  <section class="faixa">
+    <header class="topbar">
+      <a class="marca" href="/">Lexo.AI</a>
+      <a class="voltar" href="/advogados"><span>‹</span> Voltar</a>
+    </header>
+    <div class="hero">
+      <span class="eyebrow">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg>
+        Para advogados e escritórios
+      </span>
+      <h1>Cancelar a API dos escritórios</h1>
+      <p class="sub">Cancelamento sem multa e sem justificativa, com efeito imediato. Vale também para desistir em até
+         7 dias da contratação (Código de Defesa do Consumidor, art. 49).</p>
+    </div>
+  </section>
 
-  <form id="cancelar">
-    <label for="chave">Cole a chave da API (começa com lx_):</label>
-    <input type="password" id="chave" autocomplete="off" spellcheck="false" required />
-    <label class="confirma"><input type="checkbox" id="certeza" />
-      <span>Quero cancelar. A chave para de funcionar agora e não pode ser reativada.</span></label>
-    <button type="submit" id="botao" disabled>Cancelar agora</button>
-  </form>
-  <div id="resultado" aria-live="polite"></div>
+  <main class="conteudo">
+    <div class="interno">
+    <form id="cancelar">
+      <h2>Chave da API</h2>
+      <div class="bloco">
+        <label for="chave">Cole a chave da API (começa com lx_):</label>
+        <input type="password" id="chave" autocomplete="off" spellcheck="false" required />
+        <label class="confirma"><input type="checkbox" id="certeza" />
+          <span>Quero cancelar. A chave para de funcionar agora e não pode ser reativada.</span></label>
+      </div>
+      <button type="submit" id="botao" disabled>Cancelar agora</button>
+    </form>
+    <div id="resultado" aria-live="polite"></div>
 
-  <p class="sub">Depois do cancelamento ficam guardados só o registro da contratação e o do cancelamento (datas,
-     versão dos textos aceitos e protocolo) e o registro técnico de uso, sem o texto das perguntas, apagado em até 90
-     dias. Perdeu a chave? Escreva para
-     <a href="mailto:digital.forensics.tracing@gmail.com">digital.forensics.tracing@gmail.com</a> e cancelamos por você.</p>
-  <p><a href="/termos#c8">Termos de Uso, cláusula 8</a> · <a href="/">Voltar para a Lexo.AI</a></p>
-</main>
-<footer class="rodape-contato"><a href="/">Voltar para a Lexo.AI</a> · <a href="mailto:digital.forensics.tracing@gmail.com?subject=Contato%20Lexo.AI">Contato</a></footer>
+    <p class="nota">Depois do cancelamento ficam guardados só o registro da contratação e o do cancelamento (datas,
+       versão dos textos aceitos e protocolo) e o registro técnico de uso, sem o texto das perguntas, apagado em até 90
+       dias. Perdeu a chave? Escreva para
+       <a href="mailto:digital.forensics.tracing@gmail.com">digital.forensics.tracing@gmail.com</a> e cancelamos por você.</p>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <span>A Lexo.AI apoia o trabalho do advogado e não substitui a análise do advogado sobre o caso concreto.</span>
+    <nav>
+      <a href="/">Voltar para a Lexo.AI</a>
+      <a href="/termos#c8" target="_blank" rel="noopener">Termos de Uso, cláusula 8</a>
+      <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>
+      <a href="/contratar">Contratar a API</a>
+      <a href="mailto:digital.forensics.tracing@gmail.com?subject=Contato%20Lexo.AI">Contato</a>
+    </nav>
+  </footer>
+</div>
 <script>
   const form = document.getElementById('cancelar');
   const chave = document.getElementById('chave');
@@ -69,6 +193,7 @@
                                              'Content-Type': 'application/json'}, body: '{}'});
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(typeof d.detail === 'string' ? d.detail : 'Não foi possível cancelar agora.');
+      await window.pulsar(botao);
       form.remove();
       resultado.innerHTML = '';
       const p = document.createElement('p');
@@ -80,6 +205,41 @@
       atualizar();
     }
   });
+</script>
+<script>
+  // Microinterações: pulso de "deu certo" e fim da página elástico (estica um pouco e volta)
+  (() => {
+    const reduzir = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.pulsar = botao => {
+      if (!botao || reduzir) return Promise.resolve();
+      botao.classList.remove('pulsar'); void botao.offsetWidth; botao.classList.add('pulsar');
+      return new Promise(ok => setTimeout(() => { botao.classList.remove('pulsar'); ok(); }, 300));
+    };
+    if (reduzir) return;
+    const raiz = document.scrollingElement || document.documentElement, corpo = document.body, MAX = 46;
+    corpo.classList.add('elastico');
+    let puxado = 0, volta = null, yToque = null;
+    const rola = () => raiz.scrollHeight > window.innerHeight + 1;
+    const noTopo = () => raiz.scrollTop <= 0, noFim = () => raiz.scrollTop + window.innerHeight >= raiz.scrollHeight - 1;
+    const mostrar = () => {
+      const d = Math.sign(puxado) * MAX * (1 - Math.exp(-Math.abs(puxado) / 220));
+      corpo.classList.remove('voltando'); corpo.style.setProperty('--elastico', `${-d}px`);
+    };
+    const soltar = () => { clearTimeout(volta); puxado = 0; corpo.classList.add('voltando'); corpo.style.setProperty('--elastico', '0px'); };
+    window.addEventListener('wheel', e => {
+      if (!rola()) return;
+      if ((e.deltaY < 0 && noTopo()) || (e.deltaY > 0 && noFim())) {
+        puxado += e.deltaY; mostrar(); clearTimeout(volta); volta = setTimeout(soltar, 120);
+      }
+    }, {passive: true});
+    window.addEventListener('touchstart', e => { yToque = e.touches[0].clientY; }, {passive: true});
+    window.addEventListener('touchmove', e => {
+      if (yToque === null || !rola()) return;
+      const dy = yToque - e.touches[0].clientY;
+      if ((dy < 0 && noTopo()) || (dy > 0 && noFim())) { puxado = dy * 2; mostrar(); }
+    }, {passive: true});
+    window.addEventListener('touchend', () => { yToque = null; if (puxado) soltar(); }, {passive: true});
+  })();
 </script>
 </body>
 </html>

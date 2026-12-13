@@ -6,13 +6,15 @@ chegou a trazer o art. 484 do Código Civil (venda à vista de "modelos"). A gua
 como está; esta checagem vale só no motor de agentes (Triagem).
 
 Pergunta com `sem_termo_trabalhista` passa se tiver alguma palavra do mundo do trabalho ou do processo, num
-vocabulário bem mais largo que o da guarda (empresa, chefe, folga, atestado, prazo, recurso, perito…): errar para
+vocabulário bem mais largo que o da guarda (empresa, chefe, folga, atestado, prazo, recurso, perito…) ou qualquer
+termo do Glossário jurídico (petição inicial, conclusos, trânsito em julgado…): errar para
 o lado de deixar passar é melhor que barrar pergunta trabalhista. Conferido em 2026-12-13: as 92 perguntas
 trabalhistas das bases de avaliação que não têm termo da guarda passam todas, e as 20 perguntas de outros
 assuntos do teste são barradas ("contrato" conta, menos "contrato de compra, venda, aluguel, locação, seguro").
 """
 from __future__ import annotations
 
+from src.agentes import glossario
 from src.integracao import guardrails as g
 
 MUNDO_DO_TRABALHO = g._rx(
@@ -33,10 +35,11 @@ MUNDO_DO_TRABALHO = g._rx(
     r'\bpost[oa] de trabalho\b', r'\bjovem aprendiz\b', r'\bexperiencia\b', r'\bperiodo de experiencia\b', r'\bpreposto',
     r'\bemenda constitucional\b', r'\bec\s*141\b', r'\b6\s*x\s*1\b', r'\b5\s*x\s*2\b', r'\b12\s*x\s*36\b', r'\btestemunh', r'\bintima', r'\bliquidac', r'\bcalculos?\b', r'\brito\b', r'\bsumarissim', r'\bjulgament',
     r'\btribuna', r'\bperit', r'\blaudo', r'\bfaltas?\b', r'\bpejotiz',
+    r'\bpetic', r'\bpag(o|os|a|ar|ou|aram|ando)\b', r'\breceb', r'\bvalor', r'\bdinheiro\b', r'\balvara', r'\bdeposit', r'\bsacar\b',
 )
 
 
 def do_trabalho(pergunta: str) -> bool:
-    """Tem termo da guarda ou do vocabulário largo do trabalho e do processo?"""
+    """Tem termo da guarda, do vocabulário largo do trabalho e do processo ou do Glossário jurídico?"""
     base = g._sem_acento(pergunta or '')
-    return bool(g.TRABALHISTA.search(base) or MUNDO_DO_TRABALHO.search(base))
+    return bool(g.TRABALHISTA.search(base) or MUNDO_DO_TRABALHO.search(base) or glossario.tem_termo(pergunta))

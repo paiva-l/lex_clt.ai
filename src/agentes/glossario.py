@@ -41,23 +41,73 @@ def _normalizar(texto: str) -> str:
     return re.sub(r'\s+', ' ', texto).strip(' ?!.:;,')
 
 
+# Pedido sem a forma de pergunta: "Me fala sobre X", "Explica X pra mim" (o "pra mim" sai no fim do texto).
+_PEDIDO = (r'(?:(?:me |nos )?(?:fala|fale|conta|conte|explica|explique|diz|diga)(?: um pouco)?(?: (?:sobre|de|do|da|o que e))?|'
+           r'(?:quero|queria|gostaria de) (?:saber|entender) (?:o que (?:e|significa)|sobre)|duvida sobre)')
+_FIM = re.compile(r'\s+(?:pra mim|para mim|por favor|pf|pfv|ai|aí)$')
+
+# "Quando aparece petição (no processo), quer dizer oq?": o termo visto na Consulta processual ou no documento.
+_QUE = r'(?:o que|oq|o q)(?:\s+exatamente)?'
+_APARECE_VERBO = (r'(?:aparece|aparecer|apareceu|aparecem|esta escrito|esta|vem escrito|diz|mostra)'
+                  r'(?: (?:no|na) (?:meu |minha )?(?:processo|consulta processual|consulta|andamento|sistema|pje|movimentacao))?')
+_APARECE = rf'(?:(?:quando|se|e quando) )?{_APARECE_VERBO}'
+
+# Começo de conversa e grafias do dia a dia: "E oque é…", "Mas o que significa…", "oq é…", "q é…".
+_INICIO = re.compile(r'^(?:(?:e|mas|entao|e ai|ok|certo|beleza|ta|e tambem|agora|so mais uma|outra coisa)\b[\s,]*)+')
+_GRAFIAS = ((re.compile(r'^(?:oque|oq|o q)\b'), 'o que'), (re.compile(r'^q\b'), 'que'))
+
+
+def _pergunta_normalizada(pergunta: str) -> str:
+    texto = re.sub(r'\s+([,;])', r'\1', _normalizar(pergunta or ''))      # "petição , quer dizer"
+    texto = _FIM.sub('', _INICIO.sub('', texto))
+    for padrao, troca in _GRAFIAS:
+        texto = padrao.sub(troca, texto)
+    return texto
+
+
 @lru_cache(maxsize=1)
-def _dados() -> tuple[dict, dict, re.Pattern]:
+def _dados() -> tuple[dict, dict, tuple[re.Pattern, ...]]:
     dados = json.loads(ARQUIVO.read_text(encoding='utf-8'))
     por_forma = {}
     for verbete in dados['termos']:
         for forma in (verbete['termo'], *verbete['variantes']):
             por_forma[_normalizar(forma)] = verbete
     formas = '|'.join(re.escape(f) for f in sorted(por_forma, key=len, reverse=True))
-    padrao = re.compile(rf'^{_PERGUNTA}\s+{_ARTIGO}(?P<termo>{formas}){_COMPLEMENTO}$')
-    return dados, por_forma, padrao
+    termo = rf'{_ARTIGO}(?P<termo>{formas}){_COMPLEMENTO}'
+    padroes = tuple(re.compile(p) for p in (
+        rf'^{_PERGUNTA}\s+{termo}$',                                                 # o que é X / o que significa X
+        rf'^{_PEDIDO}\s+{termo}$',                                                   # me fala sobre X / explica X
+        rf'^{termo}$',                                                               # X? (só o termo)
+        rf'^{termo},?\s+(?:e|significa|quer dizer|seria)\s+{_QUE}$',                # X é o quê? / X quer dizer oq?
+        rf'^{_APARECE}\s+{termo},?\s+(?:o que )?(?:isso )?(?:quer dizer|significa|e)(?:\s+{_QUE})?$',  # quando aparece X, quer dizer oq?
+        rf'^{_PERGUNTA}\s+(?:quando|se)\s+{_APARECE_VERBO}\s+{termo}$'))             # o que significa quando aparece X?
+    return dados, por_forma, padroes
 
 
 def verbete(pergunta: str) -> dict | None:
     """O verbete, se a pergunta for só a definição de um termo do glossário; senão None."""
-    _, por_forma, padrao = _dados()
-    m = padrao.match(_normalizar(pergunta or ''))
-    return por_forma.get(m.group('termo')) if m else None
+    _, por_forma, padroes = _dados()
+    texto = _pergunta_normalizada(pergunta)
+    # Só o termo, depois de "e"/"mas" ("E FGTS?"), é continuação da conversa ("e o FGTS, nesse caso?"), não definição.
+    continuacao = bool(_INICIO.match(_normalizar(pergunta or '')))
+    for i, padrao in enumerate(padroes):
+        if i == 2 and continuacao:
+            continue
+        m = padrao.match(texto)
+        if m:
+            return por_forma.get(m.group('termo'))
+    return None
+
+
+@lru_cache(maxsize=1)
+def _qualquer_termo() -> re.Pattern:
+    _, por_forma, _ = _dados()
+    return re.compile(r'\b(?:' + '|'.join(re.escape(f) for f in sorted(por_forma, key=len, reverse=True)) + r')\b')
+
+
+def tem_termo(pergunta: str) -> bool:
+    """A pergunta cita algum termo do glossário (em qualquer lugar)? Usado pela checagem de escopo."""
+    return bool(_qualquer_termo().search(_normalizar(pergunta or '')))
 
 
 def ancora(termo: str) -> str:

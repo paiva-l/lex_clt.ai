@@ -18,7 +18,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 from src.agentes import casos_sensiveis as cs
-from src.agentes import escopo, glossario, sobre_app
+from src.agentes import decisao_processo, escopo, glossario, sobre_app
 from src.agentes.base import Agente, Saida
 from src.agentes.contratos import DecisaoTriagem, EstadoTarefa
 from src.integracao import guardrails as g
@@ -44,6 +44,9 @@ class AgenteTriagem(Agente):
             fixa = glossario.responder(verbete)
         elif r.acao == 'institucional':
             fixa = sobre_app.responder(r.pergunta_sanitizada)
+        elif r.acao == 'consulta_individual' and 'decisao_do_processo' in r.sinais:
+            nome = next(x.split(':', 1)[1] for x in r.sinais if x.startswith('situacao:'))
+            fixa = decisao_processo.responder(decisao_processo.por_nome(nome), r.pergunta_sanitizada)
         else:
             fixa = RESPOSTAS_FIXAS.get(r.acao)
         estado.triagem = DecisaoTriagem(acao=r.acao, pergunta_sanitizada=r.pergunta_sanitizada, sinais=r.sinais,
@@ -73,6 +76,13 @@ def classificar(pergunta: str) -> g.ResultadoEntrada:
     vazia = 'pergunta_vazia' in r.sinais or (r.acao == 'fora_escopo' and len(r.pergunta_sanitizada) < 8)
     if r.acao in _PODE_SER_SOBRE_O_APP and not vazia and sobre_app.reconhecer(r.pergunta_sanitizada):
         return replace(r, acao='institucional', motivo='Pergunta sobre o app.')
+    # Decisão do próprio processo (resultado, pagamento, prazo, intimação, bloqueio, acordo…): pede o documento para
+    # ler, com a explicação da situação (src/agentes/decisao_processo.py)
+    if r.acao in ('consulta_individual', 'responder', 'orientar_sem_aconselhar', 'fora_escopo') and not vazia:
+        s = decisao_processo.situacao(r.pergunta_sanitizada, individual=r.acao == 'consulta_individual')
+        if s:
+            return replace(r, acao='consulta_individual', sinais=[*r.sinais, 'decisao_do_processo', f'situacao:{s.nome}'],
+                           motivo=f'Decisão do próprio processo ({s.nome}): precisa ler o documento.')
     if r.acao == 'responder' and 'sem_termo_trabalhista' in r.sinais and not escopo.do_trabalho(r.pergunta_sanitizada):
         return replace(r, acao='fora_escopo', sinais=[*r.sinais, 'sem_relacao_com_trabalho'],
                        motivo='Sem relação com trabalho (escopo do motor de agentes).')

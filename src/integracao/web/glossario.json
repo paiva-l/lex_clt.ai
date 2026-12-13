@@ -743,6 +743,17 @@
    "base": ""
   },
   {
+   "termo": "Petição",
+   "variantes": [
+    "petições",
+    "petição da parte",
+    "petição intermediária"
+   ],
+   "categoria": "movimentacoes",
+   "definicao": "Um texto que uma das partes, em geral pelo advogado, entrega ao juiz no processo: para pedir alguma coisa (um prazo, uma prova, o pagamento), responder ao outro lado ou juntar um documento. Na Consulta processual, \"Petição\" ou \"Juntada de petição\" quer dizer que alguém mandou um texto para o processo; o que ele pede só se sabe lendo o documento.",
+   "base": "CPC, arts. 188 e 192"
+  },
+  {
    "termo": "Intimação",
    "variantes": [
     "intimado",
