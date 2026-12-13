@@ -11,3 +11,10 @@ data/evaluation/legislacao/teste_congelado.json -text
 *.sh text eol=lf
 orquestracao/** text eol=lf
 deploy/airflow/** text eol=lf
+
+# Barra de linguagens do GitHub (linguist): os notebooks guardam as saídas dos experimentos e as cópias antigas
+# da Política e dos Termos são registro, não código; os Dockerfiles com sufixo contam como Dockerfile.
+*.ipynb linguist-documentation
+src/integracao/web/versoes/** linguist-documentation
+Dockerfile.worker linguist-language=Dockerfile
+Dockerfile.airflow linguist-language=Dockerfile

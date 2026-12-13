@@ -19,7 +19,7 @@
 
 Aplicação com inteligência artificial para analisar processos trabalhistas, informar direitos e auxiliar trabalhadores na compreensão de sua situação, com respostas fundamentadas na legislação, na jurisprudência e normas.
 
-> 🚧 Projeto em desenvolvimento. As funcionalidades descritas representam o escopo planejado e serão implementadas e avaliadas progressivamente.
+> Projeto em desenvolvimento. As funcionalidades descritas representam o escopo planejado e serão implementadas e avaliadas progressivamente.
 
 ## Sobre o projeto
 
