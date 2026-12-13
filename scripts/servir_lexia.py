@@ -99,6 +99,9 @@ Configuração por variáveis de ambiente (nenhuma chave fica no código nem no 
                             ela, a partida avisa se o apelido em-uso de lexia-motor não é a versão carregada
   LEXIA_PUBLICO             público do motor de agentes: 'leigo' (padrão) ou 'advogado' (Agente de Comunicação)
   LEXIA_AGENTES_EXPANDIR    '0' desliga a expansão da consulta (vocabulário leigo -> termos da lei) do Agente de Pesquisa
+  LEXIA_ROTA_PROCESSO       '0' desliga, no motor de agentes, a rota das perguntas sobre o processo (2026-12-13): com o
+                            classificador confiante (src/integracao/tipo_pergunta.py), os artigos de processo da CLT
+                            (643 a 910) e do CPC vêm primeiro na legislação. O motor v3.6 não muda
 As variáveis também podem ficar em .env.servico.local (fora do Git; modelo em .env.servico.example): o arquivo é lido
 na partida e não sobrescreve o que já estiver definido no ambiente.
 Uso:   python scripts/servir_lexia.py [--host 127.0.0.1] [--port 8000]
@@ -278,7 +281,11 @@ def main():
         publico = os.environ.get('LEXIA_PUBLICO') or 'leigo'
         if publico not in ('leigo', 'advogado'):
             raise SystemExit(f'LEXIA_PUBLICO deve ser leigo ou advogado (veio {publico!r})')
-        servico = ServicoAgentes(principal, rec_pedido, config, fallback=fallback, trava=trava_busca,
+        config_agentes = config
+        if os.environ.get('LEXIA_ROTA_PROCESSO', '1') != '0':
+            import dataclasses
+            config_agentes = dataclasses.replace(config, extras={**config.extras, 'priorizar_legislacao': 'auto'})
+        servico = ServicoAgentes(principal, rec_pedido, config_agentes, fallback=fallback, trava=trava_busca,
                                  registrar=registrar, persona=publico,
                                  expandir=os.environ.get('LEXIA_AGENTES_EXPANDIR', '1') != '0',
                                  reforco=os.environ.get('LEXIA_AGENTES_REFORCO', '1') != '0',

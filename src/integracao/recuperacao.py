@@ -104,6 +104,11 @@ class Configuracao:
     uniao_reranker: tuple = ('precedentes',)
     expandir_sinonimos: bool = True      # acrescenta sinônimos jurídicos à pergunta (src/integracao/sinonimos.py)
     alerta_lei_posterior: bool = True    # precedente anterior a mudança da lei (False reproduz a geração v3.2)
+    # extras['priorizar_legislacao'] (fora dos campos para não mudar a configuração congelada da v3.5 e da v3.6):
+    # 'processo': na legislação, os artigos de processo (CLT 643 a 910 e CPC) vêm antes, na ordem do reranker; os
+    # outros seguem depois. 'auto': faz isso só quando o classificador de tipo da pergunta (src/integracao/
+    # tipo_pergunta.py, sobre o mesmo vetor da busca) tem confiança de que ela é sobre o processo. Sem a chave: ordem
+    # normal.
     extras: dict = field(default_factory=dict)
 
 
@@ -224,6 +229,15 @@ class Recuperador:
     def vetor(self, pergunta):
         v = self.encoder.encode([pergunta], normalize_embeddings=True, convert_to_numpy=True, show_progress_bar=False)[0]
         return np.asarray(v, dtype=np.float32)
+
+    def tipo_pergunta(self, vetor):
+        """{'tipo': 'processual' ou None, 'probabilidade', 'versao'}; None sem modelo ou sem vetor (busca só lexical)."""
+        from src.integracao import tipo_pergunta
+        modelo = tipo_pergunta.carregar()
+        if modelo is None or vetor is None:
+            return None
+        tipo, p = modelo.tipo(vetor)
+        return dict(tipo=tipo, probabilidade=round(p, 4), versao=modelo.versao)
 
     def semantica(self, fonte, vetor, k):
         if fonte == 'legislacao':
@@ -388,6 +402,12 @@ class Recuperador:
             vistas[chave] = u
             unidades.append(u)
         por_fonte = {f: [u for u in unidades if u['fonte'] == f] for f in config.fontes}
+        priorizar = (config.extras or {}).get('priorizar_legislacao')
+        tipo = self.tipo_pergunta(vetor) if priorizar == 'auto' else None
+        if 'legislacao' in por_fonte and (priorizar == 'processo'
+                                          or (tipo and tipo['tipo'] == 'processual')):
+            from src.integracao.tipo_pergunta import artigo_de_processo
+            por_fonte['legislacao'].sort(key=lambda u: not artigo_de_processo(u['chunks'][0].get('metadata')))
         if config.entrega_por_fonte:
             # Cada fonte entrega suas melhores unidades; a legislação vem antes da jurisprudência no contexto.
             entregues = [u for f in config.fontes for u in por_fonte[f][:config.entrega_por_fonte.get(f, 0)]]
@@ -416,7 +436,7 @@ class Recuperador:
                            pergunta_busca=pergunta,
                            ranking_unidades=[(u['fonte'], u['unidade']) for u in unidades],
                            ranking_por_fonte={f: [(u['fonte'], u['unidade']) for u in lista] for f, lista in por_fonte.items()},
-                           com_cotas=bool(config.entrega_por_fonte),
+                           com_cotas=bool(config.entrega_por_fonte), tipo_pergunta=tipo,
                            candidatos_detalhe=[dict(fonte=c['fonte'], unidade=c['unidade'], metadata=c['metadata'])
                                                for c in candidatos])
         return entregues, diagnostico

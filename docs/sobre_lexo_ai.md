@@ -71,7 +71,7 @@ pergunta → Triagem → Pesquisa → Análise → Comunicação → Validação
 ```
 
 1. **Triagem:** confere se a pergunta é de Direito do Trabalho, mascara dados pessoais e detecta tentativas de mudar as regras do app. Pergunta fora do escopo recebe uma resposta fixa, sem chamar o modelo de linguagem.
-2. **Pesquisa:** traduz palavras do dia a dia para os termos da lei e busca nas três bases.
+2. **Pesquisa:** traduz palavras do dia a dia para os termos da lei e busca nas três bases. Quando um classificador tem confiança de que a pergunta é sobre o andamento do processo (prazo para recorrer, prazo do juiz, audiência), os artigos de processo da CLT e do CPC vêm primeiro na legislação ([motor_agentes.md](motor_agentes.md#rota-das-perguntas-sobre-o-processo-2026-12-13)).
 3. **Análise:** o modelo de linguagem escreve de 3 a 7 frases, cada uma ligada ao trecho da fonte que a sustenta.
 4. **Comunicação:** reescreve as frases em linguagem simples e explica cada termo técnico na primeira vez que ele aparece.
 5. **Validação:** regras fixas conferem cada frase. Ela precisa ter fonte, não pode trazer número que não está no trecho e não pode atribuir uma decisão ao tribunal errado. Além disso, o prazo, o valor e o percentual têm de vir da lei, não de uma decisão antiga.

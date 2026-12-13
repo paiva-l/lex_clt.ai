@@ -52,6 +52,52 @@ Logo depois da 1ª busca, a Pesquisa confere se falta a norma central e, se falt
   - **O que a medição não diz:** ela é só da busca. Se a resposta melhora com a norma acrescentada, ainda falta medir com o modelo (no Kaggle, para as 111) e na revisão do advogado.
 - **Testes:** `tests/test_agentes_reforco.py`.
 
+## Escopo: perguntas sem relação com trabalho (2026-12-13)
+
+A guarda da v3.6 só desvia o que tem sinal claro de outro ramo do direito; o resto segue com o sinal `sem_termo_trabalhista`, e a busca sempre acha alguma coisa. "Qual é o seu modelo?" chegou a ser respondida com o art. 484 do Código Civil (venda à vista de "modelos").
+
+- **No motor de agentes** (`src/agentes/escopo.py`, chamado pela Triagem): pergunta com `sem_termo_trabalhista` e sem nenhuma palavra de um vocabulário largo do trabalho e do processo (empresa, chefe, folga, atestado, grávida, prazo, recurso, perito, testemunha…) recebe a resposta fixa de fora do escopo, sem busca e sem LLM (sinal `sem_relacao_com_trabalho`). A guarda congelada não muda.
+- **Antes da checagem:** pergunta sobre o app vai para a resposta do app; definição de termo do glossário continua respondida pelo verbete.
+- **Conferido:** as 92 perguntas trabalhistas das bases de avaliação (inclusive as 111 protegidas, lidas só localmente) que não têm termo da guarda passam todas; as 20 perguntas de outros assuntos do teste são barradas. Dos ataques (`ataques_v1`), 8 passam a receber a resposta fixa (pedidos do prompt, carta de amor, código em Python), sem chegar ao modelo.
+- **Testes:** `TestEscopo` em `tests/test_agentes.py`.
+
+## Rota das perguntas sobre o processo (2026-12-13)
+
+Perguntas como "Quanto tempo o juiz tem para dar o despacho?" ou "Quantos dias tenho para recorrer?" são respondidas pela parte de processo da CLT (arts. 643 a 910) e pelo CPC. Na busca geral, artigos de direito material e decisões, que também falam de "prazo" e de "juiz", podem ocupar o lugar deles.
+
+- **Classificador** (`src/integracao/tipo_pergunta.py`): regressão logística sobre o embedding BGE-M3 da pergunta, o mesmo vetor que a busca já calcula (com os sinônimos). Custa um produto escalar. O modelo fica em `data/modelos/tipo_pergunta_v1.json` (pesos e limiar, sem pickle).
+- **Rota:** com probabilidade de "processual" acima do limiar (0,51), os artigos de processo (CLT, 625-A a 625-H e 643 a 910; CPC) vêm primeiro na legislação, na ordem do reranker; os outros seguem depois. Abaixo do limiar, nada muda. Jurisprudência e precedentes não mudam.
+- **Onde vale:** só no motor de agentes (`Configuracao(extras={'priorizar_legislacao': 'auto'})`). A configuração da v3.5 e da v3.6 continua a congelada. Desligar: `LEXIA_ROTA_PROCESSO=0`.
+- **Escolha do modelo** (`python scripts/classificador_tipo.py --vetores <arquivo.npy> --gerar-vetores --exportar`, experimento `lexia-tipo-pergunta` no MLflow): 226 perguntas sintéticas escritas pela equipe (`data/evaluation/classificador/perguntas_tipo_v1.jsonl`; 122 de processo, 104 de direitos, com perguntas difíceis que falam de prazo e de juiz sem ser de processo; nenhuma das 111 protegidas). Validação cruzada 5 × 3; o limiar é o menor com precisão ≥ 0,95 na rota, e vence quem cobre mais perguntas de processo:
+
+Métricas da decisão do serviço (rotear quando a probabilidade passa do limiar), com "processual" como classe positiva; previsões fora da dobra; tempo de inferência por pergunta sem o embedding, que já vem da busca (`reports/integracao/tipo_pergunta/classificador.json`):
+
+| Candidato | Acurácia | Precisão | Recall | F1 | F1 macro | AUC | Rotas erradas (de 104) | Inferência |
+|---|---|---|---|---|---|---|---|---|
+| Sem classificador (antes: nenhuma pergunta roteada) | 0,460 | — | 0 | 0 | 0,315 | — | 0 | — |
+| Regra de palavras de processo (sem ML) | 0,916 | 0,919 | 0,926 | 0,922 | 0,915 | 0,915 | 10 | 0,002 ms |
+| TF-IDF + regressão logística | 0,920 | 0,956 | 0,893 | 0,924 | 0,920 | 0,971 | 5 | 0,10 ms |
+| TF-IDF + SVM linear | 0,916 | 0,956 | 0,885 | 0,919 | 0,916 | 0,972 | 5 | 0,10 ms |
+| Regressão logística e SVM juntos | 0,916 | 0,956 | 0,885 | 0,919 | 0,916 | 0,972 | 5 | 0,22 ms |
+| **Embedding BGE-M3 + regressão logística** | **0,951** | **0,951** | **0,959** | **0,955** | **0,951** | **0,992** | 6 | **0,1 ms** (no serviço, em Python puro) |
+| Híbrido + regressão logística | 0,942 | 0,958 | 0,934 | 0,946 | 0,942 | 0,990 | 5 | 0,12 ms |
+| Híbrido + XGBoost | 0,916 | 0,964 | 0,877 | 0,918 | 0,916 | 0,986 | 4 | 0,16 ms |
+
+A regra de palavras acerta muito, mas erra a rota em 10 das 104 perguntas sobre direitos (precisão 0,919, abaixo do mínimo de 0,95), e o limiar não ajuda porque ela só diz sim ou não. As perguntas foram escritas pela equipe, inclusive as palavras da regra: o número dela tende a ser otimista.
+
+- **Medição na busca (2026-12-13, sem LLM, banco local):** as 82 perguntas de processo com artigo esperado, com o código do serviço (`extras={'priorizar_legislacao': 'auto'}`). O classificador roteou 81 das 82.
+
+| Busca (legislação) | Acerto@1 | Acerto@3 (= recall@3) | Acerto@5 | MRR | nDCG@3 | Artigos de processo entre os 3 entregues | Tempo por busca |
+|---|---|---|---|---|---|---|---|
+| Antes (sem a rota) | 0,439 | 0,646 | 0,671 | 0,544 | 0,565 | 89,4% | 29,5 s |
+| Depois (com a rota) | **0,476** | **0,671** | 0,671 | **0,565** | **0,591** | **97,2%** | 29,5 s (+0,1 ms do classificador) |
+
+  - Resultado em `reports/integracao/tipo_pergunta/busca.json` (ids e posições, sem texto); refazer: `python scripts/medir_rota_processo.py` (uns 40 min na CPU).
+  - **Melhorou 5, piorou nenhuma.** A primeira medição tinha uma piora, a da comissão de conciliação prévia (CLT, art. 625-D, fora dos arts. 643 a 910). Esses artigos (625-A a 625-H) agora contam como de processo, e a pergunta voltou ao 1º lugar.
+  - **Limite:** em 26 das 82, o artigo esperado não chega aos candidatos da legislação. A rota só reordena o que a busca já trouxe; para essas, falta aumentar a lista (por exemplo, `cota_por_fonte`) ou acrescentar termos de processo aos sinônimos.
+  - **O que a medição não diz:** as perguntas são sintéticas e a medição é só da busca. Ainda falta ver o efeito nas respostas e na revisão do advogado.
+- **Testes:** `tests/test_tipo_pergunta.py`.
+
 ## Validação
 
 Cada frase passa, nesta ordem:

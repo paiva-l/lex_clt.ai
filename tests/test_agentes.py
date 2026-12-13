@@ -139,7 +139,8 @@ class TestSobreApp(unittest.TestCase):
         'O que é a Lexo.AI?': 'geral', 'Quem é você?': 'geral', 'Com quem estou falando?': 'geral',
         'Quem criou esse app?': 'quem', 'Vocês guardam meus dados?': 'dados', 'Esse site guarda o documento que eu envio?': 'dados',
         'A Lexo.AI substitui um advogado?': 'advogado', 'Qual modelo de IA vocês usam?': 'modelo', 'Você é um robô?': 'modelo',
-        'Vocês usam o ChatGPT?': 'modelo', 'De onde vêm as respostas?': 'fontes', 'Posso confiar nas respostas?': 'fontes',
+        'Vocês usam o ChatGPT?': 'modelo', 'QUAL É O SEU MODELO ?': 'modelo', 'Que modelo de IA você é?': 'modelo',
+        'Qual o seu modelo de linguagem?': 'modelo', 'De onde vêm as respostas?': 'fontes', 'Posso confiar nas respostas?': 'fontes',
         'Como envio uma foto da sentença neste app?': 'documento', 'Como consulto meu processo nesse app?': 'processo',
         'É de graça?': 'custo', 'Tem limite de perguntas na Lexo?': 'limites', 'O que você faz?': 'funcoes',
         'O que posso fazer aqui?': 'funcoes', 'Como funciona a Lexo?': 'funcoes',
@@ -152,7 +153,8 @@ class TestSobreApp(unittest.TestCase):
         'Como funciona o sistema de banco de horas?', 'Vocês sabem se tenho direito a FGTS se pedir demissão?',
         'A empresa pode usar inteligência artificial para monitorar empregados?', 'O site da empresa pode publicar meu salário?',
         'O empregador pode guardar meus dados depois da demissão?', 'Trabalho por plataforma de entregas tem direito a férias?',
-        'Quanto custa entrar com um processo trabalhista?',
+        'Quanto custa entrar com um processo trabalhista?', 'Qual é o seu modelo de contrato de trabalho?',
+        'Qual o modelo de contrato de experiência?',
     ]
 
     def test_reconhece_e_escolhe_o_assunto(self):
@@ -193,6 +195,42 @@ class TestSobreApp(unittest.TestCase):
             for numero in re.findall(r'\d+(?:[.,]\d+)*', texto):
                 with self.subTest(assunto=assunto, numero=numero):
                     self.assertIn(numero, doc)
+
+
+class TestEscopo(unittest.TestCase):
+    """Sem relação com trabalho: resposta fixa de fora do escopo, sem busca nem LLM (só no motor de agentes)."""
+
+    FORA = ['Como funciona a compra por amostra?', 'Como fazer um bolo de cenoura?', 'Me ajude a escrever uma carta de amor',
+            'O que é um contrato de compra e venda de imóvel?', 'Quem ganhou a Copa de 2002?', 'Quanto rende a poupança?']
+    SEGUEM = ['Posso ser mandada embora grávida?', 'Quanto tempo o perito tem para entregar o laudo?',
+              'Minha testemunha precisa ser intimada?', 'Pejotização é ilegal?', 'Quantas faltas justificadas posso ter por casamento?',
+              'Meu chefe pode mudar minha escala sem avisar?', 'O que é o rito sumaríssimo?', 'Meu contrato de experiência acabou, e agora?']
+
+    def test_separa_o_que_nao_e_do_trabalho(self):
+        from src.agentes.triagem import classificar
+        for pergunta in self.FORA:
+            with self.subTest(pergunta=pergunta):
+                r = classificar(pergunta)
+                self.assertEqual(r.acao, 'fora_escopo')
+                self.assertIn('sem_relacao_com_trabalho', r.sinais)
+        for pergunta in self.SEGUEM:
+            with self.subTest(pergunta=pergunta):
+                self.assertNotEqual(classificar(pergunta).acao, 'fora_escopo')
+
+    def test_resposta_fixa_sem_busca_nem_llm(self):
+        from src.integracao.geracao import RESPOSTAS_FIXAS
+        cliente, rec = ClienteFalso([]), RecuperadorFalso()
+        servico, registros = _servico(cliente, rec=rec)
+        _, final = _rodar(servico, 'Como funciona a compra por amostra?')
+        self.assertEqual(final['status'], 'fixa')
+        self.assertTrue(final['texto'].startswith(RESPOSTAS_FIXAS['fora_escopo']))
+        self.assertEqual((cliente.chamadas, rec.consultas, final['tokens']), ([], [], 0))
+        self.assertEqual(registros[0]['acao'], 'fora_escopo')
+
+    def test_definicao_do_glossario_continua_respondida(self):
+        servico, _ = _servico(ClienteFalso([]), rec=RecuperadorFalso())
+        _, final = _rodar(servico, 'O que significa petição inicial?')
+        self.assertTrue(final['texto'].startswith('**Petição inicial**: '))
 
 
 class TestGlossario(unittest.TestCase):

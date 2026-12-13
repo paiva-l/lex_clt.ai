@@ -1,0 +1,1095 @@
+{
+ "resumo": {
+  "antes": {
+   "acerto_1": 0.439,
+   "acerto_3": 0.646,
+   "acerto_5": 0.671,
+   "mrr": 0.544,
+   "ndcg_3": 0.565,
+   "processo_no_top3": 0.894
+  },
+  "depois": {
+   "acerto_1": 0.476,
+   "acerto_3": 0.671,
+   "acerto_5": 0.671,
+   "mrr": 0.565,
+   "ndcg_3": 0.591,
+   "processo_no_top3": 0.972
+  },
+  "perguntas": 82,
+  "roteadas": 81,
+  "melhorou": 5,
+  "piorou": 0,
+  "segundos_por_busca": 29.5,
+  "data": "2026-12-13"
+ },
+ "perguntas": [
+  {
+   "id": "proc_001",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.9105,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 28.6,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_002",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.904,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 26.8,
+   "antes": 2,
+   "depois": 2,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_003",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.9576,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 28.8,
+   "antes": null,
+   "depois": null,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_004",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.9562,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 30.2,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_005",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.8934,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 31.6,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_006",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.8654,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 49.4,
+   "antes": 2,
+   "depois": 2,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_007",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.7908,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 30.2,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 2,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_008",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.8787,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 32.1,
+   "antes": 2,
+   "depois": 2,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_009",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.8566,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 31.9,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_010",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.8387,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 33.2,
+   "antes": null,
+   "depois": null,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_011",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.7884,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 30.9,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_012",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.689,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 31.3,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_013",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.8583,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 27.8,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_014",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.8429,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 29.2,
+   "antes": null,
+   "depois": null,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_015",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.9118,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 30.7,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_016",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.8206,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 27.0,
+   "antes": 3,
+   "depois": 3,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_017",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.8459,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 30.5,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_018",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.9324,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 30.0,
+   "antes": 2,
+   "depois": 2,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_019",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.8998,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 27.1,
+   "antes": 2,
+   "depois": 1,
+   "processo_top3_antes": 2,
+   "processo_top3_depois": 2
+  },
+  {
+   "id": "proc_020",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.7377,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 27.4,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_021",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.8943,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 29.6,
+   "antes": null,
+   "depois": null,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_022",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.8213,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 27.4,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_023",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.908,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 30.0,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_024",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.6806,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 27.5,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_025",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.8905,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 26.9,
+   "antes": null,
+   "depois": null,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_026",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.7864,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 30.6,
+   "antes": 4,
+   "depois": 3,
+   "processo_top3_antes": 2,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_027",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.6205,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 26.9,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_028",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.9133,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 28.8,
+   "antes": 2,
+   "depois": 2,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_029",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.8785,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 30.0,
+   "antes": null,
+   "depois": null,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_030",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.8803,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 28.9,
+   "antes": null,
+   "depois": null,
+   "processo_top3_antes": 2,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_031",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.7671,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 31.5,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_032",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.696,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 27.3,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 2,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_033",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.7996,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 28.2,
+   "antes": 2,
+   "depois": 1,
+   "processo_top3_antes": 2,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_034",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.7995,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 29.5,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_035",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.7956,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 27.3,
+   "antes": 2,
+   "depois": 2,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_036",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.9129,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 26.8,
+   "antes": 2,
+   "depois": 2,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_037",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.9738,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 29.6,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_038",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.8969,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 30.2,
+   "antes": 2,
+   "depois": 2,
+   "processo_top3_antes": 2,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_039",
+   "tipo": {
+    "tipo": null,
+    "probabilidade": 0.4793,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 28.2,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 1,
+   "processo_top3_depois": 1
+  },
+  {
+   "id": "proc_040",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.871,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 30.7,
+   "antes": null,
+   "depois": null,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_041",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.9343,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 29.6,
+   "antes": null,
+   "depois": null,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_042",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.8964,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 28.3,
+   "antes": 2,
+   "depois": 2,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_043",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.9544,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 26.7,
+   "antes": 7,
+   "depois": 7,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_044",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.9322,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 30.7,
+   "antes": 2,
+   "depois": 1,
+   "processo_top3_antes": 2,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_045",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.9049,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 30.5,
+   "antes": null,
+   "depois": null,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_046",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.9252,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 28.5,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 2,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_047",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.9796,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 28.8,
+   "antes": 3,
+   "depois": 3,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_048",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.9511,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 30.6,
+   "antes": null,
+   "depois": null,
+   "processo_top3_antes": 2,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_049",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.9146,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 30.7,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_050",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.8638,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 28.3,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_051",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.8666,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 31.5,
+   "antes": null,
+   "depois": null,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_052",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.9043,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 28.9,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_053",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.6587,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 28.5,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 2,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_054",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.6782,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 31.1,
+   "antes": null,
+   "depois": null,
+   "processo_top3_antes": 2,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_055",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.921,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 27.7,
+   "antes": null,
+   "depois": null,
+   "processo_top3_antes": 2,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_056",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.7927,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 29.6,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_057",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.7485,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 27.8,
+   "antes": 3,
+   "depois": 3,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_058",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.8857,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 30.7,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_059",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.7074,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 26.4,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 2,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_060",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.9253,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 28.0,
+   "antes": null,
+   "depois": null,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_061",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.7683,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 31.5,
+   "antes": null,
+   "depois": null,
+   "processo_top3_antes": 2,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_062",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.8276,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 27.2,
+   "antes": 2,
+   "depois": 2,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_063",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.7643,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 30.9,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_064",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.8615,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 28.3,
+   "antes": null,
+   "depois": null,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_065",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.6713,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 30.0,
+   "antes": null,
+   "depois": null,
+   "processo_top3_antes": 2,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_066",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.7399,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 29.4,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_067",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.8748,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 30.7,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_068",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.8969,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 27.9,
+   "antes": null,
+   "depois": null,
+   "processo_top3_antes": 2,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_069",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.5456,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 29.2,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 2,
+   "processo_top3_depois": 2
+  },
+  {
+   "id": "proc_070",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.9512,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 30.7,
+   "antes": null,
+   "depois": null,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_071",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.7277,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 26.5,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 0,
+   "processo_top3_depois": 0
+  },
+  {
+   "id": "proc_072",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.9266,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 33.5,
+   "antes": null,
+   "depois": null,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_073",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.852,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 29.7,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_074",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.9405,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 26.7,
+   "antes": null,
+   "depois": null,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_075",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.7413,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 30.3,
+   "antes": 2,
+   "depois": 2,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_076",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.96,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 29.3,
+   "antes": null,
+   "depois": null,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_077",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.9515,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 28.9,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_078",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.9596,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 30.8,
+   "antes": null,
+   "depois": null,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_079",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.832,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 26.6,
+   "antes": null,
+   "depois": null,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_080",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.9103,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 31.1,
+   "antes": null,
+   "depois": null,
+   "processo_top3_antes": 3,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_081",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.7022,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 28.9,
+   "antes": 4,
+   "depois": 3,
+   "processo_top3_antes": 2,
+   "processo_top3_depois": 3
+  },
+  {
+   "id": "proc_082",
+   "tipo": {
+    "tipo": "processual",
+    "probabilidade": 0.9577,
+    "versao": "tipo-pergunta-v1"
+   },
+   "segundos": 30.6,
+   "antes": 1,
+   "depois": 1,
+   "processo_top3_antes": 1,
+   "processo_top3_depois": 3,
+   "nota": "CCP 625-A a 625-H como processo (medido de novo)"
+  }
+ ]
+}

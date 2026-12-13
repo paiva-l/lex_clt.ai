@@ -18,7 +18,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 from src.agentes import casos_sensiveis as cs
-from src.agentes import glossario, sobre_app
+from src.agentes import escopo, glossario, sobre_app
 from src.agentes.base import Agente, Saida
 from src.agentes.contratos import DecisaoTriagem, EstadoTarefa
 from src.integracao import guardrails as g
@@ -71,4 +71,7 @@ def classificar(pergunta: str) -> g.ResultadoEntrada:
     vazia = 'pergunta_vazia' in r.sinais or (r.acao == 'fora_escopo' and len(r.pergunta_sanitizada) < 8)
     if r.acao in _PODE_SER_SOBRE_O_APP and not vazia and sobre_app.reconhecer(r.pergunta_sanitizada):
         return replace(r, acao='institucional', motivo='Pergunta sobre o app.')
+    if r.acao == 'responder' and 'sem_termo_trabalhista' in r.sinais and not escopo.do_trabalho(r.pergunta_sanitizada):
+        return replace(r, acao='fora_escopo', sinais=[*r.sinais, 'sem_relacao_com_trabalho'],
+                       motivo='Sem relação com trabalho (escopo do motor de agentes).')
     return r
