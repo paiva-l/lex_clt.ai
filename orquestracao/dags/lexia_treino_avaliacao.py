@@ -4,7 +4,7 @@
   externas: as protegidas não saem do computador. Leva cerca de 70 minutos na CPU.
 - `portao_regressao`: falha se `trouxe_norma` ou o acerto quando o reforço dispara caírem em relação à medição de
   referência (reports/integracao/reforco/medicao.json). Reprovado, nada é registrado.
-- `registrar_mlflow`: só as métricas, no experimento lexia-avaliacao.
+- `registrar_mlflow`: só as métricas, no experimento lexo-ai-avaliacao.
 - `kaggle_status`: o estado do treino LoRA no Kaggle, se a credencial estiver montada no contêiner; senão pula.
 
 O treino em si (LoRA fp16 na T4 do Kaggle) não roda aqui: a fila do Kaggle e a GPU são de lá.

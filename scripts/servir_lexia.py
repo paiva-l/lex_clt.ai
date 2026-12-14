@@ -104,7 +104,7 @@ Configuração por variáveis de ambiente (nenhuma chave fica no código nem no 
                             Validação (src/agentes, adaptados do repositório da equipe), com a mesma busca, os mesmos
                             modelos e o validador v3; LEXIA_NLI e LEXIA_CACHE_SEMANTICO valem também para ele
   LEXIA_MLFLOW_URI          banco do MLflow (ex.: sqlite:///mlflow.db; scripts/mlflow_lexia.py, docs/mlflow.md). Com
-                            ela, a partida avisa se o apelido em-uso de lexia-motor não é a versão carregada
+                            ela, a partida avisa se o apelido em-uso de lexo-ai-motor não é a versão carregada
   LEXIA_PUBLICO             público do motor de agentes: 'leigo' (padrão) ou 'advogado' (Agente de Comunicação)
   LEXIA_AGENTES_EXPANDIR    '0' desliga a expansão da consulta (vocabulário leigo -> termos da lei) do Agente de Pesquisa
   LEXIA_ROTA_PROCESSO       '0' desliga, no motor de agentes, a rota das perguntas sobre o processo (2026-12-13): com o

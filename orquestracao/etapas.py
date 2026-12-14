@@ -154,6 +154,6 @@ def REGRESSAO_CORPUS(versao: str, pasta: str) -> str:  # noqa: N802
 
 
 def REGISTRAR_CORPUS(pasta: str) -> str:  # noqa: N802
-    """A decisão da curadoria fica no MLflow (lexia-avaliacao); a troca de VERSAO_LEGISLACAO continua à mão."""
+    """A decisão da curadoria fica no MLflow (lexo-ai-avaliacao); a troca de VERSAO_LEGISLACAO continua à mão."""
     return script('mlflow_lexia.py', 'avaliacao', 'corpus-' + XCOM_VERSAO_CORPUS, f'{pasta}/regressao.json',
                   '--motor', '"$(' + MOTOR_EM_USO + ' | tail -1)"', '--conjunto', 'legislacao_dev_test')

@@ -7,7 +7,7 @@ de uma pessoa na tela do Airflow (`ApprovalOperator`; rejeitar pula o resto, sem
 
 - `ingerir`: com o parâmetro `atualizar`, roda um dos scripts de atualização da lista fechada
   (etapas.ATUALIZAR_CORPUS), que gravam a versão nova no pgvector; vazio, usa uma versão que já está no banco;
-- `promover`: grava a decisão no MLflow (lexia-avaliacao) e emite o Asset `lexia://corpus/legislacao`, que dispara
+- `promover`: grava a decisão no MLflow (lexo-ai-avaliacao) e emite o Asset `lexia://corpus/legislacao`, que dispara
   a reavaliação dos motores (`lexia_motor`).
 
 A troca de fato (VERSAO_LEGISLACAO em src/integracao/recuperacao.py) continua à mão, num commit: a v3.6 está

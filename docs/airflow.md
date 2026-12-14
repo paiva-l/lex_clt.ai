@@ -73,7 +73,7 @@ Cada execução grava em `output/airflow/<dag>/<run_id>/`, fora do Git.
 
 - **`medir_reforco`** mede a busca de reforço, local e sem LLM: as 111 perguntas da curadoria mais as 20 externas. As protegidas não saem do computador. Leva cerca de 70 minutos.
 - **`portao_regressao`** falha quando `trouxe_norma`, ou o acerto quando o reforço dispara, cai em relação a `reports/integracao/reforco/medicao.json`.
-- **`registrar_mlflow`** grava só as métricas no experimento `lexia-avaliacao`.
+- **`registrar_mlflow`** grava só as métricas no experimento `lexo-ai-avaliacao`.
 - **`kaggle_status`** mostra o estado do treino LoRA no Kaggle, se a credencial estiver montada. O treino em si roda lá, na T4.
 
 ### `lexia_motor`
@@ -86,7 +86,7 @@ Cada execução grava em `output/airflow/<dag>/<run_id>/`, fora do Git.
 
    O motor em uso é o `em-uso` do MLflow.
 3. **`precisa_promover`** para a execução se o vencedor já está em uso.
-4. **`registrar_candidato`** registra a versão vencedora como `candidato` em `lexia-motor`. O nome é `versão@hash dos prompts`, por exemplo `agentes-v1@1a2b3c4d`.
+4. **`registrar_candidato`** registra a versão vencedora como `candidato` em `lexo-ai-motor`. O nome é `versão@hash dos prompts`, por exemplo `agentes-v1@1a2b3c4d`.
 5. **`aprovacao_laisa`** mostra a tabela dos dois motores na tela do Airflow (menu "Required actions"). Rejeitar pula o resto, sem falha.
 6. **`promover_em_uso`** passa a versão a `aprovado` e depois a `em-uso`. A versão que estava em uso vira `anterior`.
 7. **`smoke`** roda `scripts/smoke_lexia.py`:

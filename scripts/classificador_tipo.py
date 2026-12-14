@@ -10,7 +10,7 @@ o script os calcula (e grava nesse caminho) como a busca calcula: pergunta com o
 Validação cruzada estratificada 5 × 3. A medida principal é a da rota: com o limiar escolhido, a **precisão** das
 perguntas mandadas para a rota de processo (errar a rota é pior que não rotear) e a **cobertura** (quantas das
 processuais vão para ela). O limiar é o menor que dá precisão ≥ 0,95 nas previsões fora da dobra. Cada candidato
-vira uma execução no MLflow (experimento `lexia-tipo-pergunta`). Vence quem cobre mais com precisão ≥ 0,95; empate
+vira uma execução no MLflow (experimento `lexo-ai-tipo-pergunta`). Vence quem cobre mais com precisão ≥ 0,95; empate
 de até 2 pontos fica com o mais simples. `--exportar` grava o embedding + regressão logística (`bge_lr`, o vencedor
 de 2026-12-13) em data/modelos/tipo_pergunta_v1.json (src/integracao/tipo_pergunta.py).
 """
@@ -214,7 +214,7 @@ def main():
         from src.integracao.mlflow_lexia import URI_PADRAO
         import mlflow
         mlflow.set_tracking_uri(URI_PADRAO)
-        mlflow.set_experiment('lexia-tipo-pergunta')
+        mlflow.set_experiment('lexo-ai-tipo-pergunta')
     resultados = {}
     for c in candidatos:
         inicio = time.monotonic()

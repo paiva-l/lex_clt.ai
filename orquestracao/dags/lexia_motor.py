@@ -11,7 +11,7 @@ Uma execução por vez; as duas avaliações rodam uma de cada vez (`max_active_
   as de escopo só informam); vence a maior taxa de aprovadas, e o desafiante só troca o motor em uso com 2 pp a mais
   (orquestracao/decisoes.portao_motor), com o em-uso do MLflow como `--atual`;
 - `precisa_promover`: para aqui se o vencedor já está em uso;
-- `registrar_candidato`: a versão vencedora (versão@hash dos prompts) entra como `candidato` em lexia-motor;
+- `registrar_candidato`: a versão vencedora (versão@hash dos prompts) entra como `candidato` em lexo-ai-motor;
 - `aprovacao_laisa`: a tabela dos dois motores na tela do Airflow; rejeitar pula o resto, sem falha;
 - `promover_em_uso`: aprovado → em-uso; o em-uso de antes vira `anterior`;
 - `rollback`: roda se o smoke falhar. `one_failed` também dispara com upstream_failed, então o comando só desfaz se

@@ -15,9 +15,9 @@ python scripts/mlflow_lexia.py status
 python scripts/mlflow_lexia.py ui           # http://127.0.0.1:5000, só neste computador
 ```
 
-## Registro de modelos: `lexia-motor`
+## Registro de modelos: `lexo-ai-motor`
 
-Cada versão congelada (`src/integracao/versao_congelada*.json`) vira uma versão de `lexia-motor`. O arquivo congelado vai como artefato, com o commit e o SHA-256 do arquivo. Os apelidos fazem o ciclo:
+Cada versão congelada (`src/integracao/versao_congelada*.json`) vira uma versão de `lexo-ai-motor`. O arquivo congelado vai como artefato, com o commit e o SHA-256 do arquivo. Os apelidos fazem o ciclo:
 
 | Apelido | Quando |
 |---|---|
@@ -38,7 +38,7 @@ python scripts/mlflow_lexia.py promover v3.7     # v3.6 vira anterior; v3.7 vira
 
 Com `LEXIA_MLFLOW_URI=sqlite:///mlflow.db`, a partida do serviço avisa quando o apelido `em-uso` não é a versão carregada. É o que acontece hoje neste computador, que roda o motor de agentes (`agentes-v1`) enquanto o `em-uso` é a v3.6. O motor de agentes ainda não tem versão congelada.
 
-## Avaliações: `lexia-avaliacao`
+## Avaliações: `lexo-ai-avaliacao`
 
 Cada medição vira uma execução com:
 - **parâmetros:** a versão do motor, o conjunto e o commit;

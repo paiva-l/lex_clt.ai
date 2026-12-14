@@ -4,7 +4,7 @@
   python -m orquestracao.motor_mlflow candidato --decisao decisao.json --saida candidato.json
 
 `candidato` grava uma descrição da versão vencedora (versão@hash dos prompts, modelo, só as métricas do portão) e a
-registra como `candidato` em lexia-motor; imprime a versão registrada na última linha, para o XCom.
+registra como `candidato` em lexo-ai-motor; imprime a versão registrada na última linha, para o XCom.
 """
 from __future__ import annotations
 

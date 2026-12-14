@@ -3,10 +3,10 @@
 Duas partes, tudo local e gratuito (banco `mlflow.db` e artefatos em `mlruns/`, os dois fora do Git):
 
   Registro de modelos  cada versão congelada (src/integracao/versao_congelada*.json) vira uma versão do modelo
-                       `lexia-motor`, com o arquivo congelado como artefato. Os apelidos seguem o ciclo da equipe
+                       `lexo-ai-motor`, com o arquivo congelado como artefato. Os apelidos seguem o ciclo da equipe
                        (femathrl0/Lexai, decisão 0018): `candidato` → `aprovado` → `em-uso`, e `anterior` guarda a
                        versão que saiu de uso, para voltar atrás.
-  Avaliações           cada medição vira uma execução no experimento `lexia-avaliacao`, com o commit, o hash do
+  Avaliações           cada medição vira uma execução no experimento `lexo-ai-avaliacao`, com o commit, o hash do
                        arquivo de origem, a versão do motor e só as contagens numéricas.
 
 O que NUNCA entra (LGPD e as 111 perguntas protegidas): texto de pergunta, resposta, documento, nome, CPF, e-mail.
@@ -27,9 +27,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 URI_PADRAO = f"sqlite:///{(ROOT / 'mlflow.db').as_posix()}"
 ARTEFATOS_PADRAO = (ROOT / 'mlruns').as_uri()
-MODELO = 'lexia-motor'
-EXPERIMENTO_VERSOES = 'lexia-versoes'
-EXPERIMENTO_AVALIACAO = 'lexia-avaliacao'
+MODELO = 'lexo-ai-motor'
+EXPERIMENTO_VERSOES = 'lexo-ai-versoes'
+EXPERIMENTO_AVALIACAO = 'lexo-ai-avaliacao'
 APELIDOS = ('candidato', 'aprovado', 'em-uso', 'anterior')
 VERSOES = (ROOT / 'src/integracao/versao_congelada_v3_5.json', ROOT / 'src/integracao/versao_congelada.json')
 
@@ -113,7 +113,7 @@ class LexiaMLflow:
         return None
 
     def registrar_versao(self, arquivo: Path, apelido: str | None = None):
-        """Uma versão congelada → uma versão de `lexia-motor`. Repetir não duplica (procura pela tag)."""
+        """Uma versão congelada → uma versão de `lexo-ai-motor`. Repetir não duplica (procura pela tag)."""
         dados = json.loads(arquivo.read_text(encoding='utf-8'))
         versao = dados['versao']
         existente = self.versao_registrada(versao)
@@ -203,7 +203,7 @@ class LexiaMLflow:
     # ---------- avaliações ----------
     def registrar_avaliacao(self, nome: str, arquivo: Path, versao_motor: str, conjunto: str,
                             metricas: dict | None = None, artefato: bool = True):
-        """Uma medição → uma execução em `lexia-avaliacao`. Repetir o mesmo arquivo não duplica (hash na tag)."""
+        """Uma medição → uma execução em `lexo-ai-avaliacao`. Repetir o mesmo arquivo não duplica (hash na tag)."""
         hash_arquivo = sha256(arquivo)
         exp = self._experimento(EXPERIMENTO_AVALIACAO)
         ja = self.cliente.search_runs([exp], f"tags.arquivo_sha256 = '{hash_arquivo}' and tags.nome = '{nome}'")
