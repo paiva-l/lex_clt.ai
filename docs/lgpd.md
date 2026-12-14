@@ -50,6 +50,7 @@ Cada autorização é pedida uma vez. Ela vale até ser revogada ou até a vers�
   - Segunda versão no mesmo dia: a data com uma letra no fim (`2026-12-12b`, depois `c`…). Foi o caso da Política de 12/12/2026, que ganhou a conta opcional (`src/integracao/contas.py`) na versão `2026-12-12b`.
   - Correção de digitação não precisa mudar a versão. O SHA-256 gravado mostra qual texto exato a pessoa aceitou.
 - **Revogação:** o botão da Política chama `DELETE /api/aprovacao/{id}` e apaga o `localStorage`. Vale na hora (art. 8º, § 5º).
+- **O código é a chave:** `GET` e `DELETE /api/aprovacao/{id}` não pedem login; quem tem o código consegue ver e revogar a aprovação. O código é aleatório, com 128 bits, e não dá para adivinhar, mas vale como uma senha: fica só no navegador da pessoa e não deve ser compartilhado. A aprovação não liga a nenhum dado pessoal (ver abaixo), então ver o código não revela quem é a pessoa. **Pendente:** dizer isso na Política de Privacidade, com revisão do advogado e versão nova.
 
 ### O que o banco guarda
 
